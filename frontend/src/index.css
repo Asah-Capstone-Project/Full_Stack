@@ -1,0 +1,60 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-primary: #FFC700;
+  --color-brand-secondary: #3D1200;
+  --color-brand-accent: #BC0A0F;
+  --color-brand-yellow-soft: #FFF6D6;
+
+  --color-neutral-bg: #F8F8F7;
+  --color-neutral-surface: #FFFFFF;
+  --color-neutral-border: #E6E2DC;
+
+  --color-text-primary: #23150E;
+  --color-text-muted: #6B5E57;
+
+  --font-display: "Epilogue", sans-serif;
+  --font-sans: "Plus Jakarta Sans", sans-serif;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-neutral-bg);
+    color: var(--color-text-primary);
+  }
+}
+
+@layer components {
+  .editorial-container {
+    @apply mx-auto w-full max-w-[1200px] px-4 md:px-6;
+  }
+
+  .text-display-metric {
+    @apply font-display text-[40px] leading-[48px] font-bold tracking-tight;
+  }
+
+  .text-heading-1 {
+    @apply font-display text-[28px] leading-[36px] font-bold tracking-tight;
+  }
+
+  .text-heading-2 {
+    @apply font-display text-[20px] leading-[28px] font-semibold;
+  }
+
+  .text-heading-3 {
+    @apply font-display text-[16px] leading-[24px] font-semibold;
+  }
+
+  .text-body-regular {
+    @apply font-sans text-[14px] leading-[22px] font-normal;
+  }
+
+  .text-body-medium {
+    @apply font-sans text-[14px] leading-[20px] font-medium;
+  }
+
+  .text-label-caption {
+    @apply font-sans text-[12px] leading-[16px] font-medium;
+  }
+}
