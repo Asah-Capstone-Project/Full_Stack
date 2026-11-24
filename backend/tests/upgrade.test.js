@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import pg from 'pg';
+import { runner } from 'node-pg-migrate';
+import { fileURLToPath } from 'node:url';
+
+const databaseUrl = process.env.TEST_UPGRADE_DATABASE_URL;
+test('upgrade v0.1 preserves original tables, sales and identity mapping', { skip: !databaseUrl, timeout: 60000 }, async () => {
+  assert.match(new URL(databaseUrl).pathname, /_upgrade_test$/);
+  const db = new pg.Client({ connectionString: databaseUrl, connectionTimeoutMillis: 5000 }); await db.connect();
+  const beforeEmail = process.env.SEED_OWNER_EMAIL, beforeOrigin = process.env.LEGACY_DATA_ORIGIN;
+  const options = { databaseUrl, dir: fileURLToPath(new URL('../migrations', import.meta.url)), migrationsTable: 'pgmigrations', direction: 'up', log() {} };
+  try {
+    const existing = await db.query("SELECT to_regclass('public.users') AS users,to_regclass('public.pgmigrations') AS migrations");
+    assert.deepEqual(existing.rows[0], { users: null, migrations: null }, 'Use an empty dedicated *_upgrade_test database');
+    await runner({ ...options, count: 5 });
+    await db.query("INSERT INTO users(id,username,password,fullname) VALUES('user-old','owner','hash-existing','Owner'); INSERT INTO products(id,name) VALUES('product-old','Banana Strudel'); INSERT INTO sales(id,sale_date,product_id,quantity_sold,total_price,quantity_produced) VALUES('sale-old','2026-01-01','product-old',3,1000,5); INSERT INTO predictions(id,target_date,explanation,explanation_source) VALUES('prediction-old','2026-01-02','Old explanation','template'); INSERT INTO prediction_items(id,prediction_id,product_id,predicted_demand,recommended_production) VALUES('item-old','prediction-old','product-old',4,5)");
+    delete process.env.SEED_OWNER_EMAIL; delete process.env.LEGACY_DATA_ORIGIN;
+    await assert.rejects(runner(options));
+    assert.equal((await db.query('SELECT count(*) FROM sales')).rows[0].count, '1');
+    process.env.SEED_OWNER_EMAIL = 'owner@example.test'; process.env.LEGACY_DATA_ORIGIN = 'actual';
+    await runner(options);
+    const sale = (await db.query('SELECT s.total_amount,s.quantity_sold,s.waste_quantity,s.data_origin,u.email FROM daily_sales s JOIN users u ON u.id=s.created_by')).rows[0];
+    assert.deepEqual(sale, { total_amount: '1000.00', quantity_sold: 3, waste_quantity: 2, data_origin: 'actual', email: 'owner@example.test' });
+    assert.equal((await db.query('SELECT count(*) FROM legacy_v01.sales')).rows[0].count, '1');
+    assert.equal((await db.query('SELECT count(*) FROM legacy_v01.predictions')).rows[0].count, '1');
+    assert.equal((await db.query('SELECT count(*) FROM legacy_v01.prediction_items')).rows[0].count, '1');
+    assert.equal((await db.query('SELECT count(*) FROM prediction_runs')).rows[0].count, '0');
+    assert.equal((await db.query('SELECT count(*) FROM legacy_v01.identity_map')).rows[0].count, '3');
+  } finally {
+    if (beforeEmail === undefined) delete process.env.SEED_OWNER_EMAIL; else process.env.SEED_OWNER_EMAIL = beforeEmail;
+    if (beforeOrigin === undefined) delete process.env.LEGACY_DATA_ORIGIN; else process.env.LEGACY_DATA_ORIGIN = beforeOrigin;
+    await db.end();
+  }
+});
