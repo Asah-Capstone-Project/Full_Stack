@@ -1,0 +1,120 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import pg from 'pg';
+import bcrypt from 'bcrypt';
+import createApplication from '../src/v12/app.js';
+import { ApiError, today, addDays } from '../src/v12/core.js';
+import { mockForecast, mockExplanation } from '../tools/mock-ai.js';
+import { HEADERS } from '../src/v12/imports.js';
+import { makeWorkbook } from '../src/v12/xlsx.js';
+import { config, inject, multipart } from './helpers.js';
+
+const connectionString = process.env.TEST_DATABASE_URL;
+test('PostgreSQL integration: actual schema, constraints, transactions and API', { skip: !connectionString, timeout: 60000 }, async (t) => {
+  assert.match(new URL(connectionString).pathname, /(?:^|_)(test)(?:_|$)/, 'TEST_DATABASE_URL must identify a dedicated *_test database');
+  pg.types.setTypeParser(1082, (v) => v);
+  const schema = `test_v12_${randomUUID().replaceAll('-', '')}`;
+  const admin = new pg.Pool({ connectionString, connectionTimeoutMillis: 5000 });
+  await admin.query(`CREATE SCHEMA ${schema}`);
+  const db = new pg.Pool({ connectionString, options: `-c search_path=${schema}`, connectionTimeoutMillis: 5000 });
+  const state = { failForecast: false, failExplanation: false, calls: 0, pause: null };
+  const ai = { post: async (path, payload) => {
+    state.calls++;
+    if (path === '/v1/forecast') { if (state.pause) await state.pause; if (state.failForecast) throw new ApiError('AI_UNAVAILABLE', 503); return mockForecast(payload); }
+    if (state.failExplanation) throw new ApiError('EXPLANATION_TIMEOUT', 504);
+    return mockExplanation(payload);
+  } };
+  try {
+    await db.query(await readFile(new URL('../sql/Bananettes_Schema.sql', import.meta.url), 'utf8'));
+    await db.query(await readFile(new URL('../sql/Bananettes_Seed_Produk.sql', import.meta.url), 'utf8'));
+    await t.test('canonical SQL constraint checks from v1.2 reference', async () => {
+      const sql = await readFile(new URL('../sql/Bananettes_Uji_Skema.sql', import.meta.url), 'utf8');
+      await db.query(sql.replace(/^\\set.*$/gm, ''));
+    });
+    const user = (await db.query('INSERT INTO users(full_name,email,password_hash) VALUES($1,$2,$3) RETURNING id', ['Test Owner', 'owner@example.test', await bcrypt.hash('integration-password', 10)])).rows[0];
+    const app = createApplication({ db, config, ai, limits: false });
+    const login = await inject(app, { path: '/api/v1/auth/login', method: 'POST', body: { email: 'OWNER@example.test', password: 'integration-password' } });
+    assert.equal(login.status, 200, JSON.stringify(login.json));
+    const authorization = `Bearer ${login.json.data.access_token}`;
+    const request = (path, options = {}) => inject(app, { path: `/api/v1${path}`, ...options, headers: { Authorization: authorization, ...options.headers } });
+    const products = (await request('/products')).json.data;
+    const sale = { product_id: products[0].id, sale_date: '2026-01-01', quantity_sold: 3, total_amount: '1000.05', quantity_produced: 5 };
+    let saleId;
+    await t.test('manual sales decimal, generated waste, duplicate and merged PATCH', async () => {
+      const created = await request('/sales', { method: 'POST', body: sale }); assert.equal(created.status, 201, JSON.stringify(created.json)); saleId = created.json.data.id;
+      assert.equal(created.json.data.total_amount, '1000.05'); assert.equal(created.json.data.waste_quantity, 2);
+      const duplicate = await request('/sales', { method: 'POST', body: sale }); assert.equal(duplicate.status, 409); assert.equal(duplicate.json.error.details[0].existing_id, saleId);
+      assert.equal((await request(`/sales/${saleId}`, { method: 'PATCH', body: { quantity_produced: 2 } })).status, 400);
+      const changed = await request(`/sales/${saleId}`, { method: 'PATCH', body: { quantity_produced: 6 } }); assert.equal(changed.json.data.waste_quantity, 3);
+      assert.equal((await request('/sales?limit=1')).json.meta.total, 1);
+    });
+    await t.test('CSV all-or-none rollback and persisted rejection log', async () => {
+      const csv = Buffer.from(`${HEADERS.join(',')}\n2026-01-02,${products[0].name},3,100,5\n2026-01-03,${products[1].name},7,100,5`);
+      const result = await request('/sales/imports', { method: 'POST', ...multipart(csv) }); assert.equal(result.status, 400, JSON.stringify(result.json));
+      assert.equal(Number((await db.query('SELECT count(*) FROM daily_sales')).rows[0].count), 1);
+      const log = (await db.query('SELECT * FROM sales_imports WHERE id=$1', [result.json.meta.import_id])).rows[0]; assert.equal(log.status, 'rejected'); assert.equal(log.inserted_rows, 0); assert.equal(log.errors[0].row, 3);
+    });
+    await t.test('XLSX imports and duplicate CSV produce the same normalized rows', async () => {
+      const xlsx = makeWorkbook([{ name: 'Penjualan', rows: [HEADERS, ['2026-01-02', products[1].name, 3, '100.10', 4]] }]);
+      const result = await request('/sales/imports', { method: 'POST', ...multipart(xlsx, 'sales.xlsx') }); assert.equal(result.status, 201, JSON.stringify(result.json));
+      const duplicate = await request('/sales/imports', { method: 'POST', ...multipart(xlsx, 'sales.xlsx') }); assert.equal(duplicate.status, 400); assert.equal(duplicate.json.error.details[0].code, 'DUPLICATE_SALE');
+    });
+    await t.test('database rejects negative quantities, wrong FK and immutable generated waste', async () => {
+      await assert.rejects(db.query('UPDATE daily_sales SET quantity_sold=-1 WHERE id=$1', [saleId]), (e) => e.code === '23514');
+      await assert.rejects(db.query('UPDATE daily_sales SET product_id=$1 WHERE id=$2', [randomUUID(), saleId]), (e) => e.code === '23503');
+      await assert.rejects(db.query('UPDATE daily_sales SET waste_quantity=9 WHERE id=$1', [saleId]), (e) => e.code === '428C9');
+    });
+    await t.test('dashboard gaps, waste denominator zero and synthetic exclusion', async () => {
+      const trend = await request('/dashboard/sales-trend?date_from=2026-01-01&date_to=2026-01-02'); assert.equal(trend.json.data.series[0].points[1].quantity_sold, null);
+      await db.query("INSERT INTO daily_sales(product_id,sale_date,quantity_sold,total_amount,quantity_produced,created_by,data_origin) VALUES($1,'2026-01-04',999,999,999,$2,'synthetic')", [products[0].id, user.id]);
+      const summary = await request('/dashboard/summary?date_from=2026-01-01&date_to=2026-01-04'); assert.equal(summary.json.data.total_revenue, '1100.15'); assert.equal(summary.json.data.recorded_entries, 2);
+      assert.equal((await request('/dashboard/waste?date_from=2026-01-04&date_to=2026-01-04')).json.data.points[0].total_waste, null);
+    });
+    await t.test('minimum history rejects before AE; seed isolated actual-shaped test fixtures', async () => {
+      assert.equal((await request('/predictions', { method: 'POST' })).json.error.code, 'INSUFFICIENT_HISTORY'); assert.equal(state.calls, 0);
+      for (const p of products) for (let day = 0; day < 14; day++) await db.query("INSERT INTO daily_sales(product_id,sale_date,quantity_sold,total_amount,quantity_produced,created_by) VALUES($1,$2,4,'100.25',6,$3)", [p.id, addDays(today(), -day), user.id]);
+    });
+    let successful;
+    await t.test('forecast snapshots, fallback, decimal strings and idempotent history', async () => {
+      state.failExplanation = true; const key = randomUUID();
+      successful = await request('/predictions', { method: 'POST', headers: { 'Idempotency-Key': key } }); assert.equal(successful.status, 201, JSON.stringify(successful.json));
+      assert.equal(successful.json.data.items.length, 3); assert.equal(successful.json.data.items[0].predicted_demand, '4.000'); assert.equal(successful.json.data.explanation.source, 'fallback');
+      const snapshot = (await db.query('SELECT input_snapshot FROM prediction_runs WHERE id=$1', [successful.json.data.id])).rows[0].input_snapshot; assert.equal(snapshot.history.length, 42); assert.equal(snapshot.history[0].total_amount, '100.25');
+      const calls = state.calls; assert.equal((await request('/predictions', { method: 'POST', headers: { 'Idempotency-Key': key } })).status, 200);
+      await request(`/predictions/${successful.json.data.id}`); await request('/predictions'); assert.equal(state.calls, calls);
+      state.failExplanation = false;
+    });
+    await t.test('failed forecasts are retained and stale processing is recovered', async () => {
+      state.failForecast = true; const failed = await request('/predictions', { method: 'POST' }); assert.equal(failed.status, 503);
+      const detail = await request(`/predictions/${failed.json.meta.prediction_run_id}`); assert.equal(detail.json.data.status, 'failed'); assert.deepEqual(detail.json.data.items, []); state.failForecast = false;
+      const stale = (await db.query("INSERT INTO prediction_runs(requested_by,request_key,target_date,history_start_date,history_end_date,input_snapshot,created_at) VALUES($1,$2,$3,$4,$4,'{}',now()-interval '3 minutes') RETURNING id", [user.id, randomUUID(), addDays(today(), 1), today()])).rows[0];
+      const recovered = await request(`/predictions/${stale.id}`); assert.equal(recovered.json.data.error_code, 'PROCESSING_TIMEOUT');
+    });
+    await t.test('concurrent prediction is rejected by the processing uniqueness constraint', async () => {
+      let release; state.pause = new Promise((resolve) => { release = resolve; });
+      const before = state.calls; const first = request('/predictions', { method: 'POST' });
+      try {
+        for (let i = 0; state.calls === before && i < 100; i++) await new Promise((resolve) => setTimeout(resolve, 10));
+        assert.ok(state.calls > before, 'first request reached AE');
+        const second = await request('/predictions', { method: 'POST' }); assert.equal(second.status, 409); assert.ok(second.json.meta.prediction_run_id);
+      } finally { release(); state.pause = null; }
+      assert.equal((await first).status, 201);
+    });
+    await t.test('evaluation keeps missing actual null, excludes zero actual from MAPE', async () => {
+      const target = '2026-02-01';
+      const run = (await db.query("INSERT INTO prediction_runs(requested_by,request_key,target_date,history_start_date,history_end_date,input_snapshot,status,model_version,recommendation_rule_version,explanation,explanation_source,created_at,completed_at) VALUES($1,$2,$3,'2026-01-01','2026-01-31','{}','succeeded','test','test','test','fallback','2026-01-31T10:00:00+08:00','2026-01-31T10:01:00+08:00') RETURNING id", [user.id, randomUUID(), target])).rows[0];
+      for (const p of products) await db.query('INSERT INTO prediction_items(prediction_run_id,product_id,product_name_snapshot,predicted_demand,recommended_quantity) VALUES($1,$2,$3,5.5,6)', [run.id, p.id, p.name]);
+      await db.query("INSERT INTO daily_sales(product_id,sale_date,quantity_sold,total_amount,quantity_produced,created_by) VALUES($1,$2,0,0,1,$3)", [products[0].id, target, user.id]);
+      const result = await request(`/dashboard/prediction-evaluation?date_from=${target}&date_to=${target}`); assert.equal(result.status, 200, JSON.stringify(result.json));
+      assert.equal(result.json.data.metrics.mae, '5.500'); assert.equal(result.json.data.metrics.mape_percent, null); assert.equal(result.json.data.metrics.mae_sample_count, 1); assert.equal(result.json.data.metrics.mape_sample_count, 0); assert.equal(result.json.data.rows.filter((r) => r.actual_sold === null).length, 2);
+    });
+    await t.test('all dashboard endpoints run and sales DELETE returns 204', async () => {
+      for (const endpoint of ['summary', 'sales-trend', 'waste', 'top-products', 'prediction-evaluation', 'insights', 'last-update']) assert.equal((await request(`/dashboard/${endpoint}`)).status, 200, endpoint);
+      assert.equal((await request(`/sales/${saleId}`, { method: 'DELETE' })).status, 204); assert.equal((await request(`/sales/${saleId}`)).status, 404);
+    });
+  } finally {
+    await db.end(); await admin.query(`DROP SCHEMA ${schema} CASCADE`); await admin.end();
+  }
+});

@@ -1,0 +1,467 @@
+{
+  "version": "1.2",
+  "date": "2026-11-21",
+  "error_format": {
+    "success": false,
+    "error": {
+      "code": "KODE_UTAMA",
+      "message": "Pesan untuk pengguna",
+      "details": [
+        {
+          "field|row,column": "...",
+          "code": "KODE_DETAIL",
+          "message": "..."
+        }
+      ]
+    },
+    "meta": {
+      "request_id": "..."
+    }
+  },
+  "global_codes": [
+    "RATE_LIMITED",
+    "ROUTE_NOT_FOUND",
+    "INTERNAL_ERROR"
+  ],
+  "http_errors": [
+    {
+      "code": "VALIDATION_FAILED",
+      "http": 400,
+      "when": "Isi body atau query tidak lolos validasi Joi.",
+      "message": "Data belum lengkap atau formatnya salah. Periksa kolom yang ditandai.",
+      "frontend_action": "Tandai kolom sesuai details[].field dan tampilkan details[].message di bawahnya."
+    },
+    {
+      "code": "IMPORT_VALIDATION_FAILED",
+      "http": 400,
+      "when": "Ada baris atau kolom file yang tidak valid; tidak ada baris yang disimpan.",
+      "message": "File belum disimpan. Perbaiki baris yang bermasalah lalu unggah ulang.",
+      "frontend_action": "Tampilkan tabel details: baris, kolom, pesan. meta.import_id dicatat untuk riwayat."
+    },
+    {
+      "code": "IMPORT_EMPTY_FILE",
+      "http": 400,
+      "when": "File tidak berisi baris data selain header.",
+      "message": "File kosong atau tidak berisi data penjualan.",
+      "frontend_action": "Tampilkan pesan di area unggah."
+    },
+    {
+      "code": "IMPORT_TOO_MANY_ROWS",
+      "http": 400,
+      "when": "Baris data lebih dari 10.000.",
+      "message": "File terlalu banyak baris. Pecah menjadi beberapa file, maksimal 10.000 baris per file.",
+      "frontend_action": "Tampilkan pesan di area unggah."
+    },
+    {
+      "code": "NO_ACTIVE_PRODUCTS",
+      "http": 400,
+      "when": "Tidak ada produk aktif saat meminta prediksi.",
+      "message": "Belum ada produk aktif untuk diprediksi.",
+      "frontend_action": "Tampilkan pesan; kondisi ini seharusnya tidak terjadi setelah seed."
+    },
+    {
+      "code": "INSUFFICIENT_HISTORY",
+      "http": 400,
+      "when": "Ada produk dengan riwayat kurang dari batas minimum (usulan 14 hari dalam 56 hari terakhir).",
+      "message": "Data penjualan belum cukup untuk membuat prediksi.",
+      "frontend_action": "Tampilkan daftar produk dari details: hari tercatat dan hari yang dibutuhkan, plus tombol ke halaman Data Penjualan."
+    },
+    {
+      "code": "INVALID_CREDENTIALS",
+      "http": 401,
+      "when": "Email tidak terdaftar atau kata sandi salah (pesan sengaja sama).",
+      "message": "Email atau kata sandi salah.",
+      "frontend_action": "Tampilkan di formulir login; jangan sebut mana yang salah."
+    },
+    {
+      "code": "UNAUTHORIZED",
+      "http": 401,
+      "when": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+      "message": "Sesi berakhir. Silakan masuk kembali.",
+      "frontend_action": "Hapus token, arahkan ke halaman login, lalu kembali ke halaman semula setelah login."
+    },
+    {
+      "code": "ACCOUNT_INACTIVE",
+      "http": 403,
+      "when": "Akun dinonaktifkan (users.is_active = false).",
+      "message": "Akun ini tidak dapat digunakan.",
+      "frontend_action": "Hapus token dan tampilkan pesan di halaman login."
+    },
+    {
+      "code": "NOT_FOUND",
+      "http": 404,
+      "when": "ID data tidak ditemukan.",
+      "message": "Data tidak ditemukan.",
+      "frontend_action": "Tampilkan pesan dan tombol kembali ke daftar."
+    },
+    {
+      "code": "ROUTE_NOT_FOUND",
+      "http": 404,
+      "when": "Alamat endpoint tidak ada.",
+      "message": "Alamat tidak ditemukan.",
+      "frontend_action": "Tidak ditampilkan ke pengguna; tanda bug pemanggilan API."
+    },
+    {
+      "code": "DUPLICATE_SALE",
+      "http": 409,
+      "when": "Kombinasi produk dan tanggal sudah tercatat.",
+      "message": "Data untuk produk dan tanggal ini sudah ada. Ubah data lama bila perlu dikoreksi.",
+      "frontend_action": "Tampilkan pesan dan tautan ke data lama (details[0].existing_id)."
+    },
+    {
+      "code": "PREDICTION_IN_PROGRESS",
+      "http": 409,
+      "when": "Masih ada run processing untuk tanggal target yang sama (klik ganda atau tab lain).",
+      "message": "Prediksi untuk tanggal ini sedang diproses. Tunggu sebentar.",
+      "frontend_action": "Tetap tampilkan status memproses; cek GET /predictions/{meta.prediction_run_id} setiap 5 detik."
+    },
+    {
+      "code": "FILE_TOO_LARGE",
+      "http": 413,
+      "when": "Ukuran file lebih dari 5 MB.",
+      "message": "Ukuran file melebihi 5 MB.",
+      "frontend_action": "Sebaiknya dicegah dulu di front-end sebelum diunggah."
+    },
+    {
+      "code": "UNSUPPORTED_FILE_TYPE",
+      "http": 415,
+      "when": "Bukan .csv atau .xlsx, atau isi file tidak sesuai ekstensinya.",
+      "message": "Gunakan file CSV atau XLSX sesuai template.",
+      "frontend_action": "Tampilkan pesan dan tautan unduh template."
+    },
+    {
+      "code": "RATE_LIMITED",
+      "http": 429,
+      "when": "Terlalu banyak percobaan login atau permintaan.",
+      "message": "Terlalu banyak percobaan. Coba lagi beberapa menit lagi.",
+      "frontend_action": "Nonaktifkan tombol sampai waktu di header Retry-After habis."
+    },
+    {
+      "code": "INTERNAL_ERROR",
+      "http": 500,
+      "when": "Kesalahan tak terduga di server.",
+      "message": "Terjadi kesalahan pada server. Coba lagi.",
+      "frontend_action": "Tampilkan pesan umum dan meta.request_id agar mudah dilacak."
+    },
+    {
+      "code": "AI_BAD_RESPONSE",
+      "http": 502,
+      "when": "Respons layanan AI tidak sesuai kontrak (produk kurang, angka negatif, format salah).",
+      "message": "Layanan prediksi mengirim hasil yang tidak sesuai. Coba lagi.",
+      "frontend_action": "Tampilkan status error dengan tombol Coba Lagi."
+    },
+    {
+      "code": "AI_UNAVAILABLE",
+      "http": 503,
+      "when": "Layanan AI mati, mengembalikan 5xx, atau menolak kunci API.",
+      "message": "Layanan prediksi sedang tidak tersedia. Coba lagi beberapa saat.",
+      "frontend_action": "Tampilkan status error dengan tombol Coba Lagi."
+    },
+    {
+      "code": "DB_UNAVAILABLE",
+      "http": 503,
+      "when": "Database tidak dapat dihubungi (dari /health/ready).",
+      "message": "Server belum siap. Coba lagi beberapa saat.",
+      "frontend_action": "Hanya untuk pemantauan; tidak dipanggil front-end."
+    },
+    {
+      "code": "AI_TIMEOUT",
+      "http": 504,
+      "when": "Layanan AI tidak menjawab dalam batas waktu.",
+      "message": "Layanan prediksi terlalu lama merespons. Coba lagi.",
+      "frontend_action": "Tampilkan status error dengan tombol Coba Lagi; sebutkan bahwa layanan mungkin sedang menyala."
+    }
+  ],
+  "detail_codes": [
+    {
+      "code": "REQUIRED",
+      "when": "Kolom wajib kosong.",
+      "message": "Kolom ini wajib diisi."
+    },
+    {
+      "code": "INVALID_FORMAT",
+      "when": "Format salah: tanggal bukan YYYY-MM-DD, email tidak sah, UUID tidak sah.",
+      "message": "Format tidak sesuai. Contoh tanggal: 2026-11-21."
+    },
+    {
+      "code": "INVALID_DATE",
+      "when": "Tanggal tidak ada di kalender, misalnya 2026-02-30.",
+      "message": "Tanggal tidak valid."
+    },
+    {
+      "code": "NOT_INTEGER",
+      "when": "Jumlah terjual atau produksi berisi pecahan atau teks.",
+      "message": "Isi dengan bilangan bulat."
+    },
+    {
+      "code": "INVALID_DECIMAL",
+      "when": "Total harga berisi teks, koma desimal, atau pemisah ribuan.",
+      "message": "Isi angka tanpa titik ribuan, contoh 660000 atau 660000.50."
+    },
+    {
+      "code": "NEGATIVE_VALUE",
+      "when": "Angka kurang dari 0.",
+      "message": "Angka tidak boleh negatif."
+    },
+    {
+      "code": "OUT_OF_RANGE",
+      "when": "Melebihi batas: angka terlalu besar, rentang tanggal lebih dari 366 hari, limit lebih dari 100.",
+      "message": "Nilai di luar batas yang diizinkan."
+    },
+    {
+      "code": "SOLD_EXCEEDS_PRODUCED",
+      "when": "Jumlah terjual lebih besar dari jumlah produksi.",
+      "message": "Jumlah terjual tidak boleh melebihi jumlah produksi."
+    },
+    {
+      "code": "FUTURE_DATE_NOT_ALLOWED",
+      "when": "Tanggal penjualan setelah hari ini (WITA).",
+      "message": "Tanggal penjualan tidak boleh melewati hari ini."
+    },
+    {
+      "code": "UNKNOWN_PRODUCT",
+      "when": "Nama atau ID produk tidak terdaftar.",
+      "message": "Produk tidak dikenal. Gunakan nama produk yang terdaftar."
+    },
+    {
+      "code": "INACTIVE_PRODUCT",
+      "when": "Produk arsip dipakai untuk input baru.",
+      "message": "Produk ini sudah tidak aktif."
+    },
+    {
+      "code": "READ_ONLY_FIELD",
+      "when": "Mengirim kolom yang dihitung sistem, misalnya waste_quantity atau created_by.",
+      "message": "Kolom ini dihitung otomatis dan tidak perlu diisi."
+    },
+    {
+      "code": "UNKNOWN_FIELD",
+      "when": "Mengirim kolom yang tidak dikenal.",
+      "message": "Kolom tidak dikenal."
+    },
+    {
+      "code": "DUPLICATE_IN_FILE",
+      "when": "Produk dan tanggal yang sama muncul lebih dari sekali di file.",
+      "message": "Produk dan tanggal ini muncul lebih dari sekali. Jumlahkan menjadi satu baris per hari."
+    },
+    {
+      "code": "DUPLICATE_SALE",
+      "when": "Produk dan tanggal di file sudah ada di database.",
+      "message": "Data untuk produk dan tanggal ini sudah ada."
+    },
+    {
+      "code": "MISSING_COLUMN",
+      "when": "Header file tidak memuat salah satu dari lima kolom.",
+      "message": "Kolom wajib tidak ada di header."
+    },
+    {
+      "code": "UNEXPECTED_COLUMN",
+      "when": "Header file memuat kolom di luar lima kolom template.",
+      "message": "Kolom ini tidak ada di template."
+    }
+  ],
+  "stored_codes": [
+    {
+      "column": "prediction_runs.error_code",
+      "code": "AI_TIMEOUT",
+      "meaning": "Forecast melewati batas waktu."
+    },
+    {
+      "column": "prediction_runs.error_code",
+      "code": "AI_UNAVAILABLE",
+      "meaning": "Layanan AI mati, 5xx, atau kunci ditolak."
+    },
+    {
+      "column": "prediction_runs.error_code",
+      "code": "AI_BAD_RESPONSE",
+      "meaning": "Respons forecast tidak sesuai kontrak."
+    },
+    {
+      "column": "prediction_runs.error_code",
+      "code": "PROCESSING_TIMEOUT",
+      "meaning": "Run tertahan di processing lebih dari 120 detik, misalnya server restart."
+    },
+    {
+      "column": "prediction_runs.error_code",
+      "code": "INTERNAL_ERROR",
+      "meaning": "Kesalahan tak terduga saat menyimpan hasil."
+    },
+    {
+      "column": "prediction_runs.explanation_error_code",
+      "code": "EXPLANATION_TIMEOUT",
+      "meaning": "Penjelasan melewati 20 detik atau sisa waktu tidak cukup."
+    },
+    {
+      "column": "prediction_runs.explanation_error_code",
+      "code": "EXPLANATION_QUOTA_EXCEEDED",
+      "meaning": "Kuota Gemini habis (AE mengembalikan 429)."
+    },
+    {
+      "column": "prediction_runs.explanation_error_code",
+      "code": "EXPLANATION_BAD_RESPONSE",
+      "meaning": "Teks kosong atau lebih dari 1.500 karakter."
+    },
+    {
+      "column": "prediction_runs.explanation_error_code",
+      "code": "EXPLANATION_UNAVAILABLE",
+      "meaning": "Layanan penjelasan mati atau error lain."
+    }
+  ],
+  "ae_mapping": [
+    {
+      "event": "Tidak menjawab dalam 30 detik (setelah 1 retry)",
+      "code": "AI_TIMEOUT",
+      "http": 504
+    },
+    {
+      "event": "Koneksi gagal, HTTP 5xx",
+      "code": "AI_UNAVAILABLE",
+      "http": 503
+    },
+    {
+      "event": "HTTP 401 atau 403 (kunci API salah)",
+      "code": "AI_UNAVAILABLE",
+      "http": 503
+    },
+    {
+      "event": "HTTP 400 atau 422 (request dianggap salah oleh AE)",
+      "code": "AI_BAD_RESPONSE",
+      "http": 502
+    },
+    {
+      "event": "HTTP 200 tetapi JSON tidak sesuai kontrak",
+      "code": "AI_BAD_RESPONSE",
+      "http": 502
+    }
+  ],
+  "endpoint_errors": {
+    "GET /api/v1/health": [],
+    "GET /api/v1/health/ready": [
+      "DB_UNAVAILABLE"
+    ],
+    "POST /api/v1/auth/login": [
+      "VALIDATION_FAILED",
+      "INVALID_CREDENTIALS",
+      "ACCOUNT_INACTIVE",
+      "RATE_LIMITED"
+    ],
+    "GET /api/v1/auth/me": [
+      "UNAUTHORIZED",
+      "ACCOUNT_INACTIVE"
+    ],
+    "GET /api/v1/products": [
+      "UNAUTHORIZED",
+      "ACCOUNT_INACTIVE",
+      "VALIDATION_FAILED"
+    ],
+    "GET /api/v1/products/{id}": [
+      "UNAUTHORIZED",
+      "ACCOUNT_INACTIVE",
+      "NOT_FOUND"
+    ],
+    "GET /api/v1/sales": [
+      "UNAUTHORIZED",
+      "ACCOUNT_INACTIVE",
+      "VALIDATION_FAILED"
+    ],
+    "POST /api/v1/sales": [
+      "UNAUTHORIZED",
+      "ACCOUNT_INACTIVE",
+      "VALIDATION_FAILED",
+      "DUPLICATE_SALE"
+    ],
+    "GET /api/v1/sales/{id}": [
+      "UNAUTHORIZED",
+      "ACCOUNT_INACTIVE",
+      "NOT_FOUND"
+    ],
+    "PATCH /api/v1/sales/{id}": [
+      "UNAUTHORIZED",
+      "ACCOUNT_INACTIVE",
+      "VALIDATION_FAILED",
+      "NOT_FOUND",
+      "DUPLICATE_SALE"
+    ],
+    "DELETE /api/v1/sales/{id}": [
+      "UNAUTHORIZED",
+      "ACCOUNT_INACTIVE",
+      "NOT_FOUND"
+    ],
+    "GET /api/v1/sales/template": [
+      "UNAUTHORIZED",
+      "ACCOUNT_INACTIVE",
+      "VALIDATION_FAILED"
+    ],
+    "POST /api/v1/sales/imports": [
+      "UNAUTHORIZED",
+      "ACCOUNT_INACTIVE",
+      "IMPORT_VALIDATION_FAILED",
+      "IMPORT_EMPTY_FILE",
+      "IMPORT_TOO_MANY_ROWS",
+      "FILE_TOO_LARGE",
+      "UNSUPPORTED_FILE_TYPE"
+    ],
+    "POST /api/v1/predictions": [
+      "UNAUTHORIZED",
+      "ACCOUNT_INACTIVE",
+      "NO_ACTIVE_PRODUCTS",
+      "INSUFFICIENT_HISTORY",
+      "PREDICTION_IN_PROGRESS",
+      "AI_BAD_RESPONSE",
+      "AI_UNAVAILABLE",
+      "AI_TIMEOUT"
+    ],
+    "GET /api/v1/predictions": [
+      "UNAUTHORIZED",
+      "ACCOUNT_INACTIVE",
+      "VALIDATION_FAILED"
+    ],
+    "GET /api/v1/predictions/{id}": [
+      "UNAUTHORIZED",
+      "ACCOUNT_INACTIVE",
+      "NOT_FOUND"
+    ],
+    "GET /api/v1/dashboard/summary": [
+      "UNAUTHORIZED",
+      "ACCOUNT_INACTIVE",
+      "VALIDATION_FAILED"
+    ],
+    "GET /api/v1/dashboard/sales-trend": [
+      "UNAUTHORIZED",
+      "ACCOUNT_INACTIVE",
+      "VALIDATION_FAILED"
+    ],
+    "GET /api/v1/dashboard/waste": [
+      "UNAUTHORIZED",
+      "ACCOUNT_INACTIVE",
+      "VALIDATION_FAILED"
+    ],
+    "GET /api/v1/dashboard/top-products": [
+      "UNAUTHORIZED",
+      "ACCOUNT_INACTIVE",
+      "VALIDATION_FAILED"
+    ],
+    "GET /api/v1/dashboard/prediction-evaluation": [
+      "UNAUTHORIZED",
+      "ACCOUNT_INACTIVE",
+      "VALIDATION_FAILED"
+    ],
+    "GET /api/v1/dashboard/insights": [
+      "UNAUTHORIZED",
+      "ACCOUNT_INACTIVE",
+      "VALIDATION_FAILED"
+    ],
+    "GET /api/v1/dashboard/last-update": [
+      "UNAUTHORIZED",
+      "ACCOUNT_INACTIVE"
+    ],
+    "POST /api/v1/assistant/chat": [
+      "UNAUTHORIZED",
+      "ACCOUNT_INACTIVE",
+      "VALIDATION_FAILED",
+      "RATE_LIMITED",
+      "AI_BAD_RESPONSE",
+      "AI_UNAVAILABLE",
+      "AI_TIMEOUT"
+    ]
+  }
+}

@@ -1,0 +1,37 @@
+services:
+  - type: web
+    name: bananettes-spk-api
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: backend
+    buildCommand: npm ci && npm run migrate up
+    startCommand: npm start
+    healthCheckPath: /api/v1/health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22
+      - key: BUSINESS_TIMEZONE
+        value: Asia/Makassar
+      - key: TRUST_PROXY_HOPS
+        value: 1
+      - key: JWT_EXPIRES_IN
+        value: 1h
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+      - key: AE_BASE_URL
+        sync: false
+      - key: AE_API_KEY
+        sync: false
+      # Required only when migrating a v0.1 database containing an owner/sales.
+      - key: SEED_OWNER_EMAIL
+        sync: false
+      - key: LEGACY_DATA_ORIGIN
+        sync: false

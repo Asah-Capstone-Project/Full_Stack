@@ -1,0 +1,71 @@
+# Menjalankan backend Bananettes v1.2
+
+Kebutuhan: Node.js 22.13+ (disarankan Node 22), npm, PostgreSQL 15+. Jalankan perintah berikut dari folder `backend`. Database harus khusus proyek ini.
+
+```sh
+npm ci
+cp .env.example .env
+```
+
+Isi `.env`: `DATABASE_URL`, `JWT_SECRET` acak minimal 32 karakter, `SEED_OWNER_NAME`, `SEED_OWNER_EMAIL`, `SEED_OWNER_PASSWORD`, `CORS_ORIGIN`, dan `AE_BASE_URL`. Contoh database lokal: `postgresql://USER:PASSWORD@localhost:5432/bananettes_dev`. Password owner 8–72 byte. File `.env` tidak dibagikan ke tim atau dimasukkan ke Git.
+
+```sh
+npm run migrate up
+npm run seed
+npm start
+```
+
+Migrasi membuat enam tabel inti sesuai PDM v1.2. Lima migrasi awal tetap disertakan agar database v0.1 dapat di-upgrade. Data lama diarsipkan di schema `legacy_v01`, dengan akun, produk, dan penjualan dipetakan ke UUID baru. Untuk database berisi data, baca [panduan upgrade](../docs/UPGRADE_v1.2.md) dahulu.
+
+`npm run seed` membuat atau memperbarui akun dari environment serta tiga produk. Seed ulang mereset password akun yang emailnya sama dan menaikkan `token_version`, sehingga token lamanya tidak berlaku. Ambil ID produk dari API; jangan menyalin UUID contoh di dokumentasi.
+
+API lokal: `http://localhost:3000/api/v1`. Login memakai **email**, token berlaku satu jam. Health check: `/api/v1/health`. Readiness database: `/api/v1/health/ready`.
+
+## Pengujian
+
+```sh
+npm run lint
+npm test
+```
+
+Tanpa variabel database pengujian, 45 pengujian kontrak/logika/middleware dijalankan dan dua suite PostgreSQL dilewati. Pengujian middleware menggunakan stream request/response Node tanpa membuka port; pengujian layanan menggunakan pengganti database. Ini tidak menggantikan pengujian transaksi dan constraint PostgreSQL.
+
+Untuk menguji database nyata, sediakan database khusus dengan nama berakhiran `_test`. `TEST_DATABASE_URL` memakai schema sementara, kemudian membersihkan schema itu. Uji upgrade memerlukan **database kosong terpisah** berakhiran `_upgrade_test`; hasilnya dipertahankan untuk inspeksi, sehingga gunakan database kosong baru untuk mengulangnya. Kedua URL dibaca dari environment proses, bukan otomatis dari `.env` saat `npm test`.
+
+```sh
+TEST_DATABASE_URL='postgresql://USER:PASSWORD@localhost:5432/bananettes_test' \
+TEST_UPGRADE_DATABASE_URL='postgresql://USER:PASSWORD@localhost:5432/bananettes_upgrade_test' \
+npm test
+```
+
+CI menyiapkan PostgreSQL 16, menjalankan migrasi bersih, lalu mengaktifkan kedua suite tersebut. Konfigurasi CI sudah disertakan; hasil eksekusi GitHub Actions belum tersedia pada saat paket ini dibuat.
+
+## Layanan AE dan data contoh
+
+`AE_BASE_URL` menunjuk layanan AE. Backend memanggil `/v1/forecast` dan `/v1/explanations` sesuai kontrak, membawa UUID produk serta riwayat aktual. Hasil prediksi disimpan bersama snapshot input dan nama produk. Kegagalan forecast disimpan sebagai `failed`; kegagalan penjelasan tetap menghasilkan prediksi sukses dengan ringkasan `fallback`.
+
+Untuk mencoba protokol dengan layanan tiruan, jalankan di terminal lain:
+
+```sh
+npm run mock:ai
+```
+
+Atur `AE_BASE_URL=http://127.0.0.1:8000`. Mock hanya simulasi rata-rata, bukan model produksi. `MOCK_FAIL=predict npm run mock:ai` atau `MOCK_FAIL=explain npm run mock:ai` menyimulasikan kegagalan. Riwayat minimal default adalah 14 hari tercatat per produk aktif dalam 56 hari terakhir; tanggal yang tidak tercatat tidak diisi nol.
+
+`npm run seed:sample` hanya bekerja pada database `_test`/`_demo` dan menandai data sebagai `synthetic`. Data ini sengaja tidak muncul dalam dashboard/prediksi operasional. Suite integrasi membuat fixture berbentuk aktual hanya di schema/database uji terisolasi.
+
+Chat adalah fitur tambahan. Adapter saat ini memakai **`POST /v1/assistant/chat`**; URL upstream chat tidak ditetapkan secara eksplisit dalam referensi, sehingga harus disepakati dengan AE. Adapter memeriksa intent dan mengizinkan navigasi ke `/prediksi`, `/dashboard`, `/data-penjualan`, `/riwayat-prediksi`, `/panduan`. Jawaban/chat tidak disimpan.
+
+## Impor dan temuan DS
+
+Unduh `/sales/template?format=csv` atau `format=xlsx`, lalu unggah multipart dengan field `file` ke `/sales/imports`. CSV mendukung koma/titik koma dan UTF-8. XLSX standar mendukung teks, angka, tanggal Excel, shared strings/inline strings; formula, file terenkripsi, dan ZIP64 tidak diterima. Tidak ada evaluasi formula. Batas 5 MB dan 10.000 baris, pemeriksaan struktur ZIP serta ukuran hasil dekompresi diterapkan.
+
+Lima header: `tanggal_transaksi,nama_produk,jumlah_terjual,total_harga,jumlah_produksi`. Gunakan titik desimal tanpa pemisah ribuan. Impor bersifat atomik. Log penolakan tetap disimpan dengan `meta.import_id`. Bila unggahan berhenti sebelum file lengkap diterima, log menggunakan penanda nama `unggahan-tidak-terbaca` dan hash buffer kosong; hash tersebut tidak boleh dianggap hash file asli yang tidak diterima.
+
+Simpan temuan DS yang telah diverifikasi ke `backend/data/insights.json`, mengikuti struktur `docs/contoh_insights.json`. Jangan menganggap isi contoh sebagai hasil analisis riil. Ganti UUID contoh dengan UUID produk aktual. Tanpa berkas DS yang valid, API mengembalikan daftar kosong beserta keterangan. Temuan hanya tampil bila seluruh periodenya ada dalam filter dan produknya cocok.
+
+## Deployment
+
+`render.yaml` menggunakan port dari environment, health `/api/v1/health`, JWT satu jam, nama environment v1.2, dan satu proxy tepercaya. Lokal gunakan `TRUST_PROXY_HOPS=0`. Di Render di belakang satu proxy gunakan `1`; jangan menaikkan tanpa mengetahui jalur jaringan. Rate limit memakai memory process, cocok untuk satu instance; deployment multi-instance memerlukan penyimpanan rate limit bersama.
+
+Build menjalankan `npm ci` dan migrasi. Akun owner di-seed setelah environment siap. Belum ada deployment atau perubahan database operasional yang dilakukan saat revisi ini dibuat.

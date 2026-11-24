@@ -1,0 +1,127 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { ApiError, today, addDays } from '../src/v12/core.js';
+import { SalesService } from '../src/v12/sales.js';
+import { ImportsService, HEADERS } from '../src/v12/imports.js';
+import { PredictionsService } from '../src/v12/predictions.js';
+import { DashboardService } from '../src/v12/dashboard.js';
+import createApplication from '../src/v12/app.js';
+import jwt from 'jsonwebtoken';
+import { config, product, ownerId, inject, multipart } from './helpers.js';
+const runId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+const file = (rows) => ({ originalname: 'sales.csv', buffer: Buffer.from([HEADERS.join(','), ...rows].join('\n')) });
+function importDb() {
+  const state = { queries: [], staged: 0, committed: 0, log: null, existing: [], active: true };
+  const db = { query: async (sql, values = []) => {
+    state.queries.push(sql);
+    if (sql.startsWith('INSERT INTO sales_imports')) { state.log = { id: runId }; return { rows: [state.log] }; }
+    if (sql.includes('SELECT id,name,is_active')) return { rows: [{ ...product, is_active: state.active }] };
+    if (sql.includes('SELECT id,product_id,sale_date')) return { rows: state.existing };
+    if (sql.startsWith('INSERT INTO daily_sales')) state.staged = values[0].length;
+    if (sql === 'COMMIT') state.committed += state.staged;
+    if (sql === 'ROLLBACK') state.staged = 0;
+    if (sql.startsWith('UPDATE sales_imports')) state.log = { ...state.log, status: sql.includes("'rejected'") ? 'rejected' : 'succeeded', total: values[1], errors: values[2] ? JSON.parse(values[2]) : [] };
+    return { rows: [], rowCount: 1 };
+  }, connect: async () => ({ query: db.query, release() {} }) };
+  return { db, state };
+}
+test('mixed-validity import rolls back all rows and persists rejected log with physical row', async () => {
+  const { db, state } = importDb(); const svc = new ImportsService(db, config);
+  await assert.rejects(svc.upload(file(['2026-01-01,Banana Strudel,3,100.00,5', '2026-01-02,Banana Strudel,7,100,5']), ownerId), (e) => e.code === 'IMPORT_VALIDATION_FAILED' && e.meta.import_id === runId && e.details[0].row === 3);
+  assert.equal(state.committed, 0); assert.equal(state.log.status, 'rejected'); assert.ok(state.queries.includes('ROLLBACK'));
+  assert.equal(state.queries.some((q) => q.startsWith('INSERT INTO daily_sales')), false);
+});
+test('duplicate within file and existing database record return row details without writes', async () => {
+  const { db, state } = importDb(); state.existing = [{ id: runId, product_id: product.id, sale_date: '2026-01-01' }];
+  await assert.rejects(new ImportsService(db, config).upload(file(['2026-01-01,Banana Strudel,3,100,5', '2026-01-01,Banana Strudel,3,100,5']), ownerId), (e) => e.details.some((d) => d.code === 'DUPLICATE_IN_FILE' && d.row === 3) && e.details.some((d) => d.existing_id === runId));
+  assert.equal(state.committed, 0);
+});
+test('valid CSV commits all rows once with normalized product names', async () => {
+  const { db, state } = importDb(); const result = await new ImportsService(db, config).upload(file(['2026-01-01, banana strudel ,3,100.50,5', '2026-01-02,BANANA STRUDEL,0,0,0']), ownerId);
+  assert.equal(result.inserted_rows, 2); assert.equal(state.committed, 2); assert.equal(state.log.status, 'succeeded');
+});
+test('inactive products, empty template, missing file and oversized file have stable error logs', async () => {
+  const { db, state } = importDb(); const svc = new ImportsService(db, { ...config, uploadMaxBytes: 500 }); state.active = false;
+  await assert.rejects(svc.upload(file(['2026-01-01,Banana Strudel,3,100,5']), ownerId), (e) => e.details[0].code === 'INACTIVE_PRODUCT');
+  await assert.rejects(svc.upload(file([]), ownerId), (e) => e.code === 'IMPORT_EMPTY_FILE' && e.meta.import_id === runId);
+  await assert.rejects(svc.upload(null, ownerId), (e) => e.meta.import_id === runId);
+  await assert.rejects(svc.upload({ originalname: 'large.csv', buffer: Buffer.alloc(501) }, ownerId), (e) => e.code === 'FILE_TOO_LARGE');
+});
+test('real multipart middleware accepts file and logs upload-limit failure', async () => {
+  const { db, state } = importDb(); const query = db.query;
+  db.query = (sql, values) => sql.includes('SELECT id,full_name,email') ? Promise.resolve({ rows: [{ id: ownerId, token_version: 0, is_active: true }] }) : query(sql, values);
+  const app = createApplication({ db, config: { ...config, uploadMaxBytes: 150 }, limits: false });
+  const auth = `Bearer ${jwt.sign({ token_version: 0 }, config.jwtSecret, { subject: ownerId })}`;
+  const data = multipart(file(['2026-01-01,Banana Strudel,3,100,5']).buffer);
+  const result = await inject(app, { path: '/api/v1/sales/imports', method: 'POST', ...data, headers: { ...data.headers, Authorization: auth } });
+  assert.equal(result.status, 201, JSON.stringify(result.json)); assert.equal(state.committed, 1);
+  const large = multipart(Buffer.alloc(151)); const rejected = await inject(app, { path: '/api/v1/sales/imports', method: 'POST', ...large, headers: { ...large.headers, Authorization: auth } });
+  assert.equal(rejected.status, 413); assert.equal(rejected.json.meta.import_id, runId);
+});
+test('PATCH merges old values and rolls back when production becomes lower than sold', async () => {
+  const queries = []; const db = { query: async (sql) => { queries.push(sql); return { rows: sql.includes('FOR UPDATE') ? [{ product_id: product.id, sale_date: '2026-01-01', quantity_sold: 4, quantity_produced: 6, total_amount: '100.00' }] : [] }; }, connect: async () => ({ query: db.query, release() {} }) };
+  await assert.rejects(new SalesService(db, config).update(runId, { quantity_produced: 3 }), (e) => e.details[0].code === 'SOLD_EXCEEDS_PRODUCED');
+  assert.ok(queries.includes('ROLLBACK')); assert.equal(queries.some((q) => q.startsWith('UPDATE daily_sales')), false);
+});
+function predictionDb() {
+  const state = { run: null, items: [], historyDays: 14, inserts: 0 };
+  const db = { query: async (sql, values = []) => {
+    if (sql.startsWith('SELECT id AS product_id')) return { rows: [{ product_id: product.id, name: product.name, unit_label: 'pcs' }] };
+    if (sql.includes('FROM daily_sales WHERE')) return { rows: Array.from({ length: state.historyDays }, (_, i) => ({ product_id: product.id, sale_date: addDays(today(), -i), quantity_sold: 4, quantity_produced: 5, waste_quantity: 1, total_amount: '100.05' })) };
+    if (sql.startsWith('INSERT INTO prediction_runs')) {
+      state.inserts++; state.run = { id: runId, requested_by: values[0], request_key: values[1], target_date: values[2], history_start_date: values[3], history_end_date: values[4], input_snapshot: JSON.parse(values[5]), status: 'processing', error_code: null, explanation: null }; return { rows: [{ id: runId }] };
+    }
+    if (sql.includes('WHERE request_key=$1')) return { rows: state.run?.request_key === values[0] ? [state.run] : [] };
+    if (sql.includes('SELECT status FROM prediction_runs')) return { rows: [state.run] };
+    if (sql.includes('SELECT * FROM prediction_runs')) return { rows: [state.run] };
+    if (sql.startsWith('INSERT INTO prediction_items')) state.items.push({ prediction_run_id: runId, product_id: values[1], product_name_snapshot: values[2], predicted_demand: values[3].toFixed(3), recommended_quantity: values[4], predicted_lower: values[5], predicted_upper: values[6] });
+    if (sql.includes("SET status='succeeded'")) Object.assign(state.run, { status: 'succeeded', model_version: values[1], recommendation_rule_version: values[2], explanation: values[3], explanation_source: values[4], explanation_error_code: values[5] });
+    if (sql.includes("SET status='failed'") && sql.includes('error_code=$2')) Object.assign(state.run, { status: 'failed', error_code: values[1] });
+    if (sql.includes('FROM prediction_items')) return { rows: state.items };
+    return { rows: [] };
+  }, connect: async () => ({ query: db.query, release() {} }) };
+  return { db, state };
+}
+test('prediction persists exact snapshot/decimals, falls back on explanation failure, replays without AE', async () => {
+  const { db, state } = predictionDb(); let calls = 0;
+  const ai = { post: async (path, payload) => { calls++; if (path.includes('explanations')) throw new ApiError('EXPLANATION_QUOTA_EXCEEDED', 503); return { contract_version: '1', target_date: payload.target_date, model_version: 'test-v1', recommendation_rule_version: 'rule-v1', items: [{ product_id: product.id, predicted_demand: 4.125, recommended_quantity: 5 }] }; } };
+  const svc = new PredictionsService(db, config, ai); const key = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+  const result = await svc.create(ownerId, key, 'req_test'); assert.equal(result.status, 201); assert.equal(result.data.items[0].predicted_demand, '4.125');
+  assert.equal(result.data.explanation.source, 'fallback'); assert.equal(result.data.explanation.error_code, 'EXPLANATION_QUOTA_EXCEEDED');
+  assert.equal(state.run.input_snapshot.history[0].total_amount, '100.05'); assert.equal(state.run.input_snapshot.history_window.missing_dates, 'omitted');
+  assert.equal((await svc.replay(key, ownerId)).status, 200); await svc.get(runId); assert.equal(calls, 2); assert.equal(state.inserts, 1);
+});
+test('forecast failure saves failed run with no items and ID in error metadata', async () => {
+  const { db, state } = predictionDb(); const svc = new PredictionsService(db, config, { post: async () => { throw new ApiError('AI_TIMEOUT', 504); } });
+  await assert.rejects(svc.create(ownerId), (e) => e.code === 'AI_TIMEOUT' && e.meta.prediction_run_id === runId);
+  assert.equal(state.run.status, 'failed'); assert.equal(state.run.error_code, 'AI_TIMEOUT'); assert.deepEqual(state.items, []);
+});
+test('insufficient history stops before creating a run or invoking AE', async () => {
+  const { db, state } = predictionDb(); state.historyDays = 13;
+  await assert.rejects(new PredictionsService(db, config, { post: async () => assert.fail('AE must not be called') }).create(ownerId), (e) => e.code === 'INSUFFICIENT_HISTORY' && e.details[0].recorded_days === 13);
+  assert.equal(state.run, null);
+});
+test('processing key returns conflict with the existing run ID', async () => {
+  const { db, state } = predictionDb(); state.run = { id: runId, request_key: runId, requested_by: ownerId, status: 'processing' };
+  await assert.rejects(new PredictionsService(db, config, {}).replay(runId, ownerId), (e) => e.status === 409 && e.meta.prediction_run_id === runId);
+});
+test('dashboard missing dates stay null while recorded zero stays zero', async () => {
+  const db = { query: async (sql) => ({ rows: sql.startsWith('SELECT id,name') ? [product] : [{ product_id: product.id, sale_date: '2026-01-02', quantity_sold: 0, quantity_produced: 0 }] }) };
+  const result = await new DashboardService(db, config).trend({ date_from: '2026-01-01', date_to: '2026-01-02' });
+  assert.equal(result.series[0].points[0].quantity_sold, null); assert.equal(result.series[0].points[1].quantity_sold, 0);
+});
+test('DS findings require matching dates/product; missing file is empty, not fabricated insights', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'bananettes-insights-'));
+  try {
+    const insightsFile = join(directory, 'insights.json'); const svc = new DashboardService({}, { ...config, insightsFile });
+    const filter = { date_from: '2026-01-01', date_to: '2026-01-31', product_id: product.id };
+    assert.deepEqual((await svc.insights(filter)).items, []);
+    const item = { id: 'finding-1', title: 'Temuan', description: 'Temuan DS.', category: 'tren', period_start: '2026-01-01', period_end: '2026-01-05', product_ids: [product.id] };
+    await writeFile(insightsFile, JSON.stringify({ dataset_version: 'test', generated_at: '2026-01-06T00:00:00+08:00', items: [item] }));
+    assert.equal((await svc.insights(filter)).items.length, 1); assert.equal((await svc.insights({ ...filter, product_id: ownerId })).items.length, 0);
+    assert.equal((await svc.insights({ ...filter, date_from: '2026-01-03' })).items.length, 0);
+  } finally { await rm(directory, { recursive: true }); }
+});
