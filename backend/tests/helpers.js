@@ -1,7 +1,7 @@
 import { IncomingMessage, ServerResponse } from 'node:http';
 import { Duplex } from 'node:stream';
 import { once } from 'node:events';
-export const config = { timezone: 'Asia/Makassar', jwtSecret: 'test-only-secret-at-least-thirty-two-characters', jwtExpiresIn: '1h', corsOrigins: ['http://localhost:5173'], historyDays: 56, minHistoryDays: 14, uploadMaxBytes: 5242880, uploadMaxRows: 10000, insightsFile: '/tmp/bananettes-missing-insights.json', ai: { baseUrl: 'http://ai.test', apiKey: 'test', totalTimeout: 90000, forecastTimeout: 30000, forecastRetries: 1, explanationTimeout: 20000 } };
+export const config = { timezone: 'Asia/Makassar', jwtSecret: 'test-only-secret-at-least-thirty-two-characters', jwtExpiresIn: '1h', corsOrigins: ['http://localhost:5173'], historyDays: 56, minHistoryDays: 14, uploadMaxBytes: 4194304, uploadMaxRows: 10000, insightsFile: '/tmp/bananettes-missing-insights.json', ai: { baseUrl: 'http://ai.test', apiKey: 'test', totalTimeout: 90000, forecastTimeout: 30000, forecastRetries: 1, explanationTimeout: 20000 } };
 export const product = { id: '11111111-1111-4111-8111-111111111111', name: 'Banana Strudel', unit_label: 'pcs', is_active: true };
 export const ownerId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 // Invoke real Node request/response streams through Express without binding a TCP port.

@@ -118,8 +118,8 @@
     {
       "code": "FILE_TOO_LARGE",
       "http": 413,
-      "when": "Ukuran file lebih dari 5 MB.",
-      "message": "Ukuran file melebihi 5 MB.",
+      "when": "Ukuran file lebih dari 4 MB.",
+      "message": "Ukuran file melebihi 4 MB.",
       "frontend_action": "Sebaiknya dicegah dulu di front-end sebelum diunggah."
     },
     {
