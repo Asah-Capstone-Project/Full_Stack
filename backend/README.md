@@ -58,13 +58,27 @@ Chat adalah fitur tambahan. Adapter saat ini memakai **`POST /v1/assistant/chat`
 
 ## Impor dan temuan DS
 
-Unduh `/sales/template?format=csv` atau `format=xlsx`, lalu unggah multipart dengan field `file` ke `/sales/imports`. CSV mendukung koma/titik koma dan UTF-8. XLSX standar mendukung teks, angka, tanggal Excel, shared strings/inline strings; formula, file terenkripsi, dan ZIP64 tidak diterima. Tidak ada evaluasi formula. Batas 5 MB dan 10.000 baris, pemeriksaan struktur ZIP serta ukuran hasil dekompresi diterapkan.
+Unduh `/sales/template?format=csv` atau `format=xlsx`, lalu unggah multipart dengan field `file` ke `/sales/imports`. CSV mendukung koma/titik koma dan UTF-8. XLSX standar mendukung teks, angka, tanggal Excel, shared strings/inline strings; formula, file terenkripsi, dan ZIP64 tidak diterima. Tidak ada evaluasi formula. Batas 4 MB dan 10.000 baris, pemeriksaan struktur ZIP serta ukuran hasil dekompresi diterapkan.
 
 Lima header: `tanggal_transaksi,nama_produk,jumlah_terjual,total_harga,jumlah_produksi`. Gunakan titik desimal tanpa pemisah ribuan. Impor bersifat atomik. Log penolakan tetap disimpan dengan `meta.import_id`. Bila unggahan berhenti sebelum file lengkap diterima, log menggunakan penanda nama `unggahan-tidak-terbaca` dan hash buffer kosong; hash tersebut tidak boleh dianggap hash file asli yang tidak diterima.
 
 Simpan temuan DS yang telah diverifikasi ke `backend/data/insights.json`, mengikuti struktur `docs/contoh_insights.json`. Jangan menganggap isi contoh sebagai hasil analisis riil. Ganti UUID contoh dengan UUID produk aktual. Tanpa berkas DS yang valid, API mengembalikan daftar kosong beserta keterangan. Temuan hanya tampil bila seluruh periodenya ada dalam filter dan produknya cocok.
 
 ## Deployment
+
+### Vercel (aktif)
+
+Backend di-deploy ke Vercel sebagai satu Vercel Function. `index.js` di folder ini adalah entry yang dideteksi Vercel, dan `vercel.json` menetapkan region `sin1` (Singapore) agar dekat dengan Neon. `src/server.js` tetap dipakai untuk menjalankan server di lokal.
+
+- Deploy dari folder `backend` dengan Vercel CLI: `npx vercel` untuk preview, `npx vercel --prod` untuk produksi. Deploy hanya dari `main` yang bersih dan sudah di-pull.
+- Environment variable di Vercel: `DATABASE_URL` (Neon **pooled**), `JWT_SECRET`, `JWT_EXPIRES_IN=1h`, `CORS_ORIGIN`, `BUSINESS_TIMEZONE=Asia/Makassar`, `TRUST_PROXY_HOPS=1`, serta `AE_BASE_URL` dan `AE_API_KEY` setelah layanan AE siap.
+- Migrasi dan seed tidak dijalankan Vercel. Jalankan `npm run migrate up` dan `npm run seed` dari laptop dengan koneksi Neon langsung.
+- Batas body request Vercel 4,5 MB, sehingga batas unggahan file adalah 4 MB.
+- Pemulihan prediksi yang macet dijalankan setiap kali daftar, detail, atau pembuatan prediksi diminta, sehingga tidak bergantung pada timer.
+- Rate limit tersimpan di memori per instance, jadi batasnya berlaku per instance.
+- `data/insights.json` belum ikut dibundel ke Vercel; endpoint insights mengembalikan daftar kosong sampai file DS tersedia dan pengaturannya ditambahkan.
+
+### Render (cadangan)
 
 `render.yaml` menggunakan port dari environment, health `/api/v1/health`, JWT satu jam, nama environment v1.2, dan satu proxy tepercaya. Lokal gunakan `TRUST_PROXY_HOPS=0`. Di Render di belakang satu proxy gunakan `1`; jangan menaikkan tanpa mengetahui jalur jaringan. Rate limit memakai memory process, cocok untuk satu instance; deployment multi-instance memerlukan penyimpanan rate limit bersama.
 

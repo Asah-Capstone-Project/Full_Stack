@@ -24,7 +24,7 @@ const config = {
   },
   historyDays: integer('PREDICTION_HISTORY_WINDOW_DAYS', 56, 1, 366),
   minHistoryDays: integer('PREDICTION_MIN_HISTORY_DAYS', 14, 1, 366),
-  uploadMaxBytes: integer('UPLOAD_MAX_BYTES', 5242880, 1, 5242880),
+  uploadMaxBytes: integer('UPLOAD_MAX_BYTES', 4194304, 1, 5242880),
   uploadMaxRows: integer('UPLOAD_MAX_ROWS', 10000, 1, 10000),
   insightsFile: process.env.INSIGHTS_FILE || './data/insights.json',
 };
