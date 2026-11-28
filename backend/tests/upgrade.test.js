@@ -19,7 +19,11 @@ test('upgrade v0.1 preserves original tables, sales and identity mapping', { ski
     await assert.rejects(runner(options));
     assert.equal((await db.query('SELECT count(*) FROM sales')).rows[0].count, '1');
     process.env.SEED_OWNER_EMAIL = 'owner@example.test'; process.env.LEGACY_DATA_ORIGIN = 'actual';
+    await runner({ ...options, count: 1 });
+    // Upgrade a populated v1.2 database separately; retain its known production.
+    const beforeV13 = (await db.query('SELECT id,quantity_sold,quantity_produced,waste_quantity,total_amount FROM daily_sales')).rows;
     await runner(options);
+    assert.deepEqual((await db.query('SELECT id,quantity_sold,quantity_produced,waste_quantity,total_amount FROM daily_sales')).rows, beforeV13);
     const sale = (await db.query('SELECT s.total_amount,s.quantity_sold,s.waste_quantity,s.data_origin,u.email FROM daily_sales s JOIN users u ON u.id=s.created_by')).rows[0];
     assert.deepEqual(sale, { total_amount: '1000.00', quantity_sold: 3, waste_quantity: 2, data_origin: 'actual', email: 'owner@example.test' });
     assert.equal((await db.query('SELECT count(*) FROM legacy_v01.sales')).rows[0].count, '1');
@@ -27,6 +31,8 @@ test('upgrade v0.1 preserves original tables, sales and identity mapping', { ski
     assert.equal((await db.query('SELECT count(*) FROM legacy_v01.prediction_items')).rows[0].count, '1');
     assert.equal((await db.query('SELECT count(*) FROM prediction_runs')).rows[0].count, '0');
     assert.equal((await db.query('SELECT count(*) FROM legacy_v01.identity_map')).rows[0].count, '3');
+    const historical = (await db.query("INSERT INTO daily_sales(product_id,sale_date,quantity_sold,total_amount,created_by) SELECT product_id,'2026-01-02',2,200,created_by FROM daily_sales LIMIT 1 RETURNING quantity_produced,waste_quantity")).rows[0];
+    assert.deepEqual(historical, { quantity_produced: null, waste_quantity: null });
   } finally {
     if (beforeEmail === undefined) delete process.env.SEED_OWNER_EMAIL; else process.env.SEED_OWNER_EMAIL = beforeEmail;
     if (beforeOrigin === undefined) delete process.env.LEGACY_DATA_ORIGIN; else process.env.LEGACY_DATA_ORIGIN = beforeOrigin;

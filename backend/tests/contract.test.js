@@ -33,6 +33,16 @@ for (const [name, patch, code] of [
   ['read-only field', { waste_quantity: 2 }, 'READ_ONLY_FIELD'],
   ['unknown field', { total_price: 3 }, 'UNKNOWN_FIELD'],
 ]) test(`sales rejects ${name}`, () => assert.throws(() => validateSale({ ...sale, ...patch }, config.timezone), (e) => e.details.some((d) => d.code === code)));
+test('sales accepts unknown production without inventing zero; known zero remains constrained', () => {
+  const historical = { ...sale }; delete historical.quantity_produced;
+  assert.equal(validateSale(historical, config.timezone).quantity_produced, null);
+  assert.equal(validateSale({ ...sale, quantity_produced: null }, config.timezone).quantity_produced, null);
+  assert.equal(validateSale({ ...sale, quantity_sold: 0, quantity_produced: 0 }, config.timezone).quantity_produced, 0);
+  assert.throws(() => validateSale({ ...sale, quantity_produced: 0 }, config.timezone), (e) => e.details.some((d) => d.code === 'SOLD_EXCEEDS_PRODUCED'));
+  for (const value of ['', 'null', '5', false, -1, 1.5]) assert.throws(() => validateSale({ ...sale, quantity_produced: value }, config.timezone), errorCode('VALIDATION_FAILED'));
+  assert.deepEqual(validate(patchSchema, { total_amount: '200.00' }), { total_amount: '200.00' });
+  assert.deepEqual(validate(patchSchema, { quantity_produced: null }), { quantity_produced: null });
+});
 test('mandatory bodies and PATCH-empty reject; predictions permit no body', () => {
   for (const s of [loginSchema, patchSchema]) assert.throws(() => validate(s, undefined), errorCode('VALIDATION_FAILED'));
   assert.throws(() => validateSale(undefined, config.timezone), errorCode('VALIDATION_FAILED'));

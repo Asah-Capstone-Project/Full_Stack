@@ -38,9 +38,10 @@ export async function makeTemplate(format, products) {
   if (format === 'csv') return Buffer.from(`${HEADERS.join(',')}\n`);
   return makeWorkbook([{ name: 'Penjualan', rows: [HEADERS] }, { name: 'Petunjuk', rows: [
     ['Kolom', 'Aturan'], ['tanggal_transaksi', 'YYYY-MM-DD; tidak di masa depan'],
-    ['nama_produk', products.map((p) => p.name).join(', ')], ['jumlah_terjual', 'Bilangan bulat >= 0, tidak melebihi produksi'],
-    ['total_harga', 'Desimal tanpa pemisah ribuan; maksimal 2 angka desimal'], ['jumlah_produksi', 'Bilangan bulat >= 0'],
+    ['nama_produk', products.map((p) => p.name).join(', ')], ['jumlah_terjual', 'Bilangan bulat >= 0; tidak melebihi produksi bila produksi diketahui'],
+    ['total_harga', 'Desimal tanpa pemisah ribuan; maksimal 2 angka desimal'], ['jumlah_produksi', 'Boleh kosong bila tidak diketahui; jika diisi, bilangan bulat >= jumlah_terjual. Nol berarti benar-benar tidak produksi'],
     ['Duplikat', 'Satu baris per produk per tanggal; formula tidak diterima'],
+    ['Data historis', 'Rekap transaksi per produk per tanggal sebelum impor. Jangan mengisi produksi atau hari tanpa catatan dengan asumsi'],
   ] }]);
 }
 
@@ -76,6 +77,9 @@ export class ImportsService {
       const products = new Map((await this.db.query('SELECT id,name,is_active FROM products')).rows.map((p) => [normalizeName(p.name), p]));
       const seen = new Map(); const valid = [];
       for (const row of rows) {
+        // XLSX omits trailing empty cells. Restore their positions from the header;
+        // required missing values still fail validation. CSV must retain delimiters.
+        if (ext === '.xlsx' && row.cells.length < header.length) row.cells = Array.from({ length: header.length }, (_, i) => row.cells[i] ?? '');
         if (row.cells.length !== header.length) { errors.push({ row: row.row, column: 'file', code: 'INVALID_FORMAT' }); continue; }
         const raw = Object.fromEntries(header.map((h, i) => [h, row.cells[i].trim()]));
         const product = products.get(normalizeName(raw.nama_produk));
@@ -83,7 +87,7 @@ export class ImportsService {
         if (!product.is_active) { errors.push({ row: row.row, column: 'nama_produk', code: 'INACTIVE_PRODUCT' }); continue; }
         const integer = (v) => /^-?\d+$/.test(v) ? Number(v) : v;
         try {
-          const value = validateSale({ product_id: product.id, sale_date: raw.tanggal_transaksi, quantity_sold: integer(raw.jumlah_terjual), total_amount: raw.total_harga, quantity_produced: integer(raw.jumlah_produksi) }, this.config.timezone);
+          const value = validateSale({ product_id: product.id, sale_date: raw.tanggal_transaksi, quantity_sold: integer(raw.jumlah_terjual), total_amount: raw.total_harga, quantity_produced: raw.jumlah_produksi === '' ? null : integer(raw.jumlah_produksi) }, this.config.timezone);
           const key = `${value.product_id}:${value.sale_date}`;
           if (seen.has(key)) errors.push({ row: row.row, column: 'tanggal_transaksi,nama_produk', code: 'DUPLICATE_IN_FILE', first_row: seen.get(key) });
           seen.set(key, row.row); valid.push({ ...value, row: row.row });
