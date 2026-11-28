@@ -12,6 +12,7 @@
     "dev": "node --watch src/server.js",
     "lint": "eslint .",
     "test": "node --test --test-concurrency=1 --test-reporter=spec tests/*.test.js",
+    "test:deployed": "node tools/smoke-deployed.js",
     "migrate": "node-pg-migrate -m migrations",
     "seed": "node scripts/seed.js",
     "seed:sample": "node scripts/seed-sample-sales.js",
