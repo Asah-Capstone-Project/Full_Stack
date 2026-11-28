@@ -1,6 +1,6 @@
 {
-  "version": "1.2",
-  "date": "2026-11-21",
+  "version": "1.3",
+  "date": "2026-11-28",
   "error_format": {
     "success": false,
     "error": {
@@ -210,8 +210,8 @@
     },
     {
       "code": "SOLD_EXCEEDS_PRODUCED",
-      "when": "Jumlah terjual lebih besar dari jumlah produksi.",
-      "message": "Jumlah terjual tidak boleh melebihi jumlah produksi."
+      "when": "Produksi diketahui dan jumlah terjual melebihi jumlah produksi.",
+      "message": "Jumlah terjual tidak boleh melebihi jumlah produksi yang diisi."
     },
     {
       "code": "FUTURE_DATE_NOT_ALLOWED",

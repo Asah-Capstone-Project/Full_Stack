@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { ApiError, today, addDays } from '../src/v12/core.js';
 import { SalesService } from '../src/v12/sales.js';
 import { ImportsService, HEADERS } from '../src/v12/imports.js';
+import { makeWorkbook } from '../src/v12/xlsx.js';
 import { PredictionsService } from '../src/v12/predictions.js';
 import { DashboardService } from '../src/v12/dashboard.js';
 import createApplication from '../src/v12/app.js';
@@ -14,13 +15,13 @@ import { config, product, ownerId, inject, multipart } from './helpers.js';
 const runId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const file = (rows) => ({ originalname: 'sales.csv', buffer: Buffer.from([HEADERS.join(','), ...rows].join('\n')) });
 function importDb() {
-  const state = { queries: [], staged: 0, committed: 0, log: null, existing: [], active: true };
+  const state = { queries: [], staged: 0, committed: 0, log: null, existing: [], active: true, insertedValues: null };
   const db = { query: async (sql, values = []) => {
     state.queries.push(sql);
     if (sql.startsWith('INSERT INTO sales_imports')) { state.log = { id: runId }; return { rows: [state.log] }; }
     if (sql.includes('SELECT id,name,is_active')) return { rows: [{ ...product, is_active: state.active }] };
     if (sql.includes('SELECT id,product_id,sale_date')) return { rows: state.existing };
-    if (sql.startsWith('INSERT INTO daily_sales')) state.staged = values[0].length;
+    if (sql.startsWith('INSERT INTO daily_sales')) { state.staged = values[0].length; state.insertedValues = values; }
     if (sql === 'COMMIT') state.committed += state.staged;
     if (sql === 'ROLLBACK') state.staged = 0;
     if (sql.startsWith('UPDATE sales_imports')) state.log = { ...state.log, status: sql.includes("'rejected'") ? 'rejected' : 'succeeded', total: values[1], errors: values[2] ? JSON.parse(values[2]) : [] };
@@ -42,6 +43,26 @@ test('duplicate within file and existing database record return row details with
 test('valid CSV commits all rows once with normalized product names', async () => {
   const { db, state } = importDb(); const result = await new ImportsService(db, config).upload(file(['2026-01-01, banana strudel ,3,100.50,5', '2026-01-02,BANANA STRUDEL,0,0,0']), ownerId);
   assert.equal(result.inserted_rows, 2); assert.equal(state.committed, 2); assert.equal(state.log.status, 'succeeded');
+});
+test('CSV blank production is null while explicit zero is preserved', async () => {
+  const { db, state } = importDb();
+  await new ImportsService(db, config).upload(file(['2026-01-01,Banana Strudel,3,100.50, ', '2026-01-02,Banana Strudel,0,0,0']), ownerId);
+  assert.deepEqual(state.insertedValues[4], [null, 0]); assert.equal(state.committed, 2);
+});
+test('XLSX accepts omitted trailing production cells but still rejects missing required values', async () => {
+  const { db, state } = importDb(); const svc = new ImportsService(db, config);
+  const workbook = (rows) => ({ originalname: 'historical.xlsx', buffer: makeWorkbook([{ name: 'Penjualan', rows: [HEADERS, ...rows] }]) });
+  await svc.upload(workbook([['2026-01-01', 'Banana Strudel', 3, '100.50']]), ownerId);
+  assert.deepEqual(state.insertedValues[4], [null]);
+  await assert.rejects(svc.upload(workbook([['2026-01-02', 'Banana Strudel', 3]]), ownerId), (e) => e.details.some((d) => d.column === 'total_harga'));
+  assert.equal(state.committed, 1);
+});
+test('blank production does not relax five headers, duplicates or atomic import validation', async () => {
+  const { db, state } = importDb(); const svc = new ImportsService(db, config);
+  await assert.rejects(svc.upload({ originalname: 'historical.csv', buffer: Buffer.from(HEADERS.slice(0, 4).join(',') + '\n2026-01-01,Banana Strudel,3,100') }, ownerId), (e) => e.details.some((d) => d.code === 'MISSING_COLUMN' && d.column === 'jumlah_produksi'));
+  await assert.rejects(svc.upload(file(['2026-01-01,Banana Strudel,3,100,', '2026-01-01,Banana Strudel,2,100,']), ownerId), (e) => e.details.some((d) => d.code === 'DUPLICATE_IN_FILE'));
+  for (const bad of ['null', '-1', '3.5']) await assert.rejects(svc.upload(file(['2026-01-01,Banana Strudel,3,100,', `2026-01-02,Banana Strudel,3,100,${bad}`]), ownerId), (e) => e.details.some((d) => d.row === 3 && d.column === 'jumlah_produksi'));
+  assert.equal(state.committed, 0); assert.equal(state.insertedValues, null);
 });
 test('inactive products, empty template, missing file and oversized file have stable error logs', async () => {
   const { db, state } = importDb(); const svc = new ImportsService(db, { ...config, uploadMaxBytes: 500 }); state.active = false;
@@ -67,10 +88,10 @@ test('PATCH merges old values and rolls back when production becomes lower than 
   assert.ok(queries.includes('ROLLBACK')); assert.equal(queries.some((q) => q.startsWith('UPDATE daily_sales')), false);
 });
 function predictionDb() {
-  const state = { run: null, items: [], historyDays: 14, inserts: 0 };
+  const state = { run: null, items: [], historyDays: 14, inserts: 0, unknownProductionDays: 0 };
   const db = { query: async (sql, values = []) => {
     if (sql.startsWith('SELECT id AS product_id')) return { rows: [{ product_id: product.id, name: product.name, unit_label: 'pcs' }] };
-    if (sql.includes('FROM daily_sales WHERE')) return { rows: Array.from({ length: state.historyDays }, (_, i) => ({ product_id: product.id, sale_date: addDays(today(), -i), quantity_sold: 4, quantity_produced: 5, waste_quantity: 1, total_amount: '100.05' })) };
+    if (sql.includes('FROM daily_sales WHERE')) return { rows: Array.from({ length: state.historyDays }, (_, i) => ({ product_id: product.id, sale_date: addDays(today(), -i), quantity_sold: 4, quantity_produced: i < state.unknownProductionDays ? null : 5, waste_quantity: i < state.unknownProductionDays ? null : 1, total_amount: '100.05' })) };
     if (sql.startsWith('INSERT INTO prediction_runs')) {
       state.inserts++; state.run = { id: runId, requested_by: values[0], request_key: values[1], target_date: values[2], history_start_date: values[3], history_end_date: values[4], input_snapshot: JSON.parse(values[5]), status: 'processing', error_code: null, explanation: null }; return { rows: [{ id: runId }] };
     }
@@ -98,6 +119,26 @@ test('forecast failure saves failed run with no items and ID in error metadata',
   const { db, state } = predictionDb(); const svc = new PredictionsService(db, config, { post: async () => { throw new ApiError('AI_TIMEOUT', 504); } });
   await assert.rejects(svc.create(ownerId), (e) => e.code === 'AI_TIMEOUT' && e.meta.prediction_run_id === runId);
   assert.equal(state.run.status, 'failed'); assert.equal(state.run.error_code, 'AI_TIMEOUT'); assert.deepEqual(state.items, []);
+});
+test('forecast and snapshots retain unknown production; explanation never treats it as zero waste', async () => {
+  for (const missing of [0, 1, 14]) {
+    const { db, state } = predictionDb(); state.unknownProductionDays = missing;
+    let forecastPayload, explanationPayload;
+    const ai = { post: async (path, payload) => {
+      if (path.includes('explanations')) { explanationPayload = payload; throw new ApiError('EXPLANATION_UNAVAILABLE', 503); }
+      forecastPayload = payload;
+      return { contract_version: '1', target_date: payload.target_date, model_version: 'test', recommendation_rule_version: 'test', items: [{ product_id: product.id, predicted_demand: 4, recommended_quantity: 5 }] };
+    } };
+    const result = await new PredictionsService(db, config, ai).create(ownerId);
+    assert.equal(result.status, 201);
+    assert.equal(forecastPayload.history.filter((r) => r.quantity_produced === null).length, missing);
+    assert.deepEqual(state.run.input_snapshot.history, forecastPayload.history);
+    const recent = explanationPayload.context.recent_7_days[0];
+    assert.equal(recent.avg_sold, 4); assert.equal(recent.recorded_days, 7);
+    assert.equal(recent.production_recorded_days, 7 - Math.min(7, missing));
+    assert.equal(recent.avg_waste, missing ? null : 1);
+    assert.equal(result.data.explanation.text.includes('Data produksi belum lengkap'), missing > 0);
+  }
 });
 test('insufficient history stops before creating a run or invoking AE', async () => {
   const { db, state } = predictionDb(); state.historyDays = 13;

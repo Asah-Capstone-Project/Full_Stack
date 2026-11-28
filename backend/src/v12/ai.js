@@ -36,5 +36,6 @@ export class AiClient {
 export function fallbackExplanation(payload, items) {
   const names = new Map(payload.products.map((p) => [p.product_id, p]));
   const products = items.map((i) => `${names.get(i.product_id).name} ${i.recommended_quantity} ${names.get(i.product_id).unit_label}`).join(', ');
-  return `Penjelasan AI sedang tidak tersedia, jadi ringkasan ini dibuat otomatis dari angka prediksi. Rekomendasi produksi untuk ${payload.target_date}: ${products}. Angka dihitung dari data penjualan ${payload.history_window.start_date} sampai ${payload.history_window.end_date}.`;
+  const missingProduction = payload.history?.some((r) => r.quantity_produced === null);
+  return `Penjelasan AI sedang tidak tersedia, jadi ringkasan ini dibuat otomatis dari angka prediksi. Rekomendasi produksi untuk ${payload.target_date}: ${products}. Angka dihitung dari data penjualan ${payload.history_window.start_date} sampai ${payload.history_window.end_date}.${missingProduction ? ' Data produksi belum lengkap; sisa produk belum dapat dinilai untuk seluruh riwayat.' : ''}`;
 }

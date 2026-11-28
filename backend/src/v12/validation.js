@@ -5,9 +5,10 @@ const id = Joi.string().guid();
 const date = Joi.string().custom((v, h) => validDate(v) ? v : h.error('date.invalid'));
 const amount = Joi.any().custom((v, h) => decimal(v) ?? h.error('decimal.invalid'));
 const qty = Joi.number().strict().integer().min(0).max(2147483647);
-const fields = { product_id: id, sale_date: date, quantity_sold: qty, total_amount: amount, quantity_produced: qty };
+const fields = { product_id: id, sale_date: date, quantity_sold: qty, total_amount: amount, quantity_produced: qty.allow(null) };
 export const loginSchema = Joi.object({ email: Joi.string().trim().email({ tlds: { allow: false } }).max(254).required(), password: Joi.string().min(8).max(72).required() }).required();
-export const saleSchema = Joi.object(Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, v.required()]))).required();
+// Missing production is unknown, never zero. PATCH deliberately has no default.
+export const saleSchema = Joi.object(Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, k === 'quantity_produced' ? v.default(null) : v.required()]))).required();
 export const patchSchema = Joi.object(fields).min(1).required();
 export const idSchema = Joi.object({ id: id.required() });
 export const productsQuery = Joi.object({ include_inactive: Joi.boolean().default(false) });
@@ -43,7 +44,7 @@ export function validate(schema, input) {
 export function validateSale(input, zone) {
   const value = validate(saleSchema, input); const details = [];
   if (value.sale_date > today(zone)) details.push({ field: 'sale_date', code: 'FUTURE_DATE_NOT_ALLOWED' });
-  if (value.quantity_sold > value.quantity_produced) details.push({ field: 'quantity_sold', code: 'SOLD_EXCEEDS_PRODUCED' });
+  if (value.quantity_produced !== null && value.quantity_sold > value.quantity_produced) details.push({ field: 'quantity_sold', code: 'SOLD_EXCEEDS_PRODUCED' });
   if (details.length) throw new ApiError('VALIDATION_FAILED', 400, details);
   return value;
 }

@@ -1,0 +1,26 @@
+{
+  "dataset_version": "ds-2026-11-20",
+  "generated_at": "2026-11-20T10:00:00+08:00",
+  "items": [
+    {
+      "id": "ins-01",
+      "title": "Akhir pekan paling ramai",
+      "description": "Penjualan Sabtu dan Minggu rata-rata lebih tinggi dari hari kerja untuk ketiga produk.",
+      "category": "tren",
+      "period_start": "2026-08-01",
+      "period_end": "2026-11-15",
+      "product_ids": []
+    },
+    {
+      "id": "ins-02",
+      "title": "Sisa Banana Cake paling tinggi",
+      "description": "Banana Cake paling sering tersisa dibanding dua produk lain pada periode yang sama.",
+      "category": "sisa",
+      "period_start": "2026-08-01",
+      "period_end": "2026-11-15",
+      "product_ids": [
+        "33333333-3333-4333-8333-333333333333"
+      ]
+    }
+  ]
+}

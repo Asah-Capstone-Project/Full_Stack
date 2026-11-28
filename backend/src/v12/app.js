@@ -48,7 +48,7 @@ export default function createApplication({ db, config, ai = new AiClient(config
   const param = (req) => validate(idSchema, req.params).id;
   const dashboardFilter = (req) => filters(dashboardQuery, req.query, config.timezone, true);
 
-  api.get('/health', (_req, res) => ok(res, { status: 'ok', service: 'bananettes-api', version: '1.2.0', time: timestamp(new Date(), config.timezone) }));
+  api.get('/health', (_req, res) => ok(res, { status: 'ok', service: 'bananettes-api', version: '1.3.0', time: timestamp(new Date(), config.timezone) }));
   api.get('/health/ready', async (_req, res) => {
     try { await db.query('SELECT 1'); } catch { throw new ApiError('DB_UNAVAILABLE', 503); }
     ok(res, { status: 'ready', database: 'ok' });

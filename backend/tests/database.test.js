@@ -28,6 +28,7 @@ test('PostgreSQL integration: actual schema, constraints, transactions and API',
   } };
   try {
     await db.query(await readFile(new URL('../sql/Bananettes_Schema.sql', import.meta.url), 'utf8'));
+    await db.query(await readFile(new URL('../sql/Bananettes_Produksi_Opsional_v1.3.sql', import.meta.url), 'utf8'));
     await db.query(await readFile(new URL('../sql/Bananettes_Seed_Produk.sql', import.meta.url), 'utf8'));
     await t.test('canonical SQL constraint checks from v1.2 reference', async () => {
       const sql = await readFile(new URL('../sql/Bananettes_Uji_Skema.sql', import.meta.url), 'utf8');
@@ -42,6 +43,37 @@ test('PostgreSQL integration: actual schema, constraints, transactions and API',
     const products = (await request('/products')).json.data;
     const sale = { product_id: products[0].id, sale_date: '2026-01-01', quantity_sold: 3, total_amount: '1000.05', quantity_produced: 5 };
     let saleId;
+    await t.test('historical sales persist null production, support PATCH and preserve accurate dashboard coverage', async () => {
+      const input = { product_id: products[0].id, sale_date: '2025-12-01', quantity_sold: 3, total_amount: '100.05' };
+      const created = await request('/sales', { method: 'POST', body: input });
+      assert.equal(created.status, 201, JSON.stringify(created.json));
+      const path = `/sales/${created.json.data.id}`;
+      assert.equal(created.json.data.quantity_produced, null); assert.equal(created.json.data.waste_quantity, null);
+      assert.equal((await request('/sales', { method: 'POST', body: input })).status, 409);
+      const changed = await request(path, { method: 'PATCH', body: { quantity_produced: 5 } });
+      assert.equal(changed.json.data.waste_quantity, 2);
+      assert.equal((await request(path, { method: 'PATCH', body: { quantity_produced: -1 } })).status, 400);
+      await assert.rejects(db.query('UPDATE daily_sales SET quantity_produced=-1 WHERE id=$1', [created.json.data.id]), (e) => e.code === '23514');
+      await assert.rejects(db.query('UPDATE daily_sales SET quantity_produced=2 WHERE id=$1', [created.json.data.id]), (e) => e.code === '23514');
+      const cleared = await request(path, { method: 'PATCH', body: { quantity_produced: null } });
+      assert.equal(cleared.json.data.waste_quantity, null);
+      const csv = Buffer.from(`${HEADERS.join(',')}\n2025-12-02,${products[0].name},3,100.10,\n2025-12-03,${products[0].name},3,100.10,5`);
+      assert.equal((await request('/sales/imports', { method: 'POST', ...multipart(csv) })).status, 201);
+      const xlsx = makeWorkbook([{ name: 'Penjualan', rows: [HEADERS, ['2025-12-04', products[0].name, 0, '0.00']] }]);
+      assert.equal((await request('/sales/imports', { method: 'POST', ...multipart(xlsx, 'history.xlsx') })).status, 201);
+      const filter = '?date_from=2025-12-01&date_to=2025-12-04';
+      const summary = (await request(`/dashboard/summary${filter}`)).json.data;
+      assert.equal(summary.total_sold, 9); assert.equal(summary.total_revenue, '300.25');
+      assert.equal(summary.total_produced, null); assert.equal(summary.total_waste, null);
+      assert.equal(summary.production_recorded_entries, 1); assert.equal(summary.production_missing_entries, 3);
+      assert.equal(summary.production_completeness_percent, '25.00');
+      const waste = (await request(`/dashboard/waste${filter}`)).json.data.points;
+      assert.equal(waste[0].total_waste, null); assert.equal(waste[2].total_waste, 2);
+      const top = (await request(`/dashboard/top-products${filter}`)).json.data[0];
+      assert.equal(top.waste_rate_percent, null); assert.equal(top.production_missing_entries, 3);
+      // Clean this fixture so the pre-existing count/total assertions stay meaningful.
+      await db.query("DELETE FROM daily_sales WHERE sale_date BETWEEN '2025-12-01' AND '2025-12-04'");
+    });
     await t.test('manual sales decimal, generated waste, duplicate and merged PATCH', async () => {
       const created = await request('/sales', { method: 'POST', body: sale }); assert.equal(created.status, 201, JSON.stringify(created.json)); saleId = created.json.data.id;
       assert.equal(created.json.data.total_amount, '1000.05'); assert.equal(created.json.data.waste_quantity, 2);
@@ -74,7 +106,7 @@ test('PostgreSQL integration: actual schema, constraints, transactions and API',
     });
     await t.test('minimum history rejects before AE; seed isolated actual-shaped test fixtures', async () => {
       assert.equal((await request('/predictions', { method: 'POST' })).json.error.code, 'INSUFFICIENT_HISTORY'); assert.equal(state.calls, 0);
-      for (const p of products) for (let day = 0; day < 14; day++) await db.query("INSERT INTO daily_sales(product_id,sale_date,quantity_sold,total_amount,quantity_produced,created_by) VALUES($1,$2,4,'100.25',6,$3)", [p.id, addDays(today(), -day), user.id]);
+      for (const p of products) for (let day = 0; day < 14; day++) await db.query("INSERT INTO daily_sales(product_id,sale_date,quantity_sold,total_amount,quantity_produced,created_by) VALUES($1,$2,4,'100.25',NULL,$3)", [p.id, addDays(today(), -day), user.id]);
     });
     let successful;
     await t.test('forecast snapshots, fallback, decimal strings and idempotent history', async () => {
@@ -82,6 +114,7 @@ test('PostgreSQL integration: actual schema, constraints, transactions and API',
       successful = await request('/predictions', { method: 'POST', headers: { 'Idempotency-Key': key } }); assert.equal(successful.status, 201, JSON.stringify(successful.json));
       assert.equal(successful.json.data.items.length, 3); assert.equal(successful.json.data.items[0].predicted_demand, '4.000'); assert.equal(successful.json.data.explanation.source, 'fallback');
       const snapshot = (await db.query('SELECT input_snapshot FROM prediction_runs WHERE id=$1', [successful.json.data.id])).rows[0].input_snapshot; assert.equal(snapshot.history.length, 42); assert.equal(snapshot.history[0].total_amount, '100.25');
+      assert.ok(snapshot.history.every((r) => r.quantity_produced === null && r.waste_quantity === null));
       const calls = state.calls; assert.equal((await request('/predictions', { method: 'POST', headers: { 'Idempotency-Key': key } })).status, 200);
       await request(`/predictions/${successful.json.data.id}`); await request('/predictions'); assert.equal(state.calls, calls);
       state.failExplanation = false;
@@ -106,7 +139,7 @@ test('PostgreSQL integration: actual schema, constraints, transactions and API',
       const target = '2026-02-01';
       const run = (await db.query("INSERT INTO prediction_runs(requested_by,request_key,target_date,history_start_date,history_end_date,input_snapshot,status,model_version,recommendation_rule_version,explanation,explanation_source,created_at,completed_at) VALUES($1,$2,$3,'2026-01-01','2026-01-31','{}','succeeded','test','test','test','fallback','2026-01-31T10:00:00+08:00','2026-01-31T10:01:00+08:00') RETURNING id", [user.id, randomUUID(), target])).rows[0];
       for (const p of products) await db.query('INSERT INTO prediction_items(prediction_run_id,product_id,product_name_snapshot,predicted_demand,recommended_quantity) VALUES($1,$2,$3,5.5,6)', [run.id, p.id, p.name]);
-      await db.query("INSERT INTO daily_sales(product_id,sale_date,quantity_sold,total_amount,quantity_produced,created_by) VALUES($1,$2,0,0,1,$3)", [products[0].id, target, user.id]);
+      await db.query("INSERT INTO daily_sales(product_id,sale_date,quantity_sold,total_amount,quantity_produced,created_by) VALUES($1,$2,0,0,NULL,$3)", [products[0].id, target, user.id]);
       const result = await request(`/dashboard/prediction-evaluation?date_from=${target}&date_to=${target}`); assert.equal(result.status, 200, JSON.stringify(result.json));
       assert.equal(result.json.data.metrics.mae, '5.500'); assert.equal(result.json.data.metrics.mape_percent, null); assert.equal(result.json.data.metrics.mae_sample_count, 1); assert.equal(result.json.data.metrics.mape_sample_count, 0); assert.equal(result.json.data.rows.filter((r) => r.actual_sold === null).length, 2);
     });

@@ -1,4 +1,6 @@
-# Menjalankan backend Bananettes v1.2
+# Menjalankan backend Bananettes v1.3
+
+v1.3 menerima penjualan asli tanpa jumlah produksi. Input produksi yang tidak dikirim atau bernilai `null` disimpan sebagai `null`, dan sisa juga `null`. Angka nol hanya untuk produksi yang benar-benar tercatat nol. [Kontrak aktif](../docs/Kontrak_API_v1.3.md) dan [catatan revisi, perintah pengujian, serta tindak lanjut](../docs/REVISI_v1.3_DAN_LANGKAH_SELANJUTNYA.md) menjadi acuan integrasi.
 
 Kebutuhan: Node.js 22.13+ (disarankan Node 22), npm, PostgreSQL 15+. Jalankan perintah berikut dari folder `backend`. Database harus khusus proyek ini.
 
@@ -15,7 +17,7 @@ npm run seed
 npm start
 ```
 
-Migrasi membuat enam tabel inti sesuai PDM v1.2. Lima migrasi awal tetap disertakan agar database v0.1 dapat di-upgrade. Data lama diarsipkan di schema `legacy_v01`, dengan akun, produk, dan penjualan dipetakan ke UUID baru. Untuk database berisi data, baca [panduan upgrade](../docs/UPGRADE_v1.2.md) dahulu.
+Migrasi membuat enam tabel inti sesuai PDM v1.2 lalu menjalankan migrasi produksi opsional v1.3. File `sql/Bananettes_Schema.sql` tetap menjadi baseline v1.2 karena dibaca migrasi lama; jangan mengeditnya untuk menerapkan v1.3. Lima migrasi awal tetap disertakan agar database v0.1 dapat di-upgrade. Data lama diarsipkan di schema `legacy_v01`, dengan akun, produk, dan penjualan dipetakan ke UUID baru. Untuk database v0.1 berisi data, baca [panduan upgrade](../docs/UPGRADE_v1.2.md) dahulu. Database v1.2 cukup menjalankan `npm run migrate up`; seed ulang tidak diperlukan.
 
 `npm run seed` membuat atau memperbarui akun dari environment serta tiga produk. Seed ulang mereset password akun yang emailnya sama dan menaikkan `token_version`, sehingga token lamanya tidak berlaku. Ambil ID produk dari API; jangan menyalin UUID contoh di dokumentasi.
 
@@ -23,12 +25,14 @@ API lokal: `http://localhost:3000/api/v1`. Login memakai **email**, token berlak
 
 ## Pengujian
 
+Verifikasi v1.3 pada 28 November 2026: lint lulus; pengguna menjalankan migrasi bersih dan pengujian lengkap pada PostgreSQL lokal dengan **71 lulus, 0 gagal, 0 dilewati**. Bukti berasal dari keluaran terminal pengguna. Integrasi AE pada pengujian tetap memakai layanan tiruan; AE asli dan database operasional belum diverifikasi dalam revisi ini.
+
 ```sh
 npm run lint
 npm test
 ```
 
-Tanpa variabel database pengujian, 45 pengujian kontrak/logika/middleware dijalankan dan dua suite PostgreSQL dilewati. Pengujian middleware menggunakan stream request/response Node tanpa membuka port; pengujian layanan menggunakan pengganti database. Ini tidak menggantikan pengujian transaksi dan constraint PostgreSQL.
+Tanpa variabel database pengujian, pengujian kontrak/logika/middleware dijalankan dan dua suite PostgreSQL dilewati. Pengujian middleware menggunakan stream request/response Node tanpa membuka port; pengujian layanan menggunakan pengganti database. Ini tidak menggantikan pengujian transaksi dan constraint PostgreSQL. Kasus v1.3 mencakup produksi kosong/nol/terisi, PATCH, CSV/XLSX, kelengkapan dashboard, dan snapshot serta konteks penjelasan AE.
 
 Untuk menguji database nyata, sediakan database khusus dengan nama berakhiran `_test`. `TEST_DATABASE_URL` memakai schema sementara, kemudian membersihkan schema itu. Uji upgrade memerlukan **database kosong terpisah** berakhiran `_upgrade_test`; hasilnya dipertahankan untuk inspeksi, sehingga gunakan database kosong baru untuk mengulangnya. Kedua URL dibaca dari environment proses, bukan otomatis dari `.env` saat `npm test`.
 
@@ -60,7 +64,13 @@ Chat adalah fitur tambahan. Adapter saat ini memakai **`POST /v1/assistant/chat`
 
 Unduh `/sales/template?format=csv` atau `format=xlsx`, lalu unggah multipart dengan field `file` ke `/sales/imports`. CSV mendukung koma/titik koma dan UTF-8. XLSX standar mendukung teks, angka, tanggal Excel, shared strings/inline strings; formula, file terenkripsi, dan ZIP64 tidak diterima. Tidak ada evaluasi formula. Batas 4 MB dan 10.000 baris, pemeriksaan struktur ZIP serta ukuran hasil dekompresi diterapkan.
 
-Lima header: `tanggal_transaksi,nama_produk,jumlah_terjual,total_harga,jumlah_produksi`. Gunakan titik desimal tanpa pemisah ribuan. Impor bersifat atomik. Log penolakan tetap disimpan dengan `meta.import_id`. Bila unggahan berhenti sebelum file lengkap diterima, log menggunakan penanda nama `unggahan-tidak-terbaca` dan hash buffer kosong; hash tersebut tidak boleh dianggap hash file asli yang tidak diterima.
+Lima header: `tanggal_transaksi,nama_produk,jumlah_terjual,total_harga,jumlah_produksi`. Header tetap wajib lengkap; isi `jumlah_produksi` boleh kosong. CSV harus tetap menyertakan pemisah kolom terakhir; XLSX mendukung sel terakhir kosong yang tidak ditulis aplikasi spreadsheet. Teks `null`, tanda `-`, formula, dan produksi negatif tidak diterima. Gunakan titik desimal tanpa pemisah ribuan. Impor bersifat atomik. Log penolakan tetap disimpan dengan `meta.import_id`. Bila unggahan berhenti sebelum file lengkap diterima, log menggunakan penanda nama `unggahan-tidak-terbaca` dan hash buffer kosong; hash tersebut tidak boleh dianggap hash file asli yang tidak diterima.
+
+Satu baris adalah rekap satu produk per tanggal. DS perlu mengagregasi transaksi dan menyamakan satuan sebelum impor; backend tidak menjumlahkan duplikat secara otomatis. Jangan membuat baris nol dari daftar pricelist. Data produksi estimasi/dummy tidak diisi ke penjualan operasional. Bila produksi diisi, aturan `quantity_sold <= quantity_produced` tetap berlaku dalam model sisa sederhana tanpa stok bawaan.
+
+Dashboard tetap menghitung pendapatan dan penjualan ketika produksi tidak diketahui. Total produksi, total sisa, dan persentase sisa menjadi `null` bila satu pun baris penjualan dalam kelompok belum memiliki produksi, atau kelompok tidak memiliki catatan. Field `production_recorded_entries`, `production_missing_entries`, dan `production_completeness_percent` menjelaskan kelengkapannya dibanding **baris penjualan yang tercatat**, bukan seluruh hari kalender. `completeness_percent` pada summary tetap mengukur kelengkapan catatan penjualan terhadap produk × hari. Frontend menampilkan nilai tidak diketahui sebagai “Belum tersedia”, tidak mengubahnya menjadi nol.
+
+Riwayat ke AE dapat memuat `quantity_produced: null` dan `waste_quantity: null`. Penjelasan menerima jumlah hari tercatat dan jumlah hari dengan produksi diketahui; `avg_waste` hanya tersedia jika seluruh baris periode tujuh hari yang tercatat memiliki produksi. Persetujuan adapter AE asli untuk nilai nullable masih perlu diuji. MAE/MAPE tetap menggunakan penjualan aktual.
 
 Simpan temuan DS yang telah diverifikasi ke `backend/data/insights.json`, mengikuti struktur `docs/contoh_insights.json`. Jangan menganggap isi contoh sebagai hasil analisis riil. Ganti UUID contoh dengan UUID produk aktual. Tanpa berkas DS yang valid, API mengembalikan daftar kosong beserta keterangan. Temuan hanya tampil bila seluruh periodenya ada dalam filter dan produknya cocok.
 
@@ -82,4 +92,4 @@ Backend di-deploy ke Vercel sebagai satu Vercel Function. `index.js` di folder i
 
 `render.yaml` menggunakan port dari environment, health `/api/v1/health`, JWT satu jam, nama environment v1.2, dan satu proxy tepercaya. Lokal gunakan `TRUST_PROXY_HOPS=0`. Di Render di belakang satu proxy gunakan `1`; jangan menaikkan tanpa mengetahui jalur jaringan. Rate limit memakai memory process, cocok untuk satu instance; deployment multi-instance memerlukan penyimpanan rate limit bersama.
 
-Build menjalankan `npm ci` dan migrasi. Akun owner di-seed setelah environment siap. Belum ada deployment atau perubahan database operasional yang dilakukan saat revisi ini dibuat.
+Build Render menjalankan `npm ci` dan migrasi; seed akun hanya diperlukan untuk penyiapan akun awal. Revisi v1.3 ini belum menjalankan deployment atau mengubah database operasional.

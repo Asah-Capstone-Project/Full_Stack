@@ -6,6 +6,22 @@ import { saleFilter } from './sales.js';
 const date = Joi.string().custom((v, h) => validDate(v) ? v : h.error('date.invalid'));
 const insightsSchema = Joi.object({ dataset_version: Joi.string().required(), generated_at: Joi.string().isoDate().required(), items: Joi.array().items(Joi.object({ id: Joi.string().required(), title: Joi.string().max(80).required(), description: Joi.string().max(300).required(), category: Joi.string().valid('tren', 'sisa', 'produk', 'lainnya').required(), period_start: date.required(), period_end: date.required(), product_ids: Joi.array().items(Joi.string().guid()).required() })).unique('id').required() });
 
+// Report totals only when production is known for every recorded sale in this
+// group. A partial sum must not look like the total for the whole period/product.
+function productionTotals(row) {
+  const recorded = Number(row?.recorded_entries ?? 0);
+  const known = Number(row?.production_recorded_entries ?? 0);
+  const complete = recorded > 0 && known === recorded;
+  const produced = complete ? Number(row.total_produced) : null;
+  const waste = complete ? Number(row.total_waste) : null;
+  return {
+    total_produced: produced, total_waste: waste, waste_rate_percent: ratio(waste, produced),
+    recorded_entries: recorded, production_recorded_entries: known,
+    production_missing_entries: recorded - known,
+    production_completeness_percent: ratio(known, recorded),
+  };
+}
+
 export class DashboardService {
   constructor(db, config) { this.db = db; this.config = config; }
   period(f) { return { from: f.date_from, to: f.date_to }; }
@@ -14,10 +30,9 @@ export class DashboardService {
   }
   async summary(f) {
     const { values, where } = saleFilter(f);
-    const r = (await this.db.query(`SELECT COALESCE(sum(total_amount),0)::numeric(24,2) AS total_revenue,COALESCE(sum(quantity_sold),0) AS total_sold,COALESCE(sum(quantity_produced),0) AS total_produced,COALESCE(sum(waste_quantity),0) AS total_waste,count(*) AS recorded_entries FROM daily_sales s WHERE ${where}`, values)).rows[0];
-    for (const k of ['total_sold', 'total_produced', 'total_waste', 'recorded_entries']) r[k] = Number(r[k]);
+    const r = (await this.db.query(`SELECT COALESCE(sum(total_amount),0)::numeric(24,2) AS total_revenue,COALESCE(sum(quantity_sold),0) AS total_sold,sum(quantity_produced) AS total_produced,sum(waste_quantity) AS total_waste,count(*) AS recorded_entries,count(quantity_produced) AS production_recorded_entries FROM daily_sales s WHERE ${where}`, values)).rows[0];
     const expected = (await this.products(f)).length * daysBetween(f.date_from, f.date_to);
-    return { period: this.period(f), ...r, waste_rate_percent: ratio(r.total_waste, r.total_produced), expected_entries: expected, completeness_percent: ratio(r.recorded_entries, expected) };
+    return { period: this.period(f), total_revenue: r.total_revenue, total_sold: Number(r.total_sold), ...productionTotals(r), expected_entries: expected, completeness_percent: ratio(r.recorded_entries, expected) };
   }
   async trend(f) {
     const { values, where } = saleFilter(f);
@@ -27,16 +42,16 @@ export class DashboardService {
   }
   async waste(f) {
     const { values, where } = saleFilter(f);
-    const rows = (await this.db.query(`SELECT sale_date,sum(quantity_produced) AS total_produced,sum(waste_quantity) AS total_waste FROM daily_sales s WHERE ${where} GROUP BY sale_date`, values)).rows;
+    const rows = (await this.db.query(`SELECT sale_date,sum(quantity_produced) AS total_produced,sum(waste_quantity) AS total_waste,count(*) AS recorded_entries,count(quantity_produced) AS production_recorded_entries FROM daily_sales s WHERE ${where} GROUP BY sale_date`, values)).rows;
     const map = new Map(rows.map((r) => [r.sale_date, r]));
     return { period: this.period(f), points: dateRange(f.date_from, f.date_to).map((d) => {
-      const r = map.get(d); return { date: d, total_produced: r ? Number(r.total_produced) : null, total_waste: r ? Number(r.total_waste) : null, waste_rate_percent: r ? ratio(r.total_waste, r.total_produced) : null };
+      return { date: d, ...productionTotals(map.get(d)) };
     }) };
   }
   async topProducts(f) {
     const { values, where } = saleFilter(f);
-    const rows = (await this.db.query(`SELECT p.id AS product_id,p.name AS product_name,sum(s.quantity_sold) AS total_sold,sum(s.total_amount)::numeric(24,2) AS total_revenue,sum(s.waste_quantity) AS waste,sum(s.quantity_produced) AS produced FROM daily_sales s JOIN products p ON p.id=s.product_id WHERE ${where} GROUP BY p.id,p.name ORDER BY total_sold DESC,p.name`, values)).rows;
-    return rows.map((r, i) => ({ rank: i + 1, product_id: r.product_id, product_name: r.product_name, total_sold: Number(r.total_sold), total_revenue: r.total_revenue, waste_rate_percent: ratio(r.waste, r.produced) }));
+    const rows = (await this.db.query(`SELECT p.id AS product_id,p.name AS product_name,sum(s.quantity_sold) AS total_sold,sum(s.total_amount)::numeric(24,2) AS total_revenue,sum(s.waste_quantity) AS total_waste,sum(s.quantity_produced) AS total_produced,count(*) AS recorded_entries,count(s.quantity_produced) AS production_recorded_entries FROM daily_sales s JOIN products p ON p.id=s.product_id WHERE ${where} GROUP BY p.id,p.name ORDER BY total_sold DESC,p.name`, values)).rows;
+    return rows.map((r, i) => ({ rank: i + 1, product_id: r.product_id, product_name: r.product_name, total_sold: Number(r.total_sold), total_revenue: r.total_revenue, ...productionTotals(r) }));
   }
   async evaluation(f) {
     const values = [f.date_from, f.date_to];
