@@ -11,19 +11,25 @@ export function mockForecast(payload) {
 export function mockExplanation(payload) {
   return { explanation: `[SIMULASI] Rekomendasi ${payload.target_date}: ${payload.items.map((i) => `${i.product_name} ${i.recommended_quantity} ${i.unit_label}`).join(', ')}. Gunakan untuk pengujian integrasi saja.`, generator: 'mock' };
 }
-export function createMockAi() {
-  const state = { failPredict: false, failExplain: false, calls: { predict: 0, explain: 0, chat: 0 } };
+export function createMockAi({ apiKey } = {}) {
+  const state = { failPredict: false, failExplain: false, badForecast: false, forecastDelayMs: 0, requests: [], calls: { predict: 0, explain: 0, chat: 0 } };
   const server = http.createServer(async (req, res) => {
     const send = (status, data) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(data)); };
     if (req.url === '/health' && req.method === 'GET') return send(200, { status: 'ok', mode: 'mock' });
     if (req.method !== 'POST') return send(404, { error: { code: 'NOT_FOUND' } });
+    if (apiKey && req.headers['x-api-key'] !== apiKey) return send(401, { error: { code: 'UNAUTHORIZED' } });
     try {
       const chunks = []; let bytes = 0;
       for await (const chunk of req) { bytes += chunk.length; if (bytes > 1048576) return send(413, { error: { code: 'TOO_LARGE' } }); chunks.push(chunk); }
       const body = JSON.parse(Buffer.concat(chunks).toString());
+      // Bounded, in-memory capture for local HTTP integration checks; never record keys.
+      state.requests.push({ path: req.url, requestId: req.headers['x-request-id'], body });
+      if (state.requests.length > 100) state.requests.shift();
       if (req.url === '/v1/forecast') {
         state.calls.predict++;
+        if (state.forecastDelayMs) await new Promise((resolve) => setTimeout(resolve, state.forecastDelayMs));
         if (state.failPredict) return send(503, { error: { code: 'UNAVAILABLE' } });
+        if (state.badForecast) return send(200, { contract_version: '1', items: [] });
         return send(200, mockForecast(body));
       }
       if (req.url === '/v1/explanations') {

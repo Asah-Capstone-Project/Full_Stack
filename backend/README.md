@@ -44,6 +44,21 @@ npm test
 
 CI menyiapkan PostgreSQL 16, menjalankan migrasi bersih, lalu mengaktifkan kedua suite tersebut. Konfigurasi CI sudah disertakan; hasil eksekusi GitHub Actions belum tersedia pada saat paket ini dibuat.
 
+### Alur lengkap melalui HTTP
+
+```sh
+cd /Users/dira/Developer/ASAH2026-CAPSTONE/Full_Stack/backend
+npm run test:e2e
+```
+
+Prasyarat: dependensi backend terpasang dan PostgreSQL lokal berjalan pada `localhost:5432`; role PostgreSQL dengan nama pengguna OS memiliki izin `CREATEDB` serta akses database `postgres`. Jika layanan Homebrew belum berjalan, jalankan `brew services start postgresql@15`. Bila role/port lokal berbeda, atur `E2E_ADMIN_DATABASE_URL` pada environment proses, bukan `.env`; hanya host loopback (`localhost`, `127.0.0.1`, `::1`) diterima. URL dengan query/hash atau host remote ditolak. Jangan gunakan koneksi Neon.
+
+Runner membuat database `bananettes_e2e_<acak>_test`, menerapkan tujuh migrasi, membuat akun/produk tes, menyalakan server AE tiruan dan proses `src/server.js` pada port lokal dinamis, lalu menguji lewat HTTP sungguhan. `.env` lokal serta variabel AE/database operasional tidak diwariskan ke proses seed/backend. Database, proses, dan folder sementara dibersihkan setelah tes, termasuk saat assertion gagal. Penghentian paksa OS/SIGKILL tidak dapat dijamin menjalankan cleanup.
+
+Cakupan: login/CORS, produksi null/terisi/nol, PATCH, duplikat, transaksi impor multipart CSV/XLSX, dashboard, minimum riwayat, pengiriman API key/request ID ke AE, snapshot/idempotensi, fallback penjelasan, retry 503, respons AE tidak valid, timeout, evaluasi, chat, dan DELETE. Semua data dibuat untuk pengujian dalam database sementara. Fixture prediksi historis untuk evaluasi ditulis langsung ke database tes karena prediksi besok belum dapat dievaluasi hari ini; bukan hasil backtest model asli.
+
+Workflow Backend CI kini menjalankan `npm run test:e2e` setelah `npm test`. Ini belum membuktikan hasil GitHub Actions atau operasi tulis pada Vercel. Model AE asli dan origin frontend deployment tetap perlu diverifikasi saat tersedia. Lihat [laporan E2E](../docs/PENGUJIAN_HTTP_E2E.md) untuk hasil dan batas pengujian.
+
 ### Pemeriksaan deployment
 
 Hasil eksekusi agent pada 28 November 2026: **21 pemeriksaan lulus, 0 gagal** pada domain default, termasuk login akun yang dikonfigurasi dan CORS origin lokal. Ini tidak memverifikasi origin deployment frontend yang belum diberikan.
