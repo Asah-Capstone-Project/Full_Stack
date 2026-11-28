@@ -1,0 +1,49 @@
+# Pengujian HTTP backend Bananettes
+
+Pengujian ini menjalankan entry server backend asli sebagai proses terpisah, PostgreSQL lokal sementara, dan server HTTP AE tiruan. Tujuannya memeriksa alur antarlayanan sebelum AE asli tersedia.
+
+## Hasil verifikasi
+
+Pemeriksaan akhir oleh agent pada 29 November 2026 (WITA):
+
+| Pemeriksaan | Hasil |
+|---|---|
+| HTTP E2E | 17 lulus, 0 gagal, 0 dilewati; hitungan Node mencakup induk suite |
+| Regresi backend dengan dua database PostgreSQL terpisah | 71 lulus, 0 gagal, 0 dilewati |
+| ESLint dan pemeriksaan whitespace Git | Lulus |
+| Cleanup | Database sementara dan proses E2E ditutup/dibersihkan |
+
+## Perubahan
+
+- `backend/e2e/harness.js`: menyediakan database/akun/port tes, migrasi dan seed, proses backend, serta cleanup. Hanya koneksi admin PostgreSQL loopback yang diterima. Variabel `DATABASE_URL` operasional dan `.env` pengguna tidak digunakan sebagai target tes.
+- `backend/e2e/http.test.js`: menjalankan 15 skenario melalui HTTP, ditambah pengaman target database. Multipart memakai `FormData` nyata; tidak menggunakan inject/middleware mock.
+- `backend/tools/mock-ai.js`: mendukung pemeriksaan API key, penangkapan terbatas payload/request ID tanpa menyimpan key, respons rusak, serta penundaan untuk menguji timeout. Opsi lama tetap tersedia. Server ini hanya simulasi lokal.
+- `backend/src/server.js` dan `config.js`: menambahkan opsi `HOST` supaya proses E2E mendengarkan di loopback; default server `0.0.0.0`. Log startup diperbaiki dari v1.2 ke v1.3. Entry Vercel tidak berubah.
+- `package.json`, README, `.env.example`, dan workflow CI: menambahkan perintah dan petunjuk pengujian. GitHub Actions akan menjalankan E2E setelah tes yang sudah ada.
+
+## Cakupan
+
+Alur: login → input tanpa produksi → PATCH isi/kosong → impor valid dan rollback impor invalid → ringkasan kelengkapan → 14 hari riwayat → forecast AE tiruan → penyimpanan hasil dan replay idempotensi → fallback/retry/timeout → evaluasi → hapus satu penjualan tes.
+
+Evaluasi menggunakan fixture prediksi historis berlabel E2E di database sementara dan penjualan yang dimasukkan melalui HTTP. Ini menguji rumus serta pemilihan data evaluasi, bukan akurasi model atau penurunan waste sebenarnya. AE tiruan menerima API key yang dibuat khusus selama tes; kredensial asli tidak digunakan.
+
+## Menjalankan kembali
+
+```sh
+cd /Users/dira/Developer/ASAH2026-CAPSTONE/Full_Stack/backend
+npm run test:e2e
+```
+
+PostgreSQL lokal harus aktif; pengguna database perlu izin `CREATEDB`. Default koneksi admin adalah `postgresql://localhost:5432/postgres` dengan pengguna OS. Untuk konfigurasi lokal lain gunakan `E2E_ADMIN_DATABASE_URL` pada environment proses. Jangan salin koneksi Neon. URL remote serta URL dengan query/hash ditolak sebelum membuat database.
+
+Untuk pemeriksaan deployment yang hanya membaca data dan login, gunakan `npm run test:deployed`; itu skrip terpisah, tidak dijalankan otomatis oleh E2E. Pengujian Vercel 21 lulus yang dilaporkan sebelumnya tidak diulang pada pekerjaan ini karena tidak ada perubahan entry/rute deployment.
+
+## Batas dan langkah berikutnya
+
+1. Hasil ini belum menguji operasi tulis pada Vercel, backend AE asli, atau GitHub Actions setelah push.
+2. Setelah FE memberikan alamat aplikasinya, sesuaikan CORS dan uji alur browser bersama FE. Port FE selain 5173 membutuhkan origin yang sesuai.
+3. Untuk menguji operasi tulis di Vercel, siapkan deployment dan database pengujian terpisah agar data dummy tidak masuk data operasional.
+4. Ketika AE tersedia, uji kontrak v1.3 termasuk produksi null, aturan rekomendasi dan batas waktu. DS tetap perlu mengonfirmasi grain, satuan produk, dan dataset riil.
+5. Penggantian kredensial yang pernah terlihat di screenshot masih menjadi tindakan terpisah; pengujian ini tidak merotasi kredensial atau mengubah environment Vercel.
+
+Agent tidak melakukan commit, push, merge, maupun deployment. Perubahan `.gitignore` yang sudah ada sebelum pekerjaan ini tidak diedit.

@@ -7,6 +7,7 @@ const integer = (key, fallback, min = 1, max = 2147483647) => {
 const config = {
   env: process.env.NODE_ENV || 'development',
   port: integer('PORT', 3000),
+  host: process.env.HOST || '0.0.0.0',
   trustProxy: integer('TRUST_PROXY_HOPS', 0, 0, 3),
   databaseUrl: process.env.DATABASE_URL,
   jwtSecret: process.env.JWT_SECRET,
