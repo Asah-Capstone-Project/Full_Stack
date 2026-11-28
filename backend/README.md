@@ -25,7 +25,7 @@ API lokal: `http://localhost:3000/api/v1`. Login memakai **email**, token berlak
 
 ## Pengujian
 
-Verifikasi v1.3 pada 28 November 2026: lint lulus; pengguna menjalankan migrasi bersih dan pengujian lengkap pada PostgreSQL lokal dengan **71 lulus, 0 gagal, 0 dilewati**. Bukti berasal dari keluaran terminal pengguna. Integrasi AE pada pengujian tetap memakai layanan tiruan; AE asli dan database operasional belum diverifikasi dalam revisi ini.
+Verifikasi v1.3 pada 28 November 2026: lint lulus; pengujian lengkap PostgreSQL lokal menghasilkan **71 lulus, 0 gagal, 0 dilewati**, termasuk pengulangan oleh agent pada dua database sementara yang dibersihkan setelah pengujian. Pengguna juga telah menjalankan migrasi v1.3 ke Neon dan deploy Vercel. Integrasi AE pada suite tetap memakai layanan tiruan; AE asli belum tersedia.
 
 ```sh
 npm run lint
@@ -43,6 +43,19 @@ npm test
 ```
 
 CI menyiapkan PostgreSQL 16, menjalankan migrasi bersih, lalu mengaktifkan kedua suite tersebut. Konfigurasi CI sudah disertakan; hasil eksekusi GitHub Actions belum tersedia pada saat paket ini dibuat.
+
+### Pemeriksaan deployment
+
+Hasil eksekusi agent pada 28 November 2026: **21 pemeriksaan lulus, 0 gagal** pada domain default, termasuk login akun yang dikonfigurasi dan CORS origin lokal. Ini tidak memverifikasi origin deployment frontend yang belum diberikan.
+
+```sh
+cd /Users/dira/Developer/ASAH2026-CAPSTONE/Full_Stack/backend
+npm run test:deployed
+```
+
+Target default adalah `https://backend-lac-iota-44.vercel.app/api/v1`. Skrip membaca kredensial dari `SMOKE_EMAIL`/`SMOKE_PASSWORD`, atau `SEED_OWNER_EMAIL`/`SEED_OWNER_PASSWORD` di `.env` lokal. Token, password, dan isi data usaha tidak dicetak. Jangan commit `.env`. Untuk target lain, isi `SMOKE_BASE_URL` dengan URL HTTPS yang dipercaya dan berakhir `/api/v1` tanpa garis miring tambahan; kredensial akan dikirim ke target itu. Redirect tidak diikuti. `SMOKE_ORIGIN` mengatur origin frontend yang diuji (default `http://localhost:5173`).
+
+Pemeriksaan meliputi health/readiness, autentikasi, CORS preflight, produk, daftar penjualan, enam endpoint dashboard, template CSV/XLSX, dan penolakan filter tidak valid. Skrip hanya login dan membaca data; tidak membuat/mengubah/menghapus penjualan, impor, atau prediksi. Endpoint riwayat prediksi dan last-update sengaja tidak dipanggil karena dapat memulihkan status run lama. Ini bukan bukti bahwa operasi tulis di Vercel atau layanan AE asli telah lulus. Login gagal menghentikan pemeriksaan yang memerlukan token, dan kegagalan apa pun menghasilkan exit code 1. Jangan menjalankan berulang cepat karena login dibatasi lima request per 15 menit.
 
 ## Layanan AE dan data contoh
 
