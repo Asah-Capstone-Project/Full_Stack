@@ -14,7 +14,7 @@ REST API untuk autentikasi pemilik, produk, penjualan harian, impor CSV/XLSX, da
 
 **29 November 2026:** deployment staging berhasil dan **21 pemeriksaan lulus, 0 gagal**, berdasarkan output terminal deployment. Migrasi staging serta seed owner dan tiga produk sudah dijalankan. Health, readiness, login, pembacaan data, template, validasi filter, serta CORS `http://localhost:5173` lulus.
 
-Hasil itu belum membuktikan operasi tulis melalui Vercel, alur browser frontend, atau layanan AE asli. AE staging masih menunjuk localhost dan belum siap diuji dari Vercel. Akun staging diperoleh melalui kanal internal tim; password tidak disimpan dalam README.
+Pengujian lanjutan pada tanggal yang sama meluluskan **16 pemeriksaan tulis melalui Vercel dan cleanup**, berdasarkan output terminal pengelola. E2E lokal terbaru meluluskan **23 hasil, 0 gagal, 0 dilewati**. Alur browser frontend dan layanan AE asli masih perlu diuji. AE staging masih menunjuk localhost dan belum siap diuji dari Vercel. Akun staging diperoleh melalui kanal internal tim; password tidak disimpan dalam README.
 
 ## Isi panduan
 
@@ -121,9 +121,11 @@ Semua perintah dijalankan dari `backend/`.
 | `npm test` | Tes kontrak/logika/middleware; dua suite PostgreSQL dilewati jika URL tes tidak diisi. |
 | `npm run test:e2e` | Membuat database PostgreSQL lokal sementara, menjalankan backend dan AE tiruan melalui HTTP, kemudian membersihkannya. |
 | `npm run test:deployed` | Login dan membaca API; target bawaan deployment utama. Untuk staging, gunakan perintah khusus di bawah. |
+| `npm run test:staging:write -- --check` | Memvalidasi konfigurasi tes tulis staging tanpa koneksi jaringan atau perubahan data. |
+| `npm run test:staging:write` | Membuat akun/produk sementara di staging, menguji penjualan dan impor melalui API Vercel, lalu membersihkan data uji. |
 | `npm run deploy:staging -- --check` | Memvalidasi konfigurasi lokal tanpa menghubungi/mengubah Vercel. |
 
-Catatan pengujian v1.3 mencatat lint lulus serta **71 tes lulus, 0 gagal, 0 dilewati** dengan PostgreSQL lokal. [Laporan E2E 29 November 2026](../docs/PENGUJIAN_HTTP_E2E.md) juga mencatat **17 hasil lulus** pada runner HTTP. Integrasi AE pada suite tersebut memakai layanan tiruan; hasil ini tidak membuktikan AI asli.
+Catatan pengujian v1.3 sebelumnya mencatat lint lulus serta **71 tes lulus, 0 gagal, 0 dilewati** dengan PostgreSQL lokal. Setelah penambahan runner staging, `npm test` tanpa URL database tes mencatat **68 lulus, 0 gagal, 2 suite PostgreSQL dilewati**. [Laporan E2E 29 November 2026](../docs/PENGUJIAN_HTTP_E2E.md) mencatat hasil terbaru **23 lulus, 0 gagal, 0 dilewati** melalui HTTP dan PostgreSQL lokal. Integrasi AE pada suite tersebut memakai layanan tiruan; hasil ini tidak membuktikan AI asli.
 
 ```sh
 npm run lint
@@ -154,7 +156,9 @@ Runner membuat database `bananettes_e2e_<acak>_test`, menerapkan tujuh migrasi, 
 
 Cakupan: login/CORS, produksi null/terisi/nol, PATCH, duplikat, transaksi impor multipart CSV/XLSX, dashboard, minimum riwayat, pengiriman API key/request ID ke AE, snapshot/idempotensi, fallback penjelasan, retry 503, respons AE tidak valid, timeout, evaluasi, chat, dan DELETE. Semua data dibuat untuk pengujian dalam database sementara. Fixture prediksi historis untuk evaluasi ditulis langsung ke database tes karena prediksi besok belum dapat dievaluasi hari ini; bukan hasil backtest model asli.
 
-Workflow Backend CI kini menjalankan `npm run test:e2e` setelah `npm test`. Ini belum membuktikan hasil GitHub Actions atau operasi tulis pada Vercel. Model AE asli dan origin frontend deployment tetap perlu diverifikasi saat tersedia. Lihat [laporan E2E](../docs/PENGUJIAN_HTTP_E2E.md) untuk hasil dan batas pengujian.
+Workflow Backend CI menjalankan `npm run test:e2e` setelah `npm test`. Hasil GitHub Actions setelah push tetap perlu diperiksa. Operasi tulis Vercel diuji terpisah melalui runner staging di bawah; model AE asli dan origin frontend deployment tetap perlu diverifikasi saat tersedia. Lihat [laporan E2E](../docs/PENGUJIAN_HTTP_E2E.md) untuk hasil dan batas pengujian.
+
+Suite E2E juga menjalankan skrip tes tulis staging melalui server HTTP dan database lokal sementara. Pengujian ini memeriksa cleanup setelah sukses, respons terputus setelah INSERT, respons API dengan ID penjualan milik data lain, serta penolakan cleanup ketika penanda produk tidak cocok. Pengalihan target ke localhost hanya tersedia di pengujian kode; perintah tes tulis staging tetap terkunci ke URL staging.
 
 ### Pemeriksaan deployment
 
@@ -182,6 +186,34 @@ npm run test:deployed
 Target default adalah `https://backend-lac-iota-44.vercel.app/api/v1`. Skrip membaca kredensial dari `SMOKE_EMAIL`/`SMOKE_PASSWORD`, atau `SEED_OWNER_EMAIL`/`SEED_OWNER_PASSWORD` di `.env` lokal. Token, password, dan isi data usaha tidak dicetak. Jangan commit `.env`. Untuk target lain, isi `SMOKE_BASE_URL` dengan URL HTTPS yang dipercaya dan berakhir `/api/v1` tanpa garis miring tambahan; kredensial akan dikirim ke target itu. Redirect tidak diikuti. `SMOKE_ORIGIN` mengatur origin frontend yang diuji (default `http://localhost:5173`).
 
 Pemeriksaan meliputi health/readiness, autentikasi, CORS preflight, produk, daftar penjualan, enam endpoint dashboard, template CSV/XLSX, dan penolakan filter tidak valid. Skrip hanya login dan membaca data; tidak membuat/mengubah/menghapus penjualan, impor, atau prediksi. Endpoint riwayat prediksi dan last-update sengaja tidak dipanggil karena dapat memulihkan status run lama. Ini bukan bukti bahwa operasi tulis di Vercel atau layanan AE asli telah lulus. Health yang gagal menghentikan seluruh pemeriksaan berikutnya sebelum kredensial login dikirim; respons 404 platform tidak dianggap lulus tes CORS. Login gagal menghentikan pemeriksaan yang memerlukan token, dan kegagalan apa pun menghasilkan exit code 1. Jangan menjalankan berulang cepat karena login dibatasi lima request per 15 menit.
+
+### Tes tulis staging melalui Vercel
+
+**Hasil terbaru, 29 November 2026:** output terminal pengelola mengonfirmasi pemulihan run sebelumnya berhasil, **23 hasil E2E lokal lulus, 0 gagal, 0 dilewati**, kemudian **16 pemeriksaan staging lulus dan cleanup lulus**. Akun, produk, penjualan, serta log impor run tersebut sudah tidak ada menurut pemeriksaan cleanup. Lint dan validasi konfigurasi juga lulus; `npm test` menghasilkan 68 lulus, 0 gagal, 2 suite PostgreSQL dilewati. Angka 21 pemeriksaan di atas adalah hasil smoke test baca yang terpisah.
+
+Pada percobaan sebelumnya, runner berhenti saat tahap impor CSV valid dan cleanup gagal. Penyebab awal belum dapat dipastikan dari pesan lama. Perbaikan membuka koneksi baru untuk cleanup serta menampilkan nama pemeriksaan dan kode penyebab tanpa pesan eksternal yang mungkin berisi kredensial. Kasus E2E mencakup cleanup setelah koneksi fixture ditutup; hasil terbaru di atas memakai versi perbaikan ini.
+
+Prasyarat: staging sudah memakai skema v1.3 dan laptop dapat menjangkau Neon serta API Vercel. `.env.staging` harus memuat `DATABASE_URL` Neon langsung, `DATABASE_URL_POOLED` untuk database yang sama, dan `JWT_SECRET` khusus staging. `.env` tetap diperlukan sebagai pembanding database/secret utama. Skrip membaca kedua file itu secara eksplisit, menolak database yang sama, serta tidak memakai kredensial owner atau koneksi database yang diwariskan dari shell. Nilai rahasia tidak dicetak.
+
+Jalankan E2E lokal dahulu; lanjutkan ke staging hanya jika perintah sebelumnya berhasil:
+
+```sh
+npm run test:e2e && npm run test:staging:write -- --check && npm run test:staging:write
+```
+
+Target terkunci ke `https://bananettes-spk-api-staging.vercel.app/api/v1`; override `SMOKE_BASE_URL` ke alamat lain ditolak. Runner membuat akun dan produk sementara berpenanda `STAGING-WRITE-TEST <run-id>` lewat koneksi langsung, lalu memastikan akun/produk itu ditemukan oleh API dan token ditandatangani secret staging sebelum menulis penjualan. Akun owner dan tiga produk awal tidak digunakan sebagai fixture.
+
+Enam belas pemeriksaan mencakup health/readiness, kesesuaian fixture dengan API, POST/PATCH/DELETE penjualan, duplikat, produksi kosong/nol/terisi, impor CSV/XLSX, penolakan impor tanpa penjualan parsial, audit impor, dan total dashboard. Tanggal data uji adalah 1–6 Januari 2000. Data dibuat sebagai catatan aktual sementara untuk menguji query operasional; produk sementara terlihat selama run, sehingga jalankan di luar sesi demo atau pemakaian staging oleh tim. Skrip tidak memanggil prediksi atau AE asli.
+
+Setelah sukses maupun gagal, cleanup membuka koneksi database baru, memakai ID run dan penanda akun/produk yang persis cocok, lalu memeriksa bahwa akun, produk, penjualan, dan log impor run itu sudah hilang. Koneksi tes memakai TCP keepalive, tetapi kegagalan jaringan tetap dapat terjadi. Request tulis HTTP tidak diulang otomatis karena respons yang hilang belum tentu berarti perubahan gagal tersimpan. Cleanup tidak memakai rentang tanggal atau akun owner. Hasil sukses lengkap adalah `Result: 16 checks passed; cleanup passed.` beserta keterangan bahwa AE tidak dipanggil. Tidak perlu deploy ulang untuk memakai runner ini.
+
+Jika koneksi terputus atau proses dihentikan paksa sehingga cleanup belum selesai, jurnal lokal di `.staging-write-tests/` dipertahankan. Folder ini dikecualikan dari Git dan unggahan Vercel; isinya ID run serta sidik koneksi database, tanpa password/token. Run berikutnya ditolak sampai jurnal diselesaikan. Gunakan ID yang ditampilkan runner:
+
+```sh
+npm run test:staging:write -- --cleanup <run-id>
+```
+
+Ganti `<run-id>` dengan UUID dari output. Perintah pemulihan memerlukan jurnal dan konfigurasi database staging yang sama; jangan menghapus jurnal untuk melewati pemeriksaan. Penanda yang berubah atau referensi data di luar fixture membuat cleanup dibatalkan agar bisa diperiksa dahulu. Jika login mendapat HTTP 429, tunggu sesuai batas login sebelum mencoba kembali.
 
 ## Layanan AE dan data contoh
 
@@ -256,7 +288,7 @@ Build Render menjalankan `npm ci` dan migrasi; seed akun hanya diperlukan untuk 
 | `src/database/pool.js` | Pool koneksi PostgreSQL. |
 | `migrations/`, `sql/` | Riwayat migrasi, baseline skema, SQL pendukung. |
 | `scripts/` | Seed owner/produk dan data sintetis. |
-| `tools/` | Mock AE, smoke test, deployment staging. |
+| `tools/` | Mock AE, smoke test, tes tulis beserta cleanup, deployment staging. |
 | `tests/`, `e2e/` | Tes logika/integrasi serta alur HTTP. |
 | `data/error-codes.json` | Katalog error yang dipakai aplikasi. |
 

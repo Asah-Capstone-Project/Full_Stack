@@ -22,13 +22,13 @@ Repository ini berisi frontend dan backend. Model serta layanan AI dikoordinasik
 | Bagian | Status yang sudah diketahui |
 |---|---|
 | Backend | API v1.3 tersedia: autentikasi, produk, penjualan, impor, dashboard, serta adapter prediksi dan chat. |
-| Staging | Deploy Vercel berhasil; **21 pemeriksaan lulus, 0 gagal**, berdasarkan output terminal deployment. |
+| Staging | Deploy Vercel berhasil; **21 pemeriksaan baca lulus**, disusul **16 pemeriksaan tulis dan cleanup lulus**, berdasarkan output terminal pengelola. |
 | Database staging | Migrasi dan seed owner serta tiga produk sudah dijalankan; readiness dan login lulus. |
 | Frontend pada checkout ini | Masih kerangka: `App.jsx` belum merender halaman, client API dan auth context belum diisi. Integrasi FE–BE belum terverifikasi. |
 | AE | Integrasi layanan/model asli belum terverifikasi. Pengujian otomatis memakai AE tiruan. |
 | DS | Pemetaan dataset, satuan produk, dan temuan analisis masih perlu dikonfirmasi bersama tim. |
 
-Tes staging tersebut memeriksa login dan pembacaan data. Operasi tulis melalui Vercel, alur browser FE–BE, serta AI asli belum dibuktikan oleh hasil itu. CORS yang sudah diuji adalah `http://localhost:5173`.
+Tes staging mencakup login, pembacaan data, POST/PATCH/DELETE penjualan, impor CSV/XLSX, dan total dashboard. Akun, produk, penjualan, serta log impor sementara telah dibersihkan. E2E lokal terbaru mencatat **23 hasil lulus, 0 gagal, 0 dilewati**, termasuk pemulihan cleanup setelah koneksi ditutup. Alur browser FE–BE dan AI asli masih perlu diuji. CORS yang sudah diuji adalah `http://localhost:5173`. Petunjuk dan batas tes tulis ada di [README backend](backend/README.md#tes-tulis-staging-melalui-vercel).
 
 ## Struktur dan teknologi
 

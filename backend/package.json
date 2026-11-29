@@ -12,6 +12,7 @@
     "dev": "node --watch src/server.js",
     "lint": "eslint .",
     "test": "node --test --test-concurrency=1 --test-reporter=spec tests/*.test.js",
+    "test:staging:write": "node tools/test-staging-write.js",
     "test:deployed": "node tools/smoke-deployed.js",
     "test:e2e": "node --test --test-concurrency=1 --test-reporter=spec e2e/*.test.js",
     "deploy:staging": "node tools/deploy-staging.js",
