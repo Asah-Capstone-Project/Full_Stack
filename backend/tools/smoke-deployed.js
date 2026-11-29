@@ -31,7 +31,9 @@ async function request(path, { auth = false, method = 'GET', body, headers = {} 
   return { response, json, text };
 }
 function envelope(result, status, code) {
-  expect(result.response.status === status, `HTTP ${result.response.status}; expected ${status}`);
+  const vercelError = result.response.headers.get('x-vercel-error');
+  const platform = vercelError && /^[A-Z0-9_]+$/.test(vercelError) ? ` (Vercel ${vercelError})` : '';
+  expect(result.response.status === status, `HTTP ${result.response.status}${platform}; expected ${status}`);
   expect(result.json?.success === (status < 400), 'Invalid success envelope');
   expect(Boolean(result.json?.meta?.request_id), 'Missing request ID');
   expect(result.response.headers.get('x-request-id') === result.json.meta.request_id, 'Request ID header mismatch');
@@ -48,10 +50,15 @@ async function check(label, run) {
 }
 
 console.log(`Target: ${base.origin}${base.pathname}`);
-await check('health v1.3', async () => {
+const healthy = await check('health v1.3', async () => {
   const r = await request('/health'); envelope(r, 200);
-  expect(r.json.data?.version === '1.3.0' && r.json.data?.status === 'ok', 'Unexpected application version/status');
+  expect(r.json.data?.service === 'bananettes-api' && r.json.data?.version === '1.3.0' && r.json.data?.status === 'ok', 'Unexpected application service/version/status');
 });
+if (!healthy) {
+  console.log('API health check failed. Check the Vercel build, framework preset, and routing before testing the database or login.');
+  console.log(`Result: ${passed} passed, ${failed} failed. Remaining checks skipped; no login credentials sent.`);
+  process.exit(1);
+}
 await check('database readiness', async () => {
   const r = await request('/health/ready'); envelope(r, 200);
   expect(r.json.data?.database === 'ok', 'Database not ready');
@@ -67,6 +74,8 @@ await check(`CORS preflight allows ${origin}`, async () => {
 });
 await check('CORS does not allow an unrelated origin', async () => {
   const r = await request('/products', { method: 'OPTIONS', headers: { Origin: 'https://smoke-untrusted.invalid', 'Access-Control-Request-Method': 'GET' } });
+  expect(r.response.status === 204, `HTTP ${r.response.status}; expected 204`);
+  expect(Boolean(r.response.headers.get('x-request-id')), 'Missing application request ID');
   expect(!r.response.headers.has('access-control-allow-origin'), 'Unexpected origin allowed');
 });
 const authenticated = await check('login and one-hour token', async () => {
