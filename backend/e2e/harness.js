@@ -118,5 +118,5 @@ export async function startHarness(t) {
     await delay(100);
   }
   if (!ready) throw new Error('Backend E2E tidak siap dalam batas waktu.');
-  return { db, mock, base, email, password, startup };
+  return { db, mock, base, email, password, startup, jwtSecret: env.JWT_SECRET };
 }

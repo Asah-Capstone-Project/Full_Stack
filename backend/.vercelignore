@@ -5,3 +5,6 @@ node_modules/
 coverage/
 npm-debug.log*
 .DS_Store
+
+# Local recovery journal for staging write tests
+.staging-write-tests/

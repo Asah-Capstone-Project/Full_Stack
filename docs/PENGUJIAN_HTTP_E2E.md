@@ -2,7 +2,25 @@
 
 Pengujian ini menjalankan entry server backend asli sebagai proses terpisah, PostgreSQL lokal sementara, dan server HTTP AE tiruan. Tujuannya memeriksa alur antarlayanan sebelum AE asli tersedia.
 
-## Hasil verifikasi
+## Hasil terbaru — tes tulis staging
+
+Pada 29 November 2026 (WITA), output terminal pengelola mengonfirmasi:
+
+| Pemeriksaan | Hasil |
+|---|---|
+| HTTP E2E termasuk runner staging dan pemulihan koneksi | 23 lulus, 0 gagal, 0 dilewati; hitungan Node mencakup induk suite |
+| Tes tulis API Vercel staging | 16 pemeriksaan lulus; cleanup lulus |
+| Pemulihan run staging sebelumnya | Cleanup akun, produk, penjualan, dan log impor berhasil |
+| Tes logika/regresi terbaru tanpa URL database tes | 68 lulus, 0 gagal, 2 suite PostgreSQL dilewati |
+| ESLint dan pemeriksaan whitespace Git | Lulus |
+
+Runner `backend/tools/test-staging-write.js` menguji POST/PATCH/DELETE, duplikat, produksi null/nol, impor CSV/XLSX, audit penolakan, dan dashboard pada proyek staging. Target API dikunci, akun/produk diberi ID run unik, dan cleanup menggunakan koneksi baru serta penanda yang harus cocok. Jurnal pemulihan disimpan lokal sampai cleanup berhasil dan dikecualikan dari Git/Vercel.
+
+`backend/e2e/staging-write.test.js` menguji runner lewat PostgreSQL dan HTTP lokal, termasuk respons hilang setelah INSERT, ID respons milik penjualan lain, penanda cleanup berbeda, dan koneksi fixture yang sudah ditutup. Kasus ini menjaga agar pemulihan tidak menghapus data di luar run.
+
+Hasil staging tidak menguji prediksi/AE asli atau browser frontend. Hasil CI setelah push masih perlu diperiksa. Petunjuk menjalankan kembali dan pemulihan tersedia di [README backend](../backend/README.md#tes-tulis-staging-melalui-vercel).
+
+## Hasil awal sebelum penambahan tes tulis staging
 
 Pemeriksaan akhir oleh agent pada 29 November 2026 (WITA):
 
@@ -38,7 +56,7 @@ PostgreSQL lokal harus aktif; pengguna database perlu izin `CREATEDB`. Default k
 
 Untuk pemeriksaan deployment yang hanya membaca data dan login, gunakan `npm run test:deployed`; itu skrip terpisah, tidak dijalankan otomatis oleh E2E. Pengujian Vercel 21 lulus yang dilaporkan sebelumnya tidak diulang pada pekerjaan ini karena tidak ada perubahan entry/rute deployment.
 
-## Batas dan langkah berikutnya
+## Batas dan langkah berikutnya pada pengujian awal
 
 1. Hasil ini belum menguji operasi tulis pada Vercel, backend AE asli, atau GitHub Actions setelah push.
 2. Setelah FE memberikan alamat aplikasinya, sesuaikan CORS dan uji alur browser bersama FE. Port FE selain 5173 membutuhkan origin yang sesuai.
