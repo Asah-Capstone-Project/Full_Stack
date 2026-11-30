@@ -1,0 +1,32 @@
+import { readFileSync } from 'node:fs';
+import dotenv from 'dotenv';
+import { ApiError } from '../src/v12/core.js';
+import { mockForecast, mockExplanation } from './mock-ai.js';
+import { runAeContract, validateAeEnvironment } from './ae-contract-suite.js';
+
+async function main() {
+  const args = process.argv.slice(2), mode = args[0] || '--offline';
+  if (args.length > 1 || !['--offline', '--check', '--live'].includes(mode)) throw new Error('Gunakan --offline, --check, atau --live.');
+  if (mode === '--offline') {
+    const options = { baseUrl: 'http://mock.invalid', apiKey: 'test-only', forecastTimeout: 30000, explanationTimeout: 20000, totalTimeout: 90000, forecastRetries: 1 };
+    const fetcher = async (url, init) => new Response(JSON.stringify(url.endsWith('/forecast') ? mockForecast(JSON.parse(init.body)) : mockExplanation(JSON.parse(init.body))));
+    const passed = await runAeContract(options, { fetcher });
+    console.log(`SIMULASI OFFLINE: ${passed} pemeriksaan lulus. Tidak menghubungi AE atau database; bukan bukti integrasi model asli.`);
+    return;
+  }
+  let env;
+  try { env = dotenv.parse(readFileSync(new URL('../.env.ae', import.meta.url))); }
+  catch { throw new Error('Siapkan backend/.env.ae dari ae-contract.env.example terlebih dahulu.'); }
+  const options = validateAeEnvironment(env);
+  if (mode === '--check') { console.log('Konfigurasi AE valid. Tidak ada request jaringan; layanan belum diverifikasi.'); return; }
+  console.log('LIVE: mengirim dua fixture sintetis ke AE. Dapat menggunakan kuota inference/LLM; database backend tidak diakses.');
+  const passed = await runAeContract(options);
+  console.log(`LIVE: ${passed} pemeriksaan kontrak lulus. Akurasi model, makna penjelasan, dan koneksi dari Vercel belum dibuktikan oleh tes ini.`);
+}
+main().catch(error => {
+  // Never log fetch errors/response bodies: they can contain upstream credentials or data.
+  const known = ['Gunakan --offline, --check, atau --live.', 'Siapkan backend/.env.ae dari ae-contract.env.example terlebih dahulu.',
+    'AE_BASE_URL wajib berupa URL HTTPS.', 'Gunakan URL HTTPS AE tanpa kredensial, query, atau fragment.', 'AE_API_KEY wajib diisi melalui .env.ae.'];
+  console.error(`FAIL ${error instanceof ApiError ? error.code : known.includes(error.message) ? error.message : 'Pemeriksaan gagal; respons atau koneksi AE tidak sesuai.'}`);
+  process.exitCode = 1;
+});

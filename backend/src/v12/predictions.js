@@ -1,6 +1,7 @@
 import { ApiError, uuid, today, addDays, transaction } from './core.js';
 import { validateForecast } from './validation.js';
 import { fallbackExplanation } from './ai.js';
+import { buildExplanationPayload, validateExplanation } from './ai-contract.js';
 
 export class PredictionsService {
   constructor(db, config, ai) { this.db = db; this.config = config; this.ai = ai; }
@@ -72,24 +73,11 @@ export class PredictionsService {
     try {
       const forecast = validateForecast(await this.ai.post('/v1/forecast', payload, { deadline, requestId }), payload);
       const byId = new Map(payload.products.map((p) => [p.product_id, p]));
-      const explanationPayload = {
-        contract_version: '1', language: 'id', max_words: 90, target_date: target,
-        items: forecast.items.map((i) => ({ product_name: byId.get(i.product_id).name, unit_label: byId.get(i.product_id).unit_label, predicted_demand: i.predicted_demand, recommended_quantity: i.recommended_quantity })),
-        context: { history_start_date: start, history_end_date: end, recent_7_days: payload.products.map((p) => {
-          const rows = payload.history.filter((h) => h.product_id === p.product_id && h.sale_date >= addDays(target, -7));
-          const known = rows.filter((r) => r.quantity_produced !== null && r.waste_quantity !== null);
-          return {
-            product_name: p.name, recorded_days: rows.length, production_recorded_days: known.length,
-            avg_sold: rows.length ? rows.reduce((n, r) => n + r.quantity_sold, 0) / rows.length : null,
-            avg_waste: rows.length && known.length === rows.length ? known.reduce((n, r) => n + r.waste_quantity, 0) / known.length : null,
-          };
-        }) },
-      };
+      const explanationPayload = buildExplanationPayload(payload, forecast);
       let explanation, explanationSource = 'ai', explanationError = null;
       try {
         const result = await this.ai.post('/v1/explanations', explanationPayload, { deadline, requestId, explanation: true });
-        if (typeof result?.explanation !== 'string' || !result.explanation.trim() || result.explanation.length > 1500) throw new ApiError('EXPLANATION_BAD_RESPONSE', 502);
-        explanation = result.explanation.trim();
+        explanation = validateExplanation(result);
       } catch (e) {
         explanation = fallbackExplanation(payload, forecast.items); explanationSource = 'fallback';
         explanationError = e.code?.startsWith('EXPLANATION_') ? e.code : 'EXPLANATION_UNAVAILABLE';
