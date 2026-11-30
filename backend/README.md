@@ -123,6 +123,7 @@ Semua perintah dijalankan dari `backend/`.
 | `npm run test:deployed` | Login dan membaca API; target bawaan deployment utama. Untuk staging, gunakan perintah khusus di bawah. |
 | `npm run test:staging:write -- --check` | Memvalidasi konfigurasi tes tulis staging tanpa koneksi jaringan atau perubahan data. |
 | `npm run test:staging:write` | Membuat akun/produk sementara di staging, menguji penjualan dan impor melalui API Vercel, lalu membersihkan data uji. |
+| `npm run test:ae:contract` | Memeriksa kontrak forecast/explanation dengan simulasi offline, tanpa jaringan/database. Mode layanan nyata dijelaskan dalam panduan AE. |
 | `npm run deploy:staging -- --check` | Memvalidasi konfigurasi lokal tanpa menghubungi/mengubah Vercel. |
 
 Catatan pengujian v1.3 sebelumnya mencatat lint lulus serta **71 tes lulus, 0 gagal, 0 dilewati** dengan PostgreSQL lokal. Setelah penambahan runner staging, `npm test` tanpa URL database tes mencatat **68 lulus, 0 gagal, 2 suite PostgreSQL dilewati**. [Laporan E2E 29 November 2026](../docs/PENGUJIAN_HTTP_E2E.md) mencatat hasil terbaru **23 lulus, 0 gagal, 0 dilewati** melalui HTTP dan PostgreSQL lokal. Integrasi AE pada suite tersebut memakai layanan tiruan; hasil ini tidak membuktikan AI asli.
@@ -216,6 +217,10 @@ npm run test:staging:write -- --cleanup <run-id>
 Ganti `<run-id>` dengan UUID dari output. Perintah pemulihan memerlukan jurnal dan konfigurasi database staging yang sama; jangan menghapus jurnal untuk melewati pemeriksaan. Penanda yang berubah atau referensi data di luar fixture membuat cleanup dibatalkan agar bisa diperiksa dahulu. Jika login mendapat HTTP 429, tunggu sesuai batas login sebelum mencoba kembali.
 
 ## Layanan AE dan data contoh
+
+[Panduan integrasi AE](../docs/INTEGRASI_AE.md) menjelaskan fixture nullable, konfigurasi terpisah `.env.ae`, dan perbedaan tes offline, validasi konfigurasi, serta tes layanan nyata. Hasil 30 November 2026: lint lulus, 77 tes logika/regresi lulus (2 suite database dilewati), 24 hasil E2E lokal lulus tanpa kegagalan, dan 4 pemeriksaan kontrak offline lulus. Pengujian ini belum memanggil model AE asli.
+
+Adapter AE menolak redirect HTTP tanpa meneruskan API key; isi `AE_BASE_URL` dengan URL final. Pembuatan payload explanation dan validasinya dipakai bersama oleh aplikasi serta runner kontrak untuk menjaga kesesuaian schema nullable.
 
 `AE_BASE_URL` menunjuk layanan AE. Backend memanggil `/v1/forecast` dan `/v1/explanations` sesuai kontrak, membawa UUID produk serta riwayat aktual. Hasil prediksi disimpan bersama snapshot input dan nama produk. Kegagalan forecast disimpan sebagai `failed`; kegagalan penjelasan tetap menghasilkan prediksi sukses dengan ringkasan `fallback`.
 

@@ -10,7 +10,7 @@ export class AiClient {
       if (budget <= 0) throw new ApiError(explanation ? 'EXPLANATION_TIMEOUT' : 'AI_TIMEOUT', 504);
       try {
         const response = await this.fetcher(`${this.options.baseUrl}${path}`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json', 'X-API-Key': this.options.apiKey, 'X-Request-Id': requestId || '' },
+          method: 'POST', redirect: 'manual', headers: { 'Content-Type': 'application/json', 'X-API-Key': this.options.apiKey, 'X-Request-Id': requestId || '' },
           body: JSON.stringify(body), signal: AbortSignal.timeout(budget),
         });
         if (response.ok) {
