@@ -47,6 +47,10 @@ Evaluasi menggunakan fixture prediksi historis berlabel E2E di database sementar
 
 ## Menjalankan kembali
 
+Tambahan 30 November 2026: `backend/e2e/prediction-readiness.test.js` menguji endpoint JWT `GET /predictions/readiness` melalui HTTP dan PostgreSQL lokal. Cakupannya meliputi batas 13/14 hari, tanggal awal/akhir jendela, pengecualian data lama/masa depan/sintetis, produk nonaktif, produksi null versus nol, konsistensi penolakan POST prediksi, serta run processing lama yang tetap tidak berubah. Seluruh pemeriksaan kesiapan tidak memanggil AE. Tes unit juga memeriksa pergantian tanggal WITA dan rollback transaksi baca yang gagal.
+
+Hasil lokal setelah penambahan ini: **30/30 E2E lulus**, **79 tes unit/kontrak lulus dengan 2 suite PostgreSQL terpisah dilewati**, dan lint lulus. E2E tetap menjalankan PostgreSQL nyata pada database sementara; hasil ini belum memverifikasi endpoint baru di Vercel atau AE asli. Smoke test deployment kini menyertakan pemeriksaan kesiapan data tanpa mensyaratkan `data_ready: true`.
+
 ```sh
 cd /Users/dira/Developer/ASAH2026-CAPSTONE/Full_Stack/backend
 npm run test:e2e

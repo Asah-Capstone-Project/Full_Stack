@@ -18,7 +18,7 @@ export const ROUTES = [
   ['GET', '/health'], ['GET', '/health/ready'], ['POST', '/auth/login'], ['GET', '/auth/me'],
   ['GET', '/products'], ['GET', '/products/:id'], ['GET', '/sales'], ['POST', '/sales'],
   ['GET', '/sales/template'], ['POST', '/sales/imports'], ['GET', '/sales/:id'], ['PATCH', '/sales/:id'], ['DELETE', '/sales/:id'],
-  ['POST', '/predictions'], ['GET', '/predictions'], ['GET', '/predictions/:id'],
+  ['POST', '/predictions'], ['GET', '/predictions'], ['GET', '/predictions/readiness'], ['GET', '/predictions/:id'],
   ...['summary', 'sales-trend', 'waste', 'top-products', 'prediction-evaluation', 'insights', 'last-update'].map((p) => ['GET', `/dashboard/${p}`]),
   ['POST', '/assistant/chat'],
 ];
@@ -98,6 +98,7 @@ export default function createApplication({ db, config, ai = new AiClient(config
     const r = await predictions.create(req.user.id, key, res.locals.requestId); ok(res, r.data, {}, r.status);
   });
   api.get('/predictions', async (req, res) => { const r = await predictions.list(filters(predictionsQuery, req.query, config.timezone)); ok(res, r.data, r.meta); });
+  api.get('/predictions/readiness', async (req, res) => { validate(emptySchema, req.query); ok(res, await predictions.readiness()); });
   api.get('/predictions/:id', async (req, res) => { const id = param(req); await predictions.recover(); ok(res, await predictions.get(id)); });
   for (const [path, method] of [['summary', 'summary'], ['sales-trend', 'trend'], ['waste', 'waste'], ['top-products', 'topProducts'], ['prediction-evaluation', 'evaluation'], ['insights', 'insights']]) api.get(`/dashboard/${path}`, async (req, res) => ok(res, await dashboard[method](dashboardFilter(req))));
   api.get('/dashboard/last-update', async (_req, res) => { await predictions.recover(); ok(res, await dashboard.lastUpdate()); });
