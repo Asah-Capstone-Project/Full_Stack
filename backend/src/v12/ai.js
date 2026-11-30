@@ -1,5 +1,32 @@
 import { ApiError } from './core.js';
 
+// Limit decoded bytes, including chunked/compressed responses without a useful Content-Length.
+export const MAX_AI_RESPONSE_BYTES = 256 * 1024;
+
+async function readJson(response, explanation) {
+  const badResponse = () => new ApiError(explanation ? 'EXPLANATION_BAD_RESPONSE' : 'AI_BAD_RESPONSE', 502);
+  const reader = response.body?.getReader();
+  if (!reader) throw badResponse();
+  const chunks = []; let bytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > MAX_AI_RESPONSE_BYTES) throw badResponse();
+      chunks.push(value);
+    }
+    return JSON.parse(new TextDecoder().decode(Buffer.concat(chunks, bytes)));
+  } catch (e) {
+    if (e instanceof ApiError || ['TimeoutError', 'AbortError'].includes(e.name)) throw e;
+    throw badResponse();
+  } finally {
+    // Stop incomplete streams immediately; never let cleanup hide the mapped error.
+    try { await reader.cancel(); } catch { /* An aborted stream may already be closed. */ }
+    reader.releaseLock();
+  }
+}
+
 export class AiClient {
   constructor(options, fetcher = fetch) { this.options = options; this.fetcher = fetcher; }
   async post(path, body, { requestId, deadline = Date.now() + this.options.totalTimeout, explanation = false, chat = false } = {}) {
@@ -13,11 +40,9 @@ export class AiClient {
           method: 'POST', redirect: 'manual', headers: { 'Content-Type': 'application/json', 'X-API-Key': this.options.apiKey, 'X-Request-Id': requestId || '' },
           body: JSON.stringify(body), signal: AbortSignal.timeout(budget),
         });
-        if (response.ok) {
-          let raw;
-          try { raw = await response.json(); } catch (e) { if (['TimeoutError', 'AbortError'].includes(e.name)) throw e; throw new ApiError(explanation ? 'EXPLANATION_BAD_RESPONSE' : 'AI_BAD_RESPONSE', 502); }
-          return raw;
-        }
+        if (response.ok) return await readJson(response, explanation);
+        // Status determines the error; discard its body before a retry or fallback.
+        try { await response.body?.cancel(); } catch { /* Preserve the HTTP error classification. */ }
         if (explanation) throw new ApiError(response.status === 429 ? 'EXPLANATION_QUOTA_EXCEEDED' : 'EXPLANATION_UNAVAILABLE', 503);
         const badInput = response.status === 400 || response.status === 422;
         last = new ApiError(badInput ? 'AI_BAD_RESPONSE' : 'AI_UNAVAILABLE', badInput ? 502 : 503);

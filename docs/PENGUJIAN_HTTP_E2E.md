@@ -2,7 +2,13 @@
 
 Pengujian ini menjalankan entry server backend asli sebagai proses terpisah, PostgreSQL lokal sementara, dan server HTTP AE tiruan. Tujuannya memeriksa alur antarlayanan sebelum AE asli tersedia.
 
-## Hasil terbaru — tes tulis staging
+## Hasil lokal terbaru — pembacaan respons AE
+
+Pada 30 November 2026, penguatan adapter AE lulus **38/38 hasil E2E**, **85 tes unit/kontrak dengan 2 suite PostgreSQL terpisah dilewati**, **4 pemeriksaan kontrak AE offline**, serta lint. Suite E2E tetap memakai PostgreSQL lokal sementara dan membersihkannya setelah selesai.
+
+`backend/e2e/ai-response.test.js` menambah delapan pemeriksaan HTTP nyata: batas body dengan Content-Length/chunked/gzip, pembatalan body 503 sebelum retry, timeout body untuk forecast/explanation/chat, dan deadline bersama antarretry. Kasus body yang sengaja tidak diselesaikan juga memeriksa koneksinya ditutup setelah pembatalan. Tes ini memakai AE simulasi lokal; tidak melakukan deployment, perubahan database staging, atau pemanggilan model asli.
+
+## Hasil tes tulis staging sebelumnya
 
 Pada 29 November 2026 (WITA), output terminal pengelola mengonfirmasi:
 

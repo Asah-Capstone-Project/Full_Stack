@@ -4,9 +4,9 @@ Lingkup: backend Bananettes v1.3. Acuan payload adalah [Kontrak API bagian 5](Ko
 
 ## Status 30 November 2026
 
-- ESLint lulus; tes logika/regresi: 77 lulus, 0 gagal, 2 suite PostgreSQL dilewati karena URL tes khusus tidak diisi.
+- ESLint lulus; tes logika/regresi: 85 lulus, 0 gagal, 2 suite PostgreSQL dilewati karena URL tes khusus tidak diisi.
 - Runner kontrak offline: 4 pemeriksaan lulus. Respons berasal dari simulasi dalam proses, bukan layanan AE asli.
-- E2E lokal: 24 hasil lulus, 0 gagal, 0 dilewati, dengan server HTTP serta PostgreSQL sementara, termasuk penolakan redirect AE. Database/proses sementara dibersihkan.
+- E2E lokal: 38 hasil lulus, 0 gagal, 0 dilewati, dengan server HTTP serta PostgreSQL sementara, termasuk kesiapan data prediksi, penolakan redirect, pembatasan body respons AE, dan timeout saat membaca body. Database/proses sementara dibersihkan.
 - Konfigurasi lokal `.env.staging` yang diperiksa masih memakai AE localhost dan belum memuat API key. Pemeriksaan ini tidak membaca ulang environment jarak jauh Vercel.
 - Belum ada bukti koneksi ke model AE asli, akurasi model, atau kelayakan rekomendasi bisnis.
 
@@ -49,6 +49,16 @@ npm run test:ae:contract -- --live
 API key dan respons mentah tidak dicetak. Output menunjukkan pemeriksaan terakhir yang lulus dan kode error standar ketika gagal. Jika forecast mendapat `AI_BAD_RESPONSE`, cocokkan bentuk respons dengan kontrak, termasuk UUID contoh yang harus dikembalikan persis. Jika explanation gagal, periksa bentuk `{ "explanation": "..." }` dan kode `EXPLANATION_*`. Batas 90 kata adalah permintaan pada payload; validator saat ini memeriksa string tidak kosong dan maksimal 1.500 karakter, bukan menilai fakta atau menghitung kualitas bahasa.
 
 Backend kini menolak HTTP redirect 3xx tanpa retry dan tanpa meneruskan API key ke lokasi baru. Gunakan URL akhir yang langsung menerima POST; redirect forecast dipetakan ke `AI_UNAVAILABLE`, redirect explanation ke `EXPLANATION_UNAVAILABLE` (aplikasi dapat menggunakan fallback).
+
+## Batas pembacaan respons AE
+
+Backend membatasi setiap body respons sukses AE menjadi **256 KiB (262.144 byte) setelah dekompresi**. Batas berlaku untuk forecast, explanation, dan chat. Body dibaca bertahap; pemeriksaan tidak bergantung pada header `Content-Length`, sehingga respons chunked dan gzip juga dibatasi. Ini batas tetap pada adapter, tanpa variabel environment baru. Angka tersebut membatasi body yang diterima, bukan total penggunaan memori proses.
+
+Jika body melewati batas, backend membatalkan stream dan menghasilkan `AI_BAD_RESPONSE` (502) untuk forecast/chat, atau `EXPLANATION_BAD_RESPONSE` untuk explanation. Respons terlalu besar dan JSON rusak tidak di-retry. Dalam alur prediksi, kegagalan explanation tetap memakai fallback; runner kontrak langsung tetap melaporkannya gagal. Payload bisnis, bentuk respons API, dan aturan minimum riwayat tidak berubah.
+
+Body error HTTP dibatalkan sebelum retry/fallback, tanpa membaca atau mencetak detail upstream. Timeout tetap meliputi pembacaan body, termasuk ketika header sudah diterima tetapi respons berhenti terkirim. Forecast tetap maksimal satu retry dalam deadline bersama; explanation dan chat tidak di-retry. Pembatalan eksplisit mengikuti [panduan pengelolaan response body Undici](https://github.com/nodejs/undici#garbage-collection).
+
+Tes lokal `tests/ai-response.test.js` dan `e2e/ai-response.test.js` mencakup batas byte, UTF-8 terpotong antarchunk, BOM, JSON kosong/rusak, pembatalan sebelum retry, respons gzip/chunked terlalu besar, serta timeout body dan deadline bersama. Server AE dalam tes ini hanya simulasi lokal; belum membuktikan layanan AE asli tersedia.
 
 ## Setelah tes layanan langsung lulus
 

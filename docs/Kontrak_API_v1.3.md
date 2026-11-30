@@ -1225,13 +1225,15 @@ Respons 200:
 
 Batas waktu: forecast 30 detik dengan 1 retry, penjelasan 20 detik tanpa retry, total 90 detik. Axios front-end untuk POST /predictions minimal 100 detik.
 
+Batas pembacaan respons sukses AE: **256 KiB (262.144 byte) setelah dekompresi**, berlaku untuk forecast, explanation, dan chat. Backend menghitung byte saat membaca stream, termasuk respons chunked/gzip; `Content-Length` tidak menjadi dasar penerimaan. Respons terlalu besar dibatalkan tanpa retry dan dipetakan ke `AI_BAD_RESPONSE` (forecast/chat) atau `EXPLANATION_BAD_RESPONSE` (explanation, memakai fallback dalam alur prediksi). JSON rusak juga tidak di-retry. Timeout berlaku sampai body selesai dibaca, bukan hanya sampai header diterima. Body error HTTP dibatalkan sebelum retry/fallback, dan isi mentahnya tidak diteruskan ke klien.
+
 | Kejadian | Kode | HTTP |
 |---|---|---|
 | Tidak menjawab dalam 30 detik (setelah 1 retry) | AI_TIMEOUT | 504 |
 | Koneksi gagal, HTTP 5xx | AI_UNAVAILABLE | 503 |
 | HTTP 401 atau 403 (kunci API salah) | AI_UNAVAILABLE | 503 |
 | HTTP 400 atau 422 (request dianggap salah oleh AE) | AI_BAD_RESPONSE | 502 |
-| HTTP 200 tetapi JSON tidak sesuai kontrak | AI_BAD_RESPONSE | 502 |
+| HTTP 200 tetapi JSON tidak sesuai kontrak atau body melewati 256 KiB setelah dekompresi | AI_BAD_RESPONSE | 502 |
 
 ## 6. Kontrak format data dengan DS
 
