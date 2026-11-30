@@ -2,7 +2,7 @@
 
 Tim A26-CS048 · 28 November 2026 · Status: implementasi lokal revisi produksi opsional; persetujuan integrasi FE, AE, dan DS belum dicatat.
 
-Dokumen ini adalah acuan implementasi lokal v1.3. Kontrak dan PDF v1.2 dipertahankan sebagai arsip. Base path tetap `/api/v1`; 24 endpoint tetap tersedia. Lihat `REVISI_v1.3_DAN_LANGKAH_SELANJUTNYA.md` untuk sumber keputusan, migrasi, dan pekerjaan berikutnya.
+Dokumen ini adalah acuan implementasi lokal v1.3. Kontrak dan PDF v1.2 dipertahankan sebagai arsip. Base path tetap `/api/v1`; kini tersedia 25 endpoint, termasuk pemeriksaan kesiapan data prediksi. Lihat `REVISI_v1.3_DAN_LANGKAH_SELANJUTNYA.md` untuk sumber keputusan, migrasi, dan pekerjaan berikutnya.
 
 ## 1. Aturan umum
 
@@ -74,6 +74,7 @@ Front-end bercabang berdasarkan `error.code`; daftar lengkap ada di `kode_error.
 | GET | `/api/v1/sales/template` | JWT | M2 | Unduh template lima kolom. |
 | POST | `/api/v1/sales/imports` | JWT | M2 | Unggah CSV/XLSX; seluruh baris disimpan atau tidak ada sama sekali. |
 | POST | `/api/v1/predictions` | JWT | M3 | Minta prediksi untuk besok (WITA) bagi semua produk aktif. |
+| GET | `/api/v1/predictions/readiness` | JWT | M3 | Periksa kecukupan riwayat per produk aktif; hanya membaca database, tanpa memanggil AE. |
 | GET | `/api/v1/predictions` | JWT | M3 | Riwayat prediksi dari database; tidak memanggil layanan AI. |
 | GET | `/api/v1/predictions/{id}` | JWT | M3 | Detail satu run, termasuk penyebab gagal bila status failed. |
 | GET | `/api/v1/dashboard/summary` | JWT | M3 | Kartu ringkasan: pendapatan, terjual, produksi, sisa, waste rate, kelengkapan data. |
@@ -508,6 +509,51 @@ Kode error: `401 UNAUTHORIZED`, `403 ACCOUNT_INACTIVE`, `400 IMPORT_VALIDATION_F
 - Satu baris per produk per tanggal. DS mengagregasi jumlah_terjual dan total_harga dari transaksi dengan satuan yang sudah disepakati; backend tetap menolak duplikat, tidak menggabungkannya otomatis.
 - Harga satuan bukan kolom keenam template. Total harga per tanggal adalah penjumlahan nilai transaksi; total dibagi terjual hanya harga rata-rata, bukan bukti pricelist tunggal.
 - Rekap waste bulanan tidak dibagi rata menjadi produksi/sisa harian aktual. Hari atau produk tanpa catatan tidak otomatis diberi nol.
+
+### GET `/api/v1/predictions/readiness`
+
+Memerlukan JWT owner. Tanpa body atau parameter query. Respons 200 tetap digunakan ketika data belum cukup atau tidak ada produk aktif; kondisi tersebut bukan kegagalan permintaan pemeriksaan.
+
+Pemeriksaan menggunakan snapshot transaksi read-only yang konsisten dan aturan yang sama dengan POST prediksi: hanya penjualan `actual` untuk produk aktif, dari `target_date - PREDICTION_HISTORY_WINDOW_DAYS` sampai hari ini, kedua batas inklusif. Target selalu besok dalam `BUSINESS_TIMEZONE` (WITA). Bawaan jendela 56 hari dan minimum 14 hari tercatat per produk. Hari tidak harus berurutan. Tanggal tanpa baris tidak dihitung; baris dengan penjualan nol tetap dihitung. Produksi `null` tidak menghambat prediksi.
+
+Contoh respons saat hanya satu produk aktif dan riwayatnya belum cukup:
+
+```json
+{
+  "success": true,
+  "data": {
+    "data_ready": false,
+    "blocking_code": "INSUFFICIENT_HISTORY",
+    "target_date": "2026-12-01",
+    "timezone": "Asia/Makassar",
+    "history_window": {
+      "start_date": "2026-10-06",
+      "end_date": "2026-11-30",
+      "missing_dates": "omitted"
+    },
+    "required_days": 14,
+    "products": [{
+      "product_id": "11111111-1111-4111-8111-111111111111",
+      "product_name": "Banana Strudel",
+      "unit_label": "pcs",
+      "data_ready": false,
+      "recorded_days": 13,
+      "required_days": 14,
+      "missing_days": 1,
+      "latest_sale_date": "2026-11-30",
+      "production_recorded_days": 1,
+      "production_missing_days": 12
+    }]
+  },
+  "meta": { "request_id": "req_example" }
+}
+```
+
+`missing_days` adalah kekurangan terhadap minimum, bukan jumlah tanggal kosong dalam jendela. `latest_sale_date` bernilai `null` jika tidak ada riwayat yang memenuhi filter. Produksi nol termasuk `production_recorded_days`; produksi `null` termasuk `production_missing_days`. Keduanya hanya menghitung baris riwayat yang lolos filter.
+
+Jika semua produk aktif memenuhi minimum, `data_ready: true` dan `blocking_code: null`. Jika tidak ada produk aktif, `data_ready: false`, `blocking_code: "NO_ACTIVE_PRODUCTS"`, dan `products: []`. Endpoint tidak membuat run, tidak mengubah status run lama, dan tidak memanggil AE. Status siap hanya menyatakan kecukupan data menurut aturan backend, bukan ketersediaan AE, kualitas model, atau jaminan prediksi berhasil. POST prediksi memeriksa ulang snapshot terbaru; hasil bisa berubah setelah data atau tanggal usaha berubah.
+
+Error khusus endpoint: `UNAUTHORIZED` (401), `ACCOUNT_INACTIVE` (403), `VALIDATION_FAILED` (400 untuk parameter query). Error umum seperti `RATE_LIMITED` dan `INTERNAL_ERROR` tetap berlaku.
 
 ### POST `/api/v1/predictions`
 

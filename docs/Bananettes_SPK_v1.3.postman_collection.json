@@ -433,6 +433,28 @@
       ]
     },
     {
+      "name": "GET /predictions/readiness",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/predictions/readiness",
+        "description": "JWT owner; tanpa query. Hanya membaca kecukupan riwayat aktual per produk aktif. HTTP 200 juga saat data_ready=false. Tidak membuat prediksi atau memanggil AE."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Data readiness\", () => pm.expect(pm.response.json().data.data_ready).to.be.a(\"boolean\"));",
+              "pm.test(\"Request ID\", () => pm.expect(pm.response.json().meta.request_id).to.eql(pm.response.headers.get(\"X-Request-Id\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "POST /predictions",
       "request": {
         "method": "POST",

@@ -415,6 +415,11 @@
       "ACCOUNT_INACTIVE",
       "VALIDATION_FAILED"
     ],
+    "GET /api/v1/predictions/readiness": [
+      "UNAUTHORIZED",
+      "ACCOUNT_INACTIVE",
+      "VALIDATION_FAILED"
+    ],
     "GET /api/v1/predictions/{id}": [
       "UNAUTHORIZED",
       "ACCOUNT_INACTIVE",

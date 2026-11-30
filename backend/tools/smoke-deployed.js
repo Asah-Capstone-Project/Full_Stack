@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import dotenv from 'dotenv';
 
 // Read credentials without exporting them or printing responses that contain tokens/data.
-// Never insert demo sales into the operational database. Avoid prediction GET routes:
-// they also recover stale runs and can therefore update records.
+// Never insert demo sales into the operational database. Avoid prediction list/detail:
+// they recover stale runs. The separate readiness endpoint is read-only.
 let local = {};
 try { local = dotenv.parse(readFileSync(new URL('../.env', import.meta.url))); }
 catch (error) { if (error.code !== 'ENOENT') throw error; }
@@ -98,6 +98,17 @@ if (authenticated) {
   await check('sales list', async () => {
     const r = await request('/sales?limit=1', { auth: true }); envelope(r, 200);
     expect(Array.isArray(r.json.data), 'Invalid sales list');
+  });
+  await check('prediction data readiness (read-only)', async () => {
+    const r = await request('/predictions/readiness', { auth: true }); envelope(r, 200);
+    const d = r.json.data;
+    expect(typeof d?.data_ready === 'boolean' && Array.isArray(d?.products), 'Invalid prediction readiness');
+    expect(Number.isInteger(d.required_days) && d.required_days > 0, 'Invalid required history days');
+    expect(d.products.every((p) => Number.isInteger(p.recorded_days) && p.recorded_days >= 0
+      && p.required_days === d.required_days && p.missing_days === Math.max(0, p.required_days - p.recorded_days)
+      && p.data_ready === (p.recorded_days >= p.required_days)), 'Inconsistent per-product readiness');
+    const blockingCode = !d.products.length ? 'NO_ACTIVE_PRODUCTS' : d.products.some((p) => !p.data_ready) ? 'INSUFFICIENT_HISTORY' : null;
+    expect(d.blocking_code === blockingCode && d.data_ready === (blockingCode === null), 'Inconsistent overall readiness');
   });
   for (const path of ['summary', 'sales-trend', 'waste', 'top-products', 'prediction-evaluation', 'insights']) {
     await check(`dashboard ${path}`, async () => {

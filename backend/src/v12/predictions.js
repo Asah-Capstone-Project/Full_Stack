@@ -1,10 +1,14 @@
-import { ApiError, uuid, today, addDays, transaction } from './core.js';
+import { ApiError, uuid, transaction } from './core.js';
 import { validateForecast } from './validation.js';
 import { fallbackExplanation } from './ai.js';
 import { buildExplanationPayload, validateExplanation } from './ai-contract.js';
+import { loadPredictionHistory, assessPredictionHistory } from './prediction-readiness.js';
 
 export class PredictionsService {
   constructor(db, config, ai) { this.db = db; this.config = config; this.ai = ai; }
+  async readiness() {
+    return assessPredictionHistory(await loadPredictionHistory(this.db, this.config), this.config.minHistoryDays);
+  }
   async recover() {
     await this.db.query("UPDATE prediction_runs SET status='failed',error_code='PROCESSING_TIMEOUT',completed_at=now() WHERE status='processing' AND created_at < now()-interval '120 seconds'");
   }
@@ -48,18 +52,12 @@ export class PredictionsService {
     const key = requestKey || uuid();
     await this.recover();
     const replay = await this.replay(key, userId); if (replay) return replay;
-    const end = today(this.config.timezone), target = addDays(end, 1), start = addDays(target, -this.config.historyDays);
-    // One transaction gives a consistent products/history snapshot before contacting AE.
-    const payload = await transaction(this.db, async (c) => {
-      await c.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
-      const products = (await c.query('SELECT id AS product_id,name,unit_label FROM products WHERE is_active=true ORDER BY name')).rows;
-      if (!products.length) throw new ApiError('NO_ACTIVE_PRODUCTS', 400);
-      const history = (await c.query(`SELECT product_id,sale_date,quantity_sold,quantity_produced,waste_quantity,total_amount
-        FROM daily_sales WHERE data_origin='actual' AND product_id=ANY($1::uuid[]) AND sale_date BETWEEN $2 AND $3 ORDER BY sale_date,product_id`, [products.map((p) => p.product_id), start, end])).rows;
-      const insufficient = products.map((p) => ({ product_id: p.product_id, product_name: p.name, recorded_days: history.filter((h) => h.product_id === p.product_id).length, required_days: this.config.minHistoryDays })).filter((p) => p.recorded_days < p.required_days);
-      if (insufficient.length) throw new ApiError('INSUFFICIENT_HISTORY', 400, insufficient);
-      return { contract_version: '1', target_date: target, timezone: this.config.timezone, products, history_window: { start_date: start, end_date: end, missing_dates: 'omitted' }, history };
-    });
+    const payload = await loadPredictionHistory(this.db, this.config);
+    const readiness = assessPredictionHistory(payload, this.config.minHistoryDays);
+    if (readiness.blocking_code === 'NO_ACTIVE_PRODUCTS') throw new ApiError('NO_ACTIVE_PRODUCTS', 400);
+    if (!readiness.data_ready) throw new ApiError('INSUFFICIENT_HISTORY', 400, readiness.products.filter((p) => !p.data_ready)
+      .map(({ product_id, product_name, recorded_days, required_days }) => ({ product_id, product_name, recorded_days, required_days })));
+    const { target_date: target, history_window: { start_date: start, end_date: end } } = payload;
     let id;
     try {
       id = (await this.db.query(`INSERT INTO prediction_runs(requested_by,request_key,target_date,history_start_date,history_end_date,input_snapshot)

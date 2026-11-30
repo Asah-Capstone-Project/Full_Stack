@@ -93,7 +93,7 @@ Health harus menunjukkan versi `1.3.0` dan status `ok`. Readiness memeriksa kone
 4. Koleksi menyimpan `access_token` setelah login berhasil. Jalankan `GET /auth/me` dan `GET /products`; koleksi juga mengambil `product_id` pertama.
 5. Pilih request yang dibutuhkan. Koleksi memuat request tulis/hapus; jangan menjalankan seluruh koleksi terhadap database operasional.
 
-Login menerima body `{ "email": "...", "password": "..." }`. Token berada pada `data.access_token`. Endpoint selain health, readiness, dan login membutuhkan header `Authorization: Bearer <token>`.
+Login menerima body `{ "email": "...", "password": "..." }`. Token berada pada `data.access_token`. Endpoint selain `/health`, `/health/ready`, dan `/auth/login` membutuhkan header `Authorization: Bearer <token>`, termasuk pemeriksaan kesiapan prediksi.
 
 Respons JSON sukses memakai `success`, `data`, dan `meta`; respons gagal memakai `success`, `error`, dan `meta`. FE membaca `error.code` untuk penanganan. `X-Request-Id` cocok dengan `meta.request_id` dan dapat disertakan dalam laporan kendala. Template unduhan, preflight, dan DELETE sukses tidak memakai envelope JSON yang sama.
 
@@ -105,11 +105,24 @@ Pagination menggunakan `page` dan `limit`, dengan total pada `meta`. Tanggal usa
 | Akun dan produk | `/auth/login`, `/auth/me`, `/products`, `/products/{id}` |
 | Penjualan | `/sales`, `/sales/{id}` |
 | Template dan impor | `/sales/template?format=csv`, `/sales/template?format=xlsx`, `/sales/imports` |
-| Prediksi | `/predictions`, `/predictions/{id}` |
+| Prediksi | `/predictions/readiness`, `/predictions`, `/predictions/{id}` |
 | Dashboard | `/dashboard/summary`, `/dashboard/sales-trend`, `/dashboard/waste`, `/dashboard/top-products`, `/dashboard/prediction-evaluation`, `/dashboard/insights`, `/dashboard/last-update` |
 | Asisten tambahan | `/assistant/chat` |
 
 Metode HTTP, payload, dan respons lengkap tersedia di kontrak. Sesuaikan `CORS_ORIGIN` ketika port/domain FE berubah. Alamat FE deployment belum termasuk bukti pengujian CORS yang sudah dilaporkan.
+
+### Memeriksa kesiapan data prediksi
+
+Setelah login, jalankan **GET `/api/v1/predictions/readiness`** melalui Postman dengan token owner. Endpoint ini hanya membaca database; tidak membuat run prediksi, tidak memulihkan run lama, dan tidak memanggil AE.
+
+- `data_ready` menunjukkan apakah semua produk aktif memenuhi minimum riwayat; `blocking_code` berisi `INSUFFICIENT_HISTORY`, `NO_ACTIVE_PRODUCTS`, atau `null`.
+- Setiap produk memuat `recorded_days`, `required_days`, `missing_days` (kekurangan hari untuk mencapai minimum), dan `latest_sale_date` dalam jendela riwayat. Bawaan: minimal 14 hari tercatat dalam 56 hari sampai hari ini WITA, untuk target besok.
+- Hanya data `actual` yang dihitung. Hari tanpa catatan tidak menjadi nol; penjualan nol yang memang dicatat tetap dihitung. Produksi boleh `null`. `production_recorded_days` dan `production_missing_days` hanya informasi kelengkapan produksi, bukan syarat prediksi.
+- Data belum cukup tetap mendapat HTTP 200 dengan `data_ready: false`. Parameter query tidak didukung. `data_ready: true` bukan bukti AE tersedia, model akurat, atau proses prediksi pasti berhasil. POST prediksi selalu memeriksa ulang data terbaru.
+
+Data Juni–Oktober yang berada di luar jendela berjalan tidak dihitung. Lengkapi dengan catatan aktual dari owner; jangan mengubah tanggal lama atau mengisi hari kosong dengan angka buatan untuk memenuhi minimum. Kontrak respons lengkap ada di [Kontrak API v1.3](../docs/Kontrak_API_v1.3.md).
+
+Setelah perubahan ini di-deploy, smoke test `test:deployed` juga memeriksa endpoint tersebut. Status data belum siap tetap lolos smoke test jika struktur dan perhitungannya konsisten. Deployment lama yang belum memiliki endpoint ini perlu diperbarui terlebih dahulu.
 
 ## Pengujian
 

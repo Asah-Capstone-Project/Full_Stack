@@ -108,9 +108,9 @@ test('explanation quota is not retried; exhausted shared budget stops requests',
   await assert.rejects(ai.post('/v1/explanations', {}, { explanation: true }), errorCode('EXPLANATION_QUOTA_EXCEEDED')); assert.equal(calls, 1);
   await assert.rejects(ai.post('/v1/forecast', {}, { deadline: Date.now() - 1 }), errorCode('AI_TIMEOUT')); assert.equal(calls, 1);
 });
-test('route inventory exactly matches all 24 endpoints in v1.2', async () => {
+test('route inventory exactly matches all 25 endpoints in v1.3', async () => {
   const catalogue = JSON.parse(await readFile(new URL('../data/error-codes.json', import.meta.url)));
-  assert.equal(ROUTES.length, 24);
+  assert.equal(ROUTES.length, 25);
   assert.deepEqual(ROUTES.map(([m, p]) => `${m} /api/v1${p.replace(':id', '{id}')}`).sort(), Object.keys(catalogue.endpoint_errors).sort());
 });
 const noDb = { query: async () => { throw new Error('DB unavailable'); } };
