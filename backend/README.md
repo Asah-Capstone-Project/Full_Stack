@@ -261,6 +261,8 @@ Dashboard tetap menghitung pendapatan dan penjualan ketika produksi tidak diketa
 
 Riwayat ke AE dapat memuat `quantity_produced: null` dan `waste_quantity: null`. Penjelasan menerima jumlah hari tercatat dan jumlah hari dengan produksi diketahui; `avg_waste` hanya tersedia jika seluruh baris periode tujuh hari yang tercatat memiliki produksi. Persetujuan adapter AE asli untuk nilai nullable masih perlu diuji. MAE/MAPE tetap menggunakan penjualan aktual.
 
+Respons sukses AE dibatasi **256 KiB setelah dekompresi**, termasuk gzip/chunked. Body terlalu besar atau JSON rusak ditolak tanpa retry; kegagalan explanation tetap dapat memakai fallback. Body error HTTP dibatalkan sebelum retry dan timeout tetap berlaku selama pembacaan body. Tidak ada konfigurasi atau migrasi baru untuk batas ini. Lihat [panduan integrasi AE](../docs/INTEGRASI_AE.md#batas-pembacaan-respons-ae) untuk pemetaan error dan pengujiannya.
+
 Simpan temuan DS yang telah diverifikasi ke `backend/data/insights.json`, mengikuti struktur `docs/contoh_insights.json`. Jangan menganggap isi contoh sebagai hasil analisis riil. Ganti UUID contoh dengan UUID produk aktual. Tanpa berkas DS yang valid, API mengembalikan daftar kosong beserta keterangan. Temuan hanya tampil bila seluruh periodenya ada dalam filter dan produknya cocok.
 
 ## Deployment
