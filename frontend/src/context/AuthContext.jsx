@@ -8,10 +8,8 @@ import {
 } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { ERROR_CODES } from '../constants/errorCodes';
-import axiosClient, {
-  TOKEN_STORAGE_KEY,
-  USER_STORAGE_KEY,
-} from '../services/axiosClient';
+import { getCurrentUser } from '../services/authService';
+import { TOKEN_STORAGE_KEY, USER_STORAGE_KEY } from '../services/axiosClient';
 
 const AuthContext = createContext(null);
 
@@ -51,6 +49,9 @@ function readStoredUser() {
 export function AuthProvider({ children }) {
   const [token, setToken] = useState(readStoredToken);
   const [user, setUser] = useState(readStoredUser);
+  const [isCheckingAuth, setIsCheckingAuth] = useState(() =>
+    Boolean(readStoredToken()),
+  );
 
   const login = useCallback((accessToken, userData) => {
     const normalizedUser = normalizeUser(userData);
@@ -73,6 +74,7 @@ export function AuthProvider({ children }) {
 
     setToken(accessToken || null);
     setUser(normalizedUser);
+    setIsCheckingAuth(false);
   }, []);
 
   const logout = useCallback(() => {
@@ -85,6 +87,7 @@ export function AuthProvider({ children }) {
 
     setToken(null);
     setUser(null);
+    setIsCheckingAuth(false);
   }, []);
 
   useEffect(() => {
@@ -97,8 +100,8 @@ export function AuthProvider({ children }) {
 
     async function syncUserProfile() {
       try {
-        const response = await axiosClient.get('/auth/me');
-        const profile = normalizeUser(response?.data?.data);
+        const currentUser = await getCurrentUser();
+        const profile = normalizeUser(currentUser);
 
         if (!isCancelled && profile) {
           try {
@@ -121,6 +124,10 @@ export function AuthProvider({ children }) {
           setUser(null);
         }
         // Untuk NETWORK_ERROR atau kegagalan sementara lain, pertahankan sesi lokal agar UI tetap stabil
+      } finally {
+        if (!isCancelled) {
+          setIsCheckingAuth(false);
+        }
       }
     }
 
@@ -136,10 +143,11 @@ export function AuthProvider({ children }) {
       token,
       user,
       isAuthenticated: Boolean(token),
+      isCheckingAuth,
       login,
       logout,
     }),
-    [token, user, login, logout],
+    [token, user, isCheckingAuth, login, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
