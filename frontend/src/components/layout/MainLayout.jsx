@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
-  Bot,
   Database,
   History,
   LayoutDashboard,
   LogOut,
+  Sparkles,
   TrendingUp,
+  User,
 } from 'lucide-react';
 import logoBananettes from '../../assets/logo-bananettes.svg';
 import { useAuth } from '../../context/AuthContext';
@@ -16,16 +17,47 @@ const ENABLE_AI_ASSISTANT =
   import.meta.env.VITE_ENABLE_AI_ASSISTANT !== 'false';
 
 const BASE_NAV_ITEMS = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/data-penjualan', label: 'Data Penjualan', icon: Database },
-  { to: '/prediksi', label: 'Prediksi', icon: TrendingUp },
-  { to: '/riwayat', label: 'Riwayat', icon: History },
+  {
+    to: '/',
+    label: 'Dashboard',
+    desktopLabel: 'Dashboard',
+    mobileLabel: 'Dashboard',
+    icon: LayoutDashboard,
+    end: true,
+  },
+  {
+    to: '/data-penjualan',
+    label: 'Data Penjualan',
+    desktopLabel: 'Data Penjualan',
+    mobileLabel: 'Data',
+    icon: Database,
+  },
+  {
+    to: '/prediksi',
+    label: 'Prediksi',
+    desktopLabel: 'Prediksi Produksi',
+    mobileLabel: 'Prediksi',
+    icon: TrendingUp,
+  },
+  {
+    to: '/riwayat',
+    label: 'Riwayat',
+    desktopLabel: 'Riwayat Prediksi',
+    mobileLabel: 'Riwayat',
+    icon: History,
+  },
 ];
 
 const NAV_ITEMS = ENABLE_AI_ASSISTANT
   ? [
       ...BASE_NAV_ITEMS,
-      { to: '/asisten-ai', label: 'Asisten AI', icon: Bot },
+      {
+        to: '/asisten-ai',
+        label: 'Asisten AI',
+        desktopLabel: 'Asisten AI',
+        mobileLabel: 'AI',
+        icon: Sparkles,
+      },
     ]
   : BASE_NAV_ITEMS;
 
@@ -115,100 +147,115 @@ export default function MainLayout({ children }) {
 
   return (
     <div className="min-h-screen flex flex-col bg-neutral-bg text-text-primary overflow-x-hidden">
-      {/* Desktop TopNavbar */}
-      <header className="sticky top-0 z-40 hidden md:block bg-neutral-surface border-b border-neutral-border">
-        <div className="editorial-container flex items-center justify-between gap-2 lg:gap-3 h-16">
-          <div className="flex items-center gap-2 lg:gap-2.5 shrink-0">
+      {/* Desktop TopNavbar (1:1 Mockup Figma) */}
+      <header className="sticky top-0 z-40 hidden md:block bg-neutral-bg/95 backdrop-blur-md border-b border-neutral-border/60">
+        <div className="editorial-container flex items-center justify-between gap-3 h-[76px]">
+          {/* Logo Bananettes */}
+          <Link
+            to="/"
+            aria-label="Beranda Bananettes SPK"
+            className="flex items-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary rounded-lg"
+          >
             <img
               src={logoBananettes}
               alt="Logo Bananettes"
-              className="h-4 lg:h-6 w-auto shrink-0 object-contain"
+              className="h-5 lg:h-[26px] w-auto shrink-0 object-contain"
             />
-            <span
-              className="hidden lg:block h-5 w-px bg-neutral-border"
-              aria-hidden="true"
-            />
-            <span className="font-display text-[14px] leading-[22px] lg:text-[16px] lg:leading-[24px] font-semibold text-brand-secondary whitespace-nowrap">
-              Bananettes SPK
-            </span>
-          </div>
+          </Link>
 
+          {/* Pill Navigasi Utama di Tengah */}
           <nav
             aria-label="Navigasi utama"
-            className="flex items-center gap-0.5 lg:gap-1.5 min-w-0"
+            className="inline-flex items-center gap-0.5 lg:gap-1 rounded-full bg-neutral-border/50 p-1 lg:p-1.5 min-w-0"
           >
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              return (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.end}
-                  className={({ isActive }) =>
-                    `inline-flex items-center gap-1.5 px-2 lg:px-3 py-2 rounded-t-lg border-b-2 text-[12px] lg:text-[14px] leading-5 font-medium whitespace-nowrap transition-colors ${
-                      isActive
-                        ? 'bg-brand-yellow-soft text-brand-secondary border-brand-primary font-semibold'
-                        : 'border-transparent text-text-muted hover:text-brand-secondary hover:bg-neutral-bg'
-                    }`
-                  }
-                >
-                  <Icon
-                    className="w-4 h-4 hidden xl:block shrink-0"
-                    aria-hidden="true"
-                  />
-                  <span>{item.label}</span>
-                </NavLink>
-              );
-            })}
+            {NAV_ITEMS.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) =>
+                  `inline-flex items-center justify-center rounded-full px-3 lg:px-4 xl:px-5 py-2 text-[12.5px] lg:text-[13.5px] leading-5 whitespace-nowrap transition-all ${
+                    isActive
+                      ? 'bg-brand-secondary text-neutral-surface font-semibold shadow-xs'
+                      : 'text-brand-secondary/85 font-medium hover:text-brand-secondary hover:bg-neutral-surface/70'
+                  }`
+                }
+              >
+                <span className="lg:hidden">{item.label}</span>
+                <span className="hidden lg:inline">{item.desktopLabel}</span>
+              </NavLink>
+            ))}
           </nav>
 
-          <div className="flex items-center gap-2 lg:gap-3 shrink-0">
-            <span
-              className="text-label-caption lg:text-[14px] lg:leading-[20px] font-medium text-text-primary truncate max-w-[80px] lg:max-w-[180px]"
+          {/* Akun Pengguna Pill + Ikon Keluar */}
+          <div className="flex items-center gap-2 lg:gap-2.5 shrink-0">
+            <div
+              className="inline-flex items-center gap-2.5 rounded-full bg-neutral-surface border border-neutral-border/75 pl-3.5 pr-1.5 py-1 shadow-2xs"
               title={displayName}
             >
-              {displayName}
-            </span>
+              <span className="text-[12.5px] lg:text-[13px] leading-5 font-semibold text-brand-secondary truncate max-w-[96px] lg:max-w-[150px]">
+                {displayName}
+              </span>
+              <span
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-secondary text-neutral-surface"
+                aria-hidden="true"
+              >
+                <User className="h-4 w-4" />
+              </span>
+            </div>
+
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-lg border border-neutral-border text-[12px] lg:text-[14px] font-medium text-brand-accent hover:bg-brand-yellow-soft transition-colors cursor-pointer shrink-0"
+              aria-label="Keluar"
+              title="Keluar"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full text-brand-accent hover:bg-brand-accent/10 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent/40"
             >
-              <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Keluar</span>
+              <LogOut className="h-[18px] w-[18px]" aria-hidden="true" />
             </button>
           </div>
         </div>
       </header>
 
-      {/* Mobile TopBar */}
-      <header className="sticky top-0 z-40 md:hidden bg-neutral-surface border-b border-neutral-border">
-        <div className="editorial-container flex items-center justify-between gap-2 h-14">
-          <div className="flex items-center gap-1.5 shrink-0">
+      {/* Mobile TopBar (1:1 Mockup Figma, bersih pada lebar 390px) */}
+      <header className="sticky top-0 z-40 md:hidden bg-neutral-bg/95 backdrop-blur-md border-b border-neutral-border/60">
+        <div className="editorial-container flex items-center justify-between gap-2 h-16">
+          <Link
+            to="/"
+            aria-label="Beranda Bananettes SPK"
+            className="flex items-center shrink-0"
+          >
             <img
               src={logoBananettes}
               alt="Logo Bananettes"
-              className="h-4 w-auto max-w-[84px] shrink-0 object-contain"
+              className="h-5 w-auto max-w-[120px] shrink-0 object-contain"
             />
-            <span className="font-display text-[13px] leading-[18px] font-semibold text-brand-secondary whitespace-nowrap">
-              Bananettes SPK
-            </span>
-          </div>
+          </Link>
 
-          <div className="flex items-center gap-2 min-w-0">
-            <span
-              className="text-label-caption text-text-muted truncate max-w-[84px]"
+          <div className="flex items-center gap-1.5 min-w-0">
+            <div
+              className="inline-flex items-center gap-2 rounded-full bg-neutral-surface border border-neutral-border/75 pl-3 pr-1 py-1 shadow-2xs min-w-0"
               title={displayName}
             >
-              {displayName}
-            </span>
+              <span className="text-[12px] leading-4 font-semibold text-brand-secondary truncate max-w-[96px]">
+                {displayName}
+              </span>
+              <span
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-secondary text-neutral-surface"
+                aria-hidden="true"
+              >
+                <User className="h-3.5 w-3.5" />
+              </span>
+            </div>
+
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-label-caption font-semibold text-brand-accent hover:bg-brand-yellow-soft transition-colors cursor-pointer shrink-0"
+              aria-label="Keluar"
+              title="Keluar"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full text-brand-accent hover:bg-brand-accent/10 transition-colors cursor-pointer shrink-0"
             >
-              <LogOut className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>Keluar</span>
+              <LogOut className="h-[18px] w-[18px]" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -216,7 +263,7 @@ export default function MainLayout({ children }) {
 
       {/* Konten Utama */}
       <main className="flex-1 w-full">
-        <div className="editorial-container py-6 pb-24 md:py-8 md:pb-10">
+        <div className="editorial-container py-5 pb-24 md:py-7 md:pb-10">
           {children ?? <Outlet />}
         </div>
       </main>
@@ -233,7 +280,10 @@ export default function MainLayout({ children }) {
                     {formattedSaleDate || 'Belum ada data'}
                   </strong>
                 </span>
-                <span className="hidden sm:inline text-neutral-border" aria-hidden="true">
+                <span
+                  className="hidden sm:inline text-neutral-border"
+                  aria-hidden="true"
+                >
                   |
                 </span>
                 <span>
@@ -251,7 +301,7 @@ export default function MainLayout({ children }) {
         </div>
       </footer>
 
-      {/* Mobile BottomNav */}
+      {/* Mobile BottomNav (1:1 Mockup Figma) */}
       <nav
         aria-label="Navigasi bawah mobile"
         className="fixed inset-x-0 bottom-0 z-40 md:hidden bg-neutral-surface border-t border-neutral-border"
@@ -268,18 +318,33 @@ export default function MainLayout({ children }) {
                 key={item.to}
                 to={item.to}
                 end={item.end}
+                aria-label={item.label}
                 className={({ isActive }) =>
-                  `flex flex-col items-center justify-center gap-1 px-1 min-w-0 border-t-2 transition-colors ${
+                  `relative flex flex-col items-center justify-center gap-1 px-1 min-w-0 transition-colors ${
                     isActive
-                      ? 'bg-brand-yellow-soft text-brand-secondary border-brand-primary font-semibold'
-                      : 'border-transparent text-text-muted hover:text-brand-secondary'
+                      ? 'text-brand-secondary font-bold'
+                      : 'text-text-muted font-medium hover:text-brand-secondary'
                   }`
                 }
               >
-                <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span className="text-[10px] leading-tight truncate max-w-full">
-                  {item.label}
-                </span>
+                {({ isActive }) => (
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className={`absolute top-0 inset-x-4 h-[2.5px] rounded-b-full transition-colors ${
+                        isActive ? 'bg-brand-secondary' : 'bg-transparent'
+                      }`}
+                    />
+                    <Icon
+                      className="h-[19px] w-[19px] shrink-0"
+                      strokeWidth={isActive ? 2.25 : 1.75}
+                      aria-hidden="true"
+                    />
+                    <span className="text-[10.5px] leading-tight truncate max-w-full">
+                      {item.mobileLabel}
+                    </span>
+                  </>
+                )}
               </NavLink>
             );
           })}
