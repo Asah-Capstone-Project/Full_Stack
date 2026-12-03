@@ -1,0 +1,647 @@
+{
+  "version": "1.4",
+  "generated_date": "2026-12-03",
+  "tables": {
+    "users": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "default_expression": "gen_random_uuid()",
+          "generated": ""
+        },
+        {
+          "name": "full_name",
+          "type": "character varying(120)",
+          "required": true,
+          "default_expression": null,
+          "generated": ""
+        },
+        {
+          "name": "email",
+          "type": "character varying(254)",
+          "required": true,
+          "default_expression": null,
+          "generated": ""
+        },
+        {
+          "name": "password_hash",
+          "type": "character varying(255)",
+          "required": true,
+          "default_expression": null,
+          "generated": ""
+        },
+        {
+          "name": "token_version",
+          "type": "integer",
+          "required": true,
+          "default_expression": "0",
+          "generated": ""
+        },
+        {
+          "name": "is_active",
+          "type": "boolean",
+          "required": true,
+          "default_expression": "true",
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "required": true,
+          "default_expression": "CURRENT_TIMESTAMP",
+          "generated": ""
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "required": true,
+          "default_expression": "CURRENT_TIMESTAMP",
+          "generated": ""
+        }
+      ],
+      "constraints": [
+        {
+          "name": "users_email_check",
+          "type": "c",
+          "definition": "CHECK ((btrim((email)::text) <> ''::text))"
+        },
+        {
+          "name": "users_full_name_check",
+          "type": "c",
+          "definition": "CHECK ((btrim((full_name)::text) <> ''::text))"
+        },
+        {
+          "name": "users_password_hash_check",
+          "type": "c",
+          "definition": "CHECK ((btrim((password_hash)::text) <> ''::text))"
+        },
+        {
+          "name": "users_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "users_token_version_check",
+          "type": "c",
+          "definition": "CHECK ((token_version >= 0))"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "uq_users_email_normalized",
+          "definition": "CREATE UNIQUE INDEX uq_users_email_normalized ON public.users USING btree (lower(btrim((email)::text)))"
+        },
+        {
+          "name": "users_pkey",
+          "definition": "CREATE UNIQUE INDEX users_pkey ON public.users USING btree (id)"
+        }
+      ]
+    },
+    "products": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "default_expression": "gen_random_uuid()",
+          "generated": ""
+        },
+        {
+          "name": "name",
+          "type": "character varying(120)",
+          "required": true,
+          "default_expression": null,
+          "generated": ""
+        },
+        {
+          "name": "unit_label",
+          "type": "character varying(20)",
+          "required": true,
+          "default_expression": "'pcs'::character varying",
+          "generated": ""
+        },
+        {
+          "name": "is_active",
+          "type": "boolean",
+          "required": true,
+          "default_expression": "true",
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "required": true,
+          "default_expression": "CURRENT_TIMESTAMP",
+          "generated": ""
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "required": true,
+          "default_expression": "CURRENT_TIMESTAMP",
+          "generated": ""
+        }
+      ],
+      "constraints": [
+        {
+          "name": "products_name_check",
+          "type": "c",
+          "definition": "CHECK ((btrim((name)::text) <> ''::text))"
+        },
+        {
+          "name": "products_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "products_unit_label_check",
+          "type": "c",
+          "definition": "CHECK ((btrim((unit_label)::text) <> ''::text))"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "products_pkey",
+          "definition": "CREATE UNIQUE INDEX products_pkey ON public.products USING btree (id)"
+        },
+        {
+          "name": "uq_products_name_normalized",
+          "definition": "CREATE UNIQUE INDEX uq_products_name_normalized ON public.products USING btree (lower(btrim((name)::text)))"
+        }
+      ]
+    },
+    "daily_sales": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "default_expression": "gen_random_uuid()",
+          "generated": ""
+        },
+        {
+          "name": "product_id",
+          "type": "uuid",
+          "required": true,
+          "default_expression": null,
+          "generated": ""
+        },
+        {
+          "name": "sale_date",
+          "type": "date",
+          "required": true,
+          "default_expression": null,
+          "generated": ""
+        },
+        {
+          "name": "quantity_sold",
+          "type": "integer",
+          "required": true,
+          "default_expression": null,
+          "generated": ""
+        },
+        {
+          "name": "total_amount",
+          "type": "numeric(14,2)",
+          "required": true,
+          "default_expression": null,
+          "generated": ""
+        },
+        {
+          "name": "quantity_produced",
+          "type": "integer",
+          "required": false,
+          "default_expression": null,
+          "generated": ""
+        },
+        {
+          "name": "waste_quantity",
+          "type": "integer",
+          "required": false,
+          "default_expression": "(quantity_produced - quantity_sold)",
+          "generated": "s"
+        },
+        {
+          "name": "data_origin",
+          "type": "character varying(12)",
+          "required": true,
+          "default_expression": "'actual'::character varying",
+          "generated": ""
+        },
+        {
+          "name": "import_id",
+          "type": "uuid",
+          "required": false,
+          "default_expression": null,
+          "generated": ""
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "required": true,
+          "default_expression": null,
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "required": true,
+          "default_expression": "CURRENT_TIMESTAMP",
+          "generated": ""
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "required": true,
+          "default_expression": "CURRENT_TIMESTAMP",
+          "generated": ""
+        },
+        {
+          "name": "is_inferred_zero",
+          "type": "boolean",
+          "required": true,
+          "default_expression": "false",
+          "generated": ""
+        }
+      ],
+      "constraints": [
+        {
+          "name": "ck_daily_sales_inferred_zero",
+          "type": "c",
+          "definition": "CHECK (((NOT is_inferred_zero) OR ((quantity_sold = 0) AND (total_amount = (0)::numeric) AND (quantity_produced IS NULL))))"
+        },
+        {
+          "name": "ck_daily_sales_sold_produced",
+          "type": "c",
+          "definition": "CHECK ((quantity_sold <= quantity_produced))"
+        },
+        {
+          "name": "daily_sales_created_by_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE RESTRICT"
+        },
+        {
+          "name": "daily_sales_data_origin_check",
+          "type": "c",
+          "definition": "CHECK (((data_origin)::text = ANY ((ARRAY['actual'::character varying, 'synthetic'::character varying])::text[])))"
+        },
+        {
+          "name": "daily_sales_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "daily_sales_product_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE RESTRICT"
+        },
+        {
+          "name": "daily_sales_quantity_produced_check",
+          "type": "c",
+          "definition": "CHECK ((quantity_produced >= 0))"
+        },
+        {
+          "name": "daily_sales_quantity_sold_check",
+          "type": "c",
+          "definition": "CHECK ((quantity_sold >= 0))"
+        },
+        {
+          "name": "daily_sales_total_amount_check",
+          "type": "c",
+          "definition": "CHECK (((total_amount >= (0)::numeric) AND (total_amount <> 'NaN'::numeric)))"
+        },
+        {
+          "name": "uq_daily_sales_product_date",
+          "type": "u",
+          "definition": "UNIQUE (product_id, sale_date)"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "daily_sales_pkey",
+          "definition": "CREATE UNIQUE INDEX daily_sales_pkey ON public.daily_sales USING btree (id)"
+        },
+        {
+          "name": "ix_daily_sales_creator",
+          "definition": "CREATE INDEX ix_daily_sales_creator ON public.daily_sales USING btree (created_by)"
+        },
+        {
+          "name": "ix_daily_sales_date_product",
+          "definition": "CREATE INDEX ix_daily_sales_date_product ON public.daily_sales USING btree (sale_date, product_id)"
+        },
+        {
+          "name": "ix_daily_sales_import",
+          "definition": "CREATE INDEX ix_daily_sales_import ON public.daily_sales USING btree (import_id) WHERE (import_id IS NOT NULL)"
+        },
+        {
+          "name": "uq_daily_sales_product_date",
+          "definition": "CREATE UNIQUE INDEX uq_daily_sales_product_date ON public.daily_sales USING btree (product_id, sale_date)"
+        }
+      ]
+    },
+    "prediction_runs": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "default_expression": "gen_random_uuid()",
+          "generated": ""
+        },
+        {
+          "name": "requested_by",
+          "type": "uuid",
+          "required": true,
+          "default_expression": null,
+          "generated": ""
+        },
+        {
+          "name": "request_key",
+          "type": "uuid",
+          "required": true,
+          "default_expression": null,
+          "generated": ""
+        },
+        {
+          "name": "target_date",
+          "type": "date",
+          "required": true,
+          "default_expression": null,
+          "generated": ""
+        },
+        {
+          "name": "history_start_date",
+          "type": "date",
+          "required": true,
+          "default_expression": null,
+          "generated": ""
+        },
+        {
+          "name": "history_end_date",
+          "type": "date",
+          "required": true,
+          "default_expression": null,
+          "generated": ""
+        },
+        {
+          "name": "status",
+          "type": "character varying(12)",
+          "required": true,
+          "default_expression": "'processing'::character varying",
+          "generated": ""
+        },
+        {
+          "name": "input_snapshot",
+          "type": "jsonb",
+          "required": true,
+          "default_expression": null,
+          "generated": ""
+        },
+        {
+          "name": "model_version",
+          "type": "character varying(100)",
+          "required": false,
+          "default_expression": null,
+          "generated": ""
+        },
+        {
+          "name": "recommendation_rule_version",
+          "type": "character varying(100)",
+          "required": false,
+          "default_expression": null,
+          "generated": ""
+        },
+        {
+          "name": "explanation",
+          "type": "text",
+          "required": false,
+          "default_expression": null,
+          "generated": ""
+        },
+        {
+          "name": "explanation_source",
+          "type": "character varying(12)",
+          "required": false,
+          "default_expression": null,
+          "generated": ""
+        },
+        {
+          "name": "explanation_error_code",
+          "type": "character varying(60)",
+          "required": false,
+          "default_expression": null,
+          "generated": ""
+        },
+        {
+          "name": "error_code",
+          "type": "character varying(60)",
+          "required": false,
+          "default_expression": null,
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "required": true,
+          "default_expression": "CURRENT_TIMESTAMP",
+          "generated": ""
+        },
+        {
+          "name": "completed_at",
+          "type": "timestamp with time zone",
+          "required": false,
+          "default_expression": null,
+          "generated": ""
+        }
+      ],
+      "constraints": [
+        {
+          "name": "ck_explanation_error",
+          "type": "c",
+          "definition": "CHECK (((explanation_error_code IS NULL) OR ((explanation_source IS NOT NULL) AND ((explanation_source)::text = 'fallback'::text))))"
+        },
+        {
+          "name": "ck_prediction_history",
+          "type": "c",
+          "definition": "CHECK (((history_start_date <= history_end_date) AND (history_end_date < target_date)))"
+        },
+        {
+          "name": "ck_prediction_lifecycle",
+          "type": "c",
+          "definition": "CHECK (((((status)::text = 'processing'::text) AND (completed_at IS NULL) AND (error_code IS NULL) AND (explanation IS NULL) AND (explanation_source IS NULL)) OR (((status)::text = 'succeeded'::text) AND (completed_at IS NOT NULL) AND (error_code IS NULL) AND (model_version IS NOT NULL) AND (btrim((model_version)::text) <> ''::text) AND (recommendation_rule_version IS NOT NULL) AND (btrim((recommendation_rule_version)::text) <> ''::text) AND (explanation IS NOT NULL) AND (btrim(explanation) <> ''::text) AND (explanation_source IS NOT NULL)) OR (((status)::text = 'failed'::text) AND (completed_at IS NOT NULL) AND (error_code IS NOT NULL) AND (btrim((error_code)::text) <> ''::text) AND (explanation IS NULL) AND (explanation_source IS NULL))))"
+        },
+        {
+          "name": "prediction_runs_explanation_source_check",
+          "type": "c",
+          "definition": "CHECK (((explanation_source)::text = ANY ((ARRAY['ai'::character varying, 'fallback'::character varying])::text[])))"
+        },
+        {
+          "name": "prediction_runs_input_snapshot_check",
+          "type": "c",
+          "definition": "CHECK ((jsonb_typeof(input_snapshot) = 'object'::text))"
+        },
+        {
+          "name": "prediction_runs_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "prediction_runs_request_key_key",
+          "type": "u",
+          "definition": "UNIQUE (request_key)"
+        },
+        {
+          "name": "prediction_runs_requested_by_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (requested_by) REFERENCES users(id) ON DELETE RESTRICT"
+        },
+        {
+          "name": "prediction_runs_status_check",
+          "type": "c",
+          "definition": "CHECK (((status)::text = ANY ((ARRAY['processing'::character varying, 'succeeded'::character varying, 'failed'::character varying])::text[])))"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_prediction_runs_target",
+          "definition": "CREATE INDEX ix_prediction_runs_target ON public.prediction_runs USING btree (target_date, created_at DESC) WHERE ((status)::text = 'succeeded'::text)"
+        },
+        {
+          "name": "ix_prediction_runs_user",
+          "definition": "CREATE INDEX ix_prediction_runs_user ON public.prediction_runs USING btree (requested_by, created_at DESC)"
+        },
+        {
+          "name": "prediction_runs_pkey",
+          "definition": "CREATE UNIQUE INDEX prediction_runs_pkey ON public.prediction_runs USING btree (id)"
+        },
+        {
+          "name": "prediction_runs_request_key_key",
+          "definition": "CREATE UNIQUE INDEX prediction_runs_request_key_key ON public.prediction_runs USING btree (request_key)"
+        },
+        {
+          "name": "uq_prediction_runs_one_processing",
+          "definition": "CREATE UNIQUE INDEX uq_prediction_runs_one_processing ON public.prediction_runs USING btree (target_date) WHERE ((status)::text = 'processing'::text)"
+        }
+      ]
+    },
+    "prediction_items": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "required": true,
+          "default_expression": "gen_random_uuid()",
+          "generated": ""
+        },
+        {
+          "name": "prediction_run_id",
+          "type": "uuid",
+          "required": true,
+          "default_expression": null,
+          "generated": ""
+        },
+        {
+          "name": "product_id",
+          "type": "uuid",
+          "required": true,
+          "default_expression": null,
+          "generated": ""
+        },
+        {
+          "name": "product_name_snapshot",
+          "type": "character varying(120)",
+          "required": true,
+          "default_expression": null,
+          "generated": ""
+        },
+        {
+          "name": "predicted_demand",
+          "type": "numeric(12,3)",
+          "required": true,
+          "default_expression": null,
+          "generated": ""
+        },
+        {
+          "name": "recommended_quantity",
+          "type": "integer",
+          "required": true,
+          "default_expression": null,
+          "generated": ""
+        },
+        {
+          "name": "predicted_lower",
+          "type": "numeric(12,3)",
+          "required": false,
+          "default_expression": null,
+          "generated": ""
+        },
+        {
+          "name": "predicted_upper",
+          "type": "numeric(12,3)",
+          "required": false,
+          "default_expression": null,
+          "generated": ""
+        }
+      ],
+      "constraints": [
+        {
+          "name": "ck_prediction_range",
+          "type": "c",
+          "definition": "CHECK ((((predicted_lower IS NULL) AND (predicted_upper IS NULL)) OR ((predicted_lower IS NOT NULL) AND (predicted_upper IS NOT NULL) AND (predicted_lower >= (0)::numeric) AND (predicted_lower <= predicted_demand) AND (predicted_demand <= predicted_upper))))"
+        },
+        {
+          "name": "prediction_items_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "prediction_items_predicted_demand_check",
+          "type": "c",
+          "definition": "CHECK (((predicted_demand >= (0)::numeric) AND (predicted_demand <> 'NaN'::numeric)))"
+        },
+        {
+          "name": "prediction_items_prediction_run_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (prediction_run_id) REFERENCES prediction_runs(id) ON DELETE RESTRICT"
+        },
+        {
+          "name": "prediction_items_product_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE RESTRICT"
+        },
+        {
+          "name": "prediction_items_product_name_snapshot_check",
+          "type": "c",
+          "definition": "CHECK ((btrim((product_name_snapshot)::text) <> ''::text))"
+        },
+        {
+          "name": "prediction_items_recommended_quantity_check",
+          "type": "c",
+          "definition": "CHECK ((recommended_quantity >= 0))"
+        },
+        {
+          "name": "uq_prediction_items_run_product",
+          "type": "u",
+          "definition": "UNIQUE (prediction_run_id, product_id)"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_prediction_items_product",
+          "definition": "CREATE INDEX ix_prediction_items_product ON public.prediction_items USING btree (product_id, prediction_run_id)"
+        },
+        {
+          "name": "prediction_items_pkey",
+          "definition": "CREATE UNIQUE INDEX prediction_items_pkey ON public.prediction_items USING btree (id)"
+        },
+        {
+          "name": "uq_prediction_items_run_product",
+          "definition": "CREATE UNIQUE INDEX uq_prediction_items_run_product ON public.prediction_items USING btree (prediction_run_id, product_id)"
+        }
+      ]
+    }
+  },
+  "evaluation_view": " WITH ranked AS (\n         SELECT r.id AS prediction_run_id,\n            r.target_date,\n            r.created_at,\n            r.completed_at,\n            i.product_id,\n            i.product_name_snapshot,\n            i.predicted_demand,\n            i.recommended_quantity,\n            row_number() OVER (PARTITION BY i.product_id, r.target_date ORDER BY r.completed_at DESC, r.created_at DESC, r.id DESC) AS rn\n           FROM prediction_runs r\n             JOIN prediction_items i ON i.prediction_run_id = r.id\n          WHERE r.status::text = 'succeeded'::text AND (r.completed_at AT TIME ZONE 'Asia/Makassar'::text)::date < r.target_date\n        )\n SELECT p.prediction_run_id,\n    p.target_date,\n    p.product_id,\n    p.product_name_snapshot,\n    p.predicted_demand,\n    p.recommended_quantity,\n    s.quantity_sold AS actual_quantity,\n    s.quantity_produced,\n    s.waste_quantity,\n    abs(p.predicted_demand - s.quantity_sold::numeric) AS absolute_error,\n        CASE\n            WHEN s.quantity_sold > 0 THEN abs(p.predicted_demand - s.quantity_sold::numeric) / s.quantity_sold::numeric * 100::numeric\n            ELSE NULL::numeric\n        END AS absolute_percentage_error\n   FROM ranked p\n     LEFT JOIN daily_sales s ON s.product_id = p.product_id AND s.sale_date = p.target_date AND s.data_origin::text = 'actual'::text AND NOT s.is_inferred_zero\n  WHERE p.rn = 1;"
+}

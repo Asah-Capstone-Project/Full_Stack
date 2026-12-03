@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { today, addDays } from '../src/v12/core.js';
+import { today, addDays } from '../src/api/core.js';
 import { startHarness } from './harness.js';
 
 test('prediction readiness over HTTP uses actual history without AE or prediction mutations', { timeout: 90000 }, async (t) => {

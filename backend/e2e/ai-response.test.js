@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { once } from 'node:events';
 import { gzipSync } from 'node:zlib';
-import { AiClient, MAX_AI_RESPONSE_BYTES } from '../src/v12/ai.js';
+import { AiClient, MAX_AI_RESPONSE_BYTES } from '../src/api/ai.js';
 
 async function upstream(t, handler, overrides = {}) {
   const state = { calls: 0, closed: [] };

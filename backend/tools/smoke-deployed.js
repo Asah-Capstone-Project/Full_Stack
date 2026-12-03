@@ -52,7 +52,7 @@ async function check(label, run) {
 console.log(`Target: ${base.origin}${base.pathname}`);
 const healthy = await check('health v1.3', async () => {
   const r = await request('/health'); envelope(r, 200);
-  expect(r.json.data?.service === 'bananettes-api' && r.json.data?.version === '1.3.0' && r.json.data?.status === 'ok', 'Unexpected application service/version/status');
+  expect(r.json.data?.service === 'bananettes-api' && r.json.data?.version === '1.4.0' && r.json.data?.status === 'ok', 'Unexpected application service/version/status');
 });
 if (!healthy) {
   console.log('API health check failed. Check the Vercel build, framework preset, and routing before testing the database or login.');

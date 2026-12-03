@@ -20,7 +20,7 @@ test('staging write runner against real local HTTP and PostgreSQL', { timeout: 9
     const r = (await db.query(`SELECT
       (SELECT count(*) FROM users WHERE id=$1) + (SELECT count(*) FROM products WHERE id=$1) +
       (SELECT count(*) FROM daily_sales WHERE created_by=$1 OR product_id=$1) +
-      (SELECT count(*) FROM sales_imports WHERE uploaded_by=$1) AS n`, [id])).rows[0];
+      (SELECT count(*) FROM backend_archive.sales_imports WHERE uploaded_by=$1) AS n`, [id])).rows[0];
     assert.equal(Number(r.n), 0);
     const kept = (await db.query('SELECT quantity_sold,total_amount,quantity_produced FROM daily_sales WHERE id=$1', [sentinel.id])).rows[0];
     assert.deepEqual(kept, { quantity_sold: 7, total_amount: '123.45', quantity_produced: 9 });

@@ -22,7 +22,15 @@ test('upgrade v0.1 preserves original tables, sales and identity mapping', { ski
     await runner({ ...options, count: 1 });
     // Upgrade a populated v1.2 database separately; retain its known production.
     const beforeV13 = (await db.query('SELECT id,quantity_sold,quantity_produced,waste_quantity,total_amount FROM daily_sales')).rows;
+    await runner({ ...options, count: 1 });
+    // A real v1.3 upload must remain traceable after its log moves to the archive.
+    const importLog = (await db.query(`INSERT INTO sales_imports(uploaded_by,file_name,file_sha256,status,total_rows,inserted_rows,completed_at)
+      SELECT created_by,'history.csv',repeat('a',64),'succeeded',1,1,now() FROM daily_sales LIMIT 1 RETURNING id`)).rows[0];
+    await db.query('UPDATE daily_sales SET import_id=$1', [importLog.id]);
     await runner(options);
+    assert.equal((await db.query("SELECT to_regclass('public.sales_imports') AS name")).rows[0].name, null);
+    assert.equal((await db.query('SELECT id FROM backend_archive.sales_imports')).rows[0].id, importLog.id);
+    assert.deepEqual((await db.query('SELECT import_id,is_inferred_zero FROM daily_sales')).rows[0], { import_id: importLog.id, is_inferred_zero: false });
     assert.deepEqual((await db.query('SELECT id,quantity_sold,quantity_produced,waste_quantity,total_amount FROM daily_sales')).rows, beforeV13);
     const sale = (await db.query('SELECT s.total_amount,s.quantity_sold,s.waste_quantity,s.data_origin,u.email FROM daily_sales s JOIN users u ON u.id=s.created_by')).rows[0];
     assert.deepEqual(sale, { total_amount: '1000.00', quantity_sold: 3, waste_quantity: 2, data_origin: 'actual', email: 'owner@example.test' });

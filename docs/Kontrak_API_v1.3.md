@@ -1,5 +1,7 @@
 # Kontrak API Backend Bananettes v1.3
 
+> Arsip versi sebelumnya. Gunakan [Kontrak API v1.4](Kontrak_API_v1.4.md) untuk kode aktif.
+
 Tim A26-CS048 · 28 November 2026 · Status: implementasi lokal revisi produksi opsional; persetujuan integrasi FE, AE, dan DS belum dicatat.
 
 Dokumen ini adalah acuan implementasi lokal v1.3. Kontrak dan PDF v1.2 dipertahankan sebagai arsip. Base path tetap `/api/v1`; kini tersedia 25 endpoint, termasuk pemeriksaan kesiapan data prediksi. Lihat `REVISI_v1.3_DAN_LANGKAH_SELANJUTNYA.md` untuk sumber keputusan, migrasi, dan pekerjaan berikutnya.

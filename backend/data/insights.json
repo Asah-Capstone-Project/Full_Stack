@@ -1,0 +1,42 @@
+{
+  "dataset_version": "ds-jun-oct-2026-ae-baseline-mean7-v0",
+  "generated_at": "2026-12-03T06:00:00+08:00",
+  "items": [
+    {
+      "id": "ds-strudel-2026",
+      "title": "Strudel paling banyak terjual pada data historis",
+      "description": "Juni–Oktober 2026 mencatat 862 unit Strudel reguler sesuai pengelompokan AE. Jumlah mengikuti satuan pada dataset; varian half belum dikonversi menjadi ukuran penuh.",
+      "category": "produk",
+      "period_start": "2026-06-01",
+      "period_end": "2026-10-31",
+      "product_names": ["Banana Strudel"]
+    },
+    {
+      "id": "ds-nugget-2026",
+      "title": "Penjualan historis Banana Nugget",
+      "description": "Juni–Oktober 2026 mencatat 91 unit Nugget reguler pada 44 tanggal. Promo dan hampers dikecualikan, mengikuti cakupan model AE.",
+      "category": "produk",
+      "period_start": "2026-06-01",
+      "period_end": "2026-10-31",
+      "product_names": ["Banana Nugget"]
+    },
+    {
+      "id": "ds-cake-2026",
+      "title": "Penjualan historis Banana Cake",
+      "description": "Juni–Oktober 2026 mencatat 104 unit Cake reguler pada 42 tanggal. Banana Cake Pcs dikecualikan sesuai pemetaan model AE.",
+      "category": "produk",
+      "period_start": "2026-06-01",
+      "period_end": "2026-10-31",
+      "product_names": ["Banana Cake"]
+    },
+    {
+      "id": "ds-production-2026",
+      "title": "Sisa harian belum dapat dihitung",
+      "description": "Dataset penjualan Juni–Oktober 2026 belum berisi produksi harian. Rekap waste bulanan DS tidak dibagi menjadi waste harian. Isi produksi aktual untuk menghitung sisa pada aplikasi.",
+      "category": "sisa",
+      "period_start": "2026-06-01",
+      "period_end": "2026-10-31",
+      "product_ids": []
+    }
+  ]
+}

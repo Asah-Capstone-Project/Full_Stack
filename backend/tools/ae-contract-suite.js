@@ -1,7 +1,7 @@
-import { addDays, today } from '../src/v12/core.js';
-import { AiClient } from '../src/v12/ai.js';
-import { buildExplanationPayload, validateExplanation } from '../src/v12/ai-contract.js';
-import { validateForecast } from '../src/v12/validation.js';
+import { addDays, today } from '../src/api/core.js';
+import { AiClient } from '../src/api/ai.js';
+import { buildExplanationPayload, validateExplanation } from '../src/api/ai-contract.js';
+import { validateForecast } from '../src/api/validation.js';
 
 export function validateAeEnvironment(env) {
   let url;

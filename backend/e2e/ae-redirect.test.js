@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { once } from 'node:events';
-import { AiClient } from '../src/v12/ai.js';
+import { AiClient } from '../src/api/ai.js';
 
 test('real HTTP redirects never forward AE API key or repeat a POST', { timeout: 10000 }, async t => {
   let targetCalls = 0, sourceCalls = 0, status = 301;

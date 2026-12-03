@@ -1,5 +1,7 @@
 # Kontrak API Backend Bananettes v1.2
 
+> Arsip versi sebelumnya. Gunakan [Kontrak API v1.4](Kontrak_API_v1.4.md) untuk kode aktif.
+
 Tim A26-CS048 · 21 November 2026 · Status: usulan, menunggu persetujuan FS, AE, dan DS (target 27 November 2026).
 
 Versi PDF berisi isi yang sama dengan tata letak yang lebih mudah dibaca. File ini disimpan di repo sebagai sumber kontrak.

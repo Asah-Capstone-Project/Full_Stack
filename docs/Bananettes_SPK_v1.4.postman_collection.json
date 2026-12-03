@@ -1,0 +1,726 @@
+{
+  "info": {
+    "name": "Bananettes SPK v1.4 - backend sederhana",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Acuan Kontrak API v1.4. Jalankan request tulis hanya pada database uji yang terpisah. Impor menerima template operasional atau DS; pilih file lokal secara manual. Minimum default 7 tanggal, produksi boleh null, nol asumsi DS ditandai. Tanggal filter Juni-Oktober hanya untuk dataset historis DS. Tidak memuat kredensial atau file data bisnis. Koleksi diperiksa strukturnya, belum dieksekusi pada aplikasi Postman."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:3000/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "email",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "password",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "access_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "product_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "sale_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "prediction_run_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "idempotency_key",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "sale_date",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "date_from",
+      "value": "2026-06-01"
+    },
+    {
+      "key": "date_to",
+      "value": "2026-10-31"
+    }
+  ],
+  "item": [
+    {
+      "name": "GET /health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/health",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+              "if (pm.response.headers.get(\"Content-Type\").includes(\"application/json\")) pm.test(\"Request ID\", () => pm.expect(pm.response.json().meta.request_id).to.eql(pm.response.headers.get(\"X-Request-Id\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /health/ready",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/health/ready",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+              "if (pm.response.headers.get(\"Content-Type\").includes(\"application/json\")) pm.test(\"Request ID\", () => pm.expect(pm.response.json().meta.request_id).to.eql(pm.response.headers.get(\"X-Request-Id\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST /auth/login",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/auth/login",
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+              "if (pm.response.code === 200) pm.collectionVariables.set(\"access_token\", pm.response.json().data.access_token);",
+              "if (pm.response.headers.get(\"Content-Type\").includes(\"application/json\")) pm.test(\"Request ID\", () => pm.expect(pm.response.json().meta.request_id).to.eql(pm.response.headers.get(\"X-Request-Id\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /auth/me",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/auth/me"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+              "if (pm.response.headers.get(\"Content-Type\").includes(\"application/json\")) pm.test(\"Request ID\", () => pm.expect(pm.response.json().meta.request_id).to.eql(pm.response.headers.get(\"X-Request-Id\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /products",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/products"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+              "if (pm.response.code === 200 && pm.response.json().data.length) pm.collectionVariables.set(\"product_id\", pm.response.json().data[0].id);",
+              "if (pm.response.headers.get(\"Content-Type\").includes(\"application/json\")) pm.test(\"Request ID\", () => pm.expect(pm.response.json().meta.request_id).to.eql(pm.response.headers.get(\"X-Request-Id\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /products/{id}",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/products/{{product_id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+              "if (pm.response.headers.get(\"Content-Type\").includes(\"application/json\")) pm.test(\"Request ID\", () => pm.expect(pm.response.json().meta.request_id).to.eql(pm.response.headers.get(\"X-Request-Id\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /sales",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/sales"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+              "if (pm.response.headers.get(\"Content-Type\").includes(\"application/json\")) pm.test(\"Request ID\", () => pm.expect(pm.response.json().meta.request_id).to.eql(pm.response.headers.get(\"X-Request-Id\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST /sales",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/sales",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"product_id\": \"{{product_id}}\",\n  \"sale_date\": \"{{sale_date}}\",\n  \"quantity_sold\": 4,\n  \"total_amount\": \"60000.00\",\n  \"quantity_produced\": null\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+              "if (pm.response.code === 201) pm.collectionVariables.set(\"sale_id\", pm.response.json().data.id);",
+              "if (pm.response.headers.get(\"Content-Type\").includes(\"application/json\")) pm.test(\"Request ID\", () => pm.expect(pm.response.json().meta.request_id).to.eql(pm.response.headers.get(\"X-Request-Id\")));",
+              "pm.test(\"Unknown production remains null\", () => { const d = pm.response.json().data; pm.expect(d.quantity_produced).to.eql(null); pm.expect(d.waste_quantity).to.eql(null); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /sales/{id}",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/sales/{{sale_id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+              "if (pm.response.headers.get(\"Content-Type\").includes(\"application/json\")) pm.test(\"Request ID\", () => pm.expect(pm.response.json().meta.request_id).to.eql(pm.response.headers.get(\"X-Request-Id\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PATCH /sales/{id}",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/sales/{{sale_id}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"quantity_produced\": 7\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+              "if (pm.response.headers.get(\"Content-Type\").includes(\"application/json\")) pm.test(\"Request ID\", () => pm.expect(pm.response.json().meta.request_id).to.eql(pm.response.headers.get(\"X-Request-Id\")));",
+              "pm.test(\"Known production calculates remainder\", () => pm.expect(pm.response.json().data.waste_quantity).to.eql(3));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PATCH /sales/{id} - kosongkan produksi",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/sales/{{sale_id}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"quantity_produced\": null\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+              "if (pm.response.headers.get(\"Content-Type\").includes(\"application/json\")) pm.test(\"Request ID\", () => pm.expect(pm.response.json().meta.request_id).to.eql(pm.response.headers.get(\"X-Request-Id\")));",
+              "pm.test(\"Cleared production and remainder are null\", () => { const d = pm.response.json().data; pm.expect(d.quantity_produced).to.eql(null); pm.expect(d.waste_quantity).to.eql(null); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "DELETE /sales/{id}",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{base_url}}/sales/{{sale_id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /sales/template",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/sales/template?format=csv"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST /sales/imports",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{base_url}}/sales/imports",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "file",
+              "type": "file",
+              "src": [],
+              "description": "Pilih file CSV/XLSX sesuai template."
+            }
+          ]
+        },
+        "description": "Pilih file template CSV/XLSX. Maksimal 4 MiB; semua hasil disimpan atau tidak sama sekali. Tidak ada log impor aktif."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+              "if (pm.response.headers.get(\"Content-Type\").includes(\"application/json\")) pm.test(\"Request ID\", () => pm.expect(pm.response.json().meta.request_id).to.eql(pm.response.headers.get(\"X-Request-Id\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST /sales/imports - dataset DS",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{base_url}}/sales/imports",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "file",
+              "type": "file",
+              "src": [],
+              "description": "Pilih file CSV/XLSX sesuai template."
+            }
+          ]
+        },
+        "description": "Pilih bananettes_sales_daily_clean.csv lengkap. Format: tanggal_transaksi,nama_produk,kategori_order,jumlah_terjual,total_harga. Respons memuat pemetaan, pengecualian, dan inferred_zero_rows. Jangan jalankan setelah mengimpor rentang yang sama."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+              "if (pm.response.headers.get(\"Content-Type\").includes(\"application/json\")) pm.test(\"Request ID\", () => pm.expect(pm.response.json().meta.request_id).to.eql(pm.response.headers.get(\"X-Request-Id\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /predictions/readiness",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/predictions/readiness",
+        "description": "Minimum default 7 tanggal per produk pada window data terbaru. Periksa data_age_days dan note; data_ready bukan jaminan AE tersedia."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Data readiness\", () => pm.expect(pm.response.json().data.data_ready).to.be.a(\"boolean\"));",
+              "pm.test(\"Request ID\", () => pm.expect(pm.response.json().meta.request_id).to.eql(pm.response.headers.get(\"X-Request-Id\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST /predictions",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{base_url}}/predictions",
+        "description": "Tanpa body. Opsional tambahkan Idempotency-Key UUID untuk replay; jangan gunakan key yang sama untuk prediksi baru. Timeout klien minimal 100 detik."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+              "if ([200,201].includes(pm.response.code)) pm.collectionVariables.set(\"prediction_run_id\", pm.response.json().data.id);",
+              "if (pm.response.headers.get(\"Content-Type\").includes(\"application/json\")) pm.test(\"Request ID\", () => pm.expect(pm.response.json().meta.request_id).to.eql(pm.response.headers.get(\"X-Request-Id\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /predictions",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/predictions"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+              "if (pm.response.headers.get(\"Content-Type\").includes(\"application/json\")) pm.test(\"Request ID\", () => pm.expect(pm.response.json().meta.request_id).to.eql(pm.response.headers.get(\"X-Request-Id\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /predictions/{id}",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/predictions/{{prediction_run_id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+              "if (pm.response.headers.get(\"Content-Type\").includes(\"application/json\")) pm.test(\"Request ID\", () => pm.expect(pm.response.json().meta.request_id).to.eql(pm.response.headers.get(\"X-Request-Id\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /dashboard/summary",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/dashboard/summary?date_from={{date_from}}&date_to={{date_to}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+              "if (pm.response.headers.get(\"Content-Type\").includes(\"application/json\")) pm.test(\"Request ID\", () => pm.expect(pm.response.json().meta.request_id).to.eql(pm.response.headers.get(\"X-Request-Id\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /dashboard/sales-trend",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/dashboard/sales-trend?date_from={{date_from}}&date_to={{date_to}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+              "if (pm.response.headers.get(\"Content-Type\").includes(\"application/json\")) pm.test(\"Request ID\", () => pm.expect(pm.response.json().meta.request_id).to.eql(pm.response.headers.get(\"X-Request-Id\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /dashboard/waste",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/dashboard/waste?date_from={{date_from}}&date_to={{date_to}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+              "if (pm.response.headers.get(\"Content-Type\").includes(\"application/json\")) pm.test(\"Request ID\", () => pm.expect(pm.response.json().meta.request_id).to.eql(pm.response.headers.get(\"X-Request-Id\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /dashboard/top-products",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/dashboard/top-products?date_from={{date_from}}&date_to={{date_to}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+              "if (pm.response.headers.get(\"Content-Type\").includes(\"application/json\")) pm.test(\"Request ID\", () => pm.expect(pm.response.json().meta.request_id).to.eql(pm.response.headers.get(\"X-Request-Id\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /dashboard/prediction-evaluation",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/dashboard/prediction-evaluation?date_from={{date_from}}&date_to={{date_to}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+              "if (pm.response.headers.get(\"Content-Type\").includes(\"application/json\")) pm.test(\"Request ID\", () => pm.expect(pm.response.json().meta.request_id).to.eql(pm.response.headers.get(\"X-Request-Id\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /dashboard/insights",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/dashboard/insights?date_from={{date_from}}&date_to={{date_to}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+              "if (pm.response.headers.get(\"Content-Type\").includes(\"application/json\")) pm.test(\"Request ID\", () => pm.expect(pm.response.json().meta.request_id).to.eql(pm.response.headers.get(\"X-Request-Id\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /dashboard/last-update",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/dashboard/last-update",
+        "description": "Gunakan available_period untuk memilih rentang data. Filter eksplisit tidak diganti backend."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+              "if (pm.response.headers.get(\"Content-Type\").includes(\"application/json\")) pm.test(\"Request ID\", () => pm.expect(pm.response.json().meta.request_id).to.eql(pm.response.headers.get(\"X-Request-Id\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST /assistant/chat",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/assistant/chat",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"message\": \"Bagaimana mencatat penjualan?\",\n  \"intent\": \"system_guide\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+              "if (pm.response.headers.get(\"Content-Type\").includes(\"application/json\")) pm.test(\"Request ID\", () => pm.expect(pm.response.json().meta.request_id).to.eql(pm.response.headers.get(\"X-Request-Id\")));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

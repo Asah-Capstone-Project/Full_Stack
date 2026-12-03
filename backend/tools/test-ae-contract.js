@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import dotenv from 'dotenv';
-import { ApiError } from '../src/v12/core.js';
+import { ApiError } from '../src/api/core.js';
 import { mockForecast, mockExplanation } from './mock-ai.js';
 import { runAeContract, validateAeEnvironment } from './ae-contract-suite.js';
 

@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ApiError, today, addDays } from '../src/v12/core.js';
-import { SalesService } from '../src/v12/sales.js';
-import { ImportsService, HEADERS } from '../src/v12/imports.js';
-import { makeWorkbook } from '../src/v12/xlsx.js';
-import { PredictionsService } from '../src/v12/predictions.js';
-import { DashboardService } from '../src/v12/dashboard.js';
-import createApplication from '../src/v12/app.js';
+import { ApiError, today, addDays } from '../src/api/core.js';
+import { SalesService } from '../src/api/sales.js';
+import { ImportsService, HEADERS } from '../src/api/imports.js';
+import { makeWorkbook } from '../src/api/xlsx.js';
+import { PredictionsService } from '../src/api/predictions.js';
+import { DashboardService } from '../src/api/dashboard.js';
+import createApplication from '../src/api/app.js';
 import jwt from 'jsonwebtoken';
 import { config, product, ownerId, inject, multipart } from './helpers.js';
 const runId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
@@ -18,21 +18,20 @@ function importDb() {
   const state = { queries: [], staged: 0, committed: 0, log: null, existing: [], active: true, insertedValues: null };
   const db = { query: async (sql, values = []) => {
     state.queries.push(sql);
-    if (sql.startsWith('INSERT INTO sales_imports')) { state.log = { id: runId }; return { rows: [state.log] }; }
+    if (sql.includes('sales_imports')) assert.fail('Importer tidak boleh menggunakan tabel log');
     if (sql.includes('SELECT id,name,is_active')) return { rows: [{ ...product, is_active: state.active }] };
     if (sql.includes('SELECT id,product_id,sale_date')) return { rows: state.existing };
     if (sql.startsWith('INSERT INTO daily_sales')) { state.staged = values[0].length; state.insertedValues = values; }
     if (sql === 'COMMIT') state.committed += state.staged;
     if (sql === 'ROLLBACK') state.staged = 0;
-    if (sql.startsWith('UPDATE sales_imports')) state.log = { ...state.log, status: sql.includes("'rejected'") ? 'rejected' : 'succeeded', total: values[1], errors: values[2] ? JSON.parse(values[2]) : [] };
     return { rows: [], rowCount: 1 };
   }, connect: async () => ({ query: db.query, release() {} }) };
   return { db, state };
 }
-test('mixed-validity import rolls back all rows and persists rejected log with physical row', async () => {
+test('mixed-validity import rolls back all rows and returns physical row', async () => {
   const { db, state } = importDb(); const svc = new ImportsService(db, config);
-  await assert.rejects(svc.upload(file(['2026-01-01,Banana Strudel,3,100.00,5', '2026-01-02,Banana Strudel,7,100,5']), ownerId), (e) => e.code === 'IMPORT_VALIDATION_FAILED' && e.meta.import_id === runId && e.details[0].row === 3);
-  assert.equal(state.committed, 0); assert.equal(state.log.status, 'rejected'); assert.ok(state.queries.includes('ROLLBACK'));
+  await assert.rejects(svc.upload(file(['2026-01-01,Banana Strudel,3,100.00,5', '2026-01-02,Banana Strudel,7,100,5']), ownerId), (e) => e.code === 'IMPORT_VALIDATION_FAILED' && Boolean(e.meta.import_id) && e.details[0].row === 3);
+  assert.equal(state.committed, 0); assert.equal(state.log, null); assert.ok(state.queries.includes('ROLLBACK'));
   assert.equal(state.queries.some((q) => q.startsWith('INSERT INTO daily_sales')), false);
 });
 test('duplicate within file and existing database record return row details without writes', async () => {
@@ -42,7 +41,7 @@ test('duplicate within file and existing database record return row details with
 });
 test('valid CSV commits all rows once with normalized product names', async () => {
   const { db, state } = importDb(); const result = await new ImportsService(db, config).upload(file(['2026-01-01, banana strudel ,3,100.50,5', '2026-01-02,BANANA STRUDEL,0,0,0']), ownerId);
-  assert.equal(result.inserted_rows, 2); assert.equal(state.committed, 2); assert.equal(state.log.status, 'succeeded');
+  assert.equal(result.inserted_rows, 2); assert.equal(state.committed, 2); assert.equal(state.log, null);
 });
 test('CSV blank production is null while explicit zero is preserved', async () => {
   const { db, state } = importDb();
@@ -64,14 +63,14 @@ test('blank production does not relax five headers, duplicates or atomic import 
   for (const bad of ['null', '-1', '3.5']) await assert.rejects(svc.upload(file(['2026-01-01,Banana Strudel,3,100,', `2026-01-02,Banana Strudel,3,100,${bad}`]), ownerId), (e) => e.details.some((d) => d.row === 3 && d.column === 'jumlah_produksi'));
   assert.equal(state.committed, 0); assert.equal(state.insertedValues, null);
 });
-test('inactive products, empty template, missing file and oversized file have stable error logs', async () => {
+test('inactive products, empty template, missing file and oversized file return useful errors', async () => {
   const { db, state } = importDb(); const svc = new ImportsService(db, { ...config, uploadMaxBytes: 500 }); state.active = false;
   await assert.rejects(svc.upload(file(['2026-01-01,Banana Strudel,3,100,5']), ownerId), (e) => e.details[0].code === 'INACTIVE_PRODUCT');
-  await assert.rejects(svc.upload(file([]), ownerId), (e) => e.code === 'IMPORT_EMPTY_FILE' && e.meta.import_id === runId);
-  await assert.rejects(svc.upload(null, ownerId), (e) => e.meta.import_id === runId);
+  await assert.rejects(svc.upload(file([]), ownerId), (e) => e.code === 'IMPORT_EMPTY_FILE' && Boolean(e.meta.import_id));
+  await assert.rejects(svc.upload(null, ownerId), (e) => e.details[0].code === 'REQUIRED');
   await assert.rejects(svc.upload({ originalname: 'large.csv', buffer: Buffer.alloc(501) }, ownerId), (e) => e.code === 'FILE_TOO_LARGE');
 });
-test('real multipart middleware accepts file and logs upload-limit failure', async () => {
+test('real multipart middleware accepts file and reports upload-limit failure', async () => {
   const { db, state } = importDb(); const query = db.query;
   db.query = (sql, values) => sql.includes('SELECT id,full_name,email') ? Promise.resolve({ rows: [{ id: ownerId, token_version: 0, is_active: true }] }) : query(sql, values);
   const app = createApplication({ db, config: { ...config, uploadMaxBytes: 150 }, limits: false });
@@ -80,7 +79,7 @@ test('real multipart middleware accepts file and logs upload-limit failure', asy
   const result = await inject(app, { path: '/api/v1/sales/imports', method: 'POST', ...data, headers: { ...data.headers, Authorization: auth } });
   assert.equal(result.status, 201, JSON.stringify(result.json)); assert.equal(state.committed, 1);
   const large = multipart(Buffer.alloc(151)); const rejected = await inject(app, { path: '/api/v1/sales/imports', method: 'POST', ...large, headers: { ...large.headers, Authorization: auth } });
-  assert.equal(rejected.status, 413); assert.equal(rejected.json.meta.import_id, runId);
+  assert.equal(rejected.status, 413); assert.equal(rejected.json.error.details[0].column, 'file');
 });
 test('PATCH merges old values and rolls back when production becomes lower than sold', async () => {
   const queries = []; const db = { query: async (sql) => { queries.push(sql); return { rows: sql.includes('FOR UPDATE') ? [{ product_id: product.id, sale_date: '2026-01-01', quantity_sold: 4, quantity_produced: 6, total_amount: '100.00' }] : [] }; }, connect: async () => ({ query: db.query, release() {} }) };

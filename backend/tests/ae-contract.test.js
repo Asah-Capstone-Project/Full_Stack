@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AiClient } from '../src/v12/ai.js';
-import { buildExplanationPayload, validateExplanation } from '../src/v12/ai-contract.js';
+import { AiClient } from '../src/api/ai.js';
+import { buildExplanationPayload, validateExplanation } from '../src/api/ai-contract.js';
 import { contractFixture, runAeContract, validateAeEnvironment } from '../tools/ae-contract-suite.js';
 import { mockForecast, mockExplanation } from '../tools/mock-ai.js';
 import { config } from './helpers.js';

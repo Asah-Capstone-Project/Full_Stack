@@ -2,7 +2,7 @@ import 'dotenv/config';
 import bcrypt from 'bcrypt';
 import { readFile } from 'node:fs/promises';
 import pool from '../src/database/pool.js';
-import { transaction } from '../src/v12/core.js';
+import { transaction } from '../src/api/core.js';
 const email = process.env.SEED_OWNER_EMAIL?.trim().toLowerCase();
 const password = process.env.SEED_OWNER_PASSWORD;
 const fullName = process.env.SEED_OWNER_NAME?.trim();
