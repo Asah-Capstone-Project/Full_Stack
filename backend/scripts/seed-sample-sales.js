@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import pool from '../src/database/pool.js';
-import { addDays, today, transaction } from '../src/v12/core.js';
+import { addDays, today, transaction } from '../src/api/core.js';
 const dbName = new URL(process.env.DATABASE_URL).pathname.slice(1);
 if (process.env.NODE_ENV === 'production' || !/(?:^|_)(test|demo)(?:_|$)/i.test(dbName)) throw new Error('Data contoh hanya untuk database khusus *_test atau *_demo.');
 try {

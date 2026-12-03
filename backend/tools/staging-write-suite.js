@@ -1,8 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
-import { HEADERS } from '../src/v12/imports.js';
-import { makeWorkbook } from '../src/v12/xlsx.js';
+import { HEADERS } from '../src/api/imports.js';
+import { makeWorkbook } from '../src/api/xlsx.js';
 
 export const STAGING_BASE = 'https://bananettes-spk-api-staging.vercel.app/api/v1';
 export const RUN_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -65,7 +65,7 @@ export async function cleanupFixture(db, runId) {
     // The temporary user also owns import logs, including requests whose responses were lost.
     if (users.length) {
       await db.query('DELETE FROM daily_sales WHERE created_by=$1 AND product_id=$1', [f.id]);
-      await db.query('DELETE FROM sales_imports WHERE uploaded_by=$1', [f.id]);
+      await db.query('DELETE FROM backend_archive.sales_imports WHERE uploaded_by=$1', [f.id]);
     }
     if (products.length) await db.query('DELETE FROM products WHERE id=$1 AND name=$2', [f.id, f.name]);
     if (users.length) await db.query('DELETE FROM users WHERE id=$1 AND email=$2', [f.id, f.email]);
@@ -73,7 +73,7 @@ export async function cleanupFixture(db, runId) {
       (SELECT count(*) FROM users WHERE id=$1) +
       (SELECT count(*) FROM products WHERE id=$1) +
       (SELECT count(*) FROM daily_sales WHERE created_by=$1 OR product_id=$1) +
-      (SELECT count(*) FROM sales_imports WHERE uploaded_by=$1) AS n`, [f.id])).rows[0];
+      (SELECT count(*) FROM backend_archive.sales_imports WHERE uploaded_by=$1) AS n`, [f.id])).rows[0];
     requireCheck(Number(remaining.n) === 0, 'Masih ada data fixture; cleanup dibatalkan.');
     await db.query('COMMIT');
   } catch (error) { await db.query('ROLLBACK').catch(() => {}); throw error; }
@@ -110,7 +110,7 @@ export async function runWriteSuite({ db, secret, runId, fetchImpl = globalThis.
   const csv = rows => [HEADERS, ...rows].map(row => row.join(',')).join('\n');
   await check('health v1.3', async () => {
     const r = await request('/health');
-    requireCheck(r.data?.service === 'bananettes-api' && r.data?.version === '1.3.0' && r.data?.status === 'ok', 'Layanan/versi API tidak sesuai.');
+    requireCheck(r.data?.service === 'bananettes-api' && r.data?.version === '1.4.0' && r.data?.status === 'ok', 'Layanan/versi API tidak sesuai.');
   });
   await check('database readiness', async () => requireCheck((await request('/health/ready')).data?.database === 'ok', 'Database API belum siap.'));
   await check('temporary account and product match the staging API', async () => {
@@ -162,12 +162,11 @@ export async function runWriteSuite({ db, secret, runId, fetchImpl = globalThis.
     const r = (await request(salePath, { method: 'PATCH', body: { quantity_produced: null } })).data;
     requireCheck(r.quantity_produced === null && r.waste_quantity === null, 'Pengosongan produksi gagal.');
   });
-  await check('mixed-validity CSV leaves no sales and records rejected audit', async () => {
+  await check('mixed-validity CSV leaves no sales and returns row errors', async () => {
     const form = upload('invalid.csv', csv([['2000-01-05', f.name, 2, '20.25', ''], ['2000-01-06', f.name, 5, '50', 2]]));
     const result = await request('/sales/imports', { method: 'POST', form }, 400, 'IMPORT_VALIDATION_FAILED');
     requireCheck((await list()).meta.total === 1, 'Impor invalid menyisakan penjualan.');
-    const audit = (await db.query('SELECT status,inserted_rows FROM sales_imports WHERE id=$1 AND uploaded_by=$2', [result.meta.import_id, f.id])).rows[0];
-    requireCheck(audit?.status === 'rejected' && audit.inserted_rows === 0, 'Audit penolakan impor tidak sesuai.');
+    requireCheck(result.error.details.some(d => d.row === 3 && d.column === 'jumlah_terjual'), 'Detail baris penolakan tidak sesuai.');
   });
   await check('CSV import preserves blank production', async () => {
     const r = await request('/sales/imports', { method: 'POST', form: upload('valid.csv', csv([['2000-01-02', f.name, 2, '20.25', '']])) }, 201);

@@ -45,6 +45,8 @@ try {
     TRUST_PROXY_HOPS: '1',
     UPLOAD_MAX_BYTES: staging.UPLOAD_MAX_BYTES || '4194304',
     UPLOAD_MAX_ROWS: staging.UPLOAD_MAX_ROWS || '10000',
+    PREDICTION_MIN_HISTORY_DAYS: staging.PREDICTION_MIN_HISTORY_DAYS || '7',
+    PREDICTION_HISTORY_WINDOW_DAYS: staging.PREDICTION_HISTORY_WINDOW_DAYS || '56',
     ...(staging.AE_BASE_URL ? { AE_BASE_URL: staging.AE_BASE_URL } : {}),
     ...(staging.AE_API_KEY ? { AE_API_KEY: staging.AE_API_KEY } : {}),
   };

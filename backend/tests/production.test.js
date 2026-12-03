@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import jwt from 'jsonwebtoken';
-import { DashboardService } from '../src/v12/dashboard.js';
-import createApplication from '../src/v12/app.js';
+import { DashboardService } from '../src/api/dashboard.js';
+import createApplication from '../src/api/app.js';
 import { config, product, ownerId, inject } from './helpers.js';
 
 test('sales HTTP create/PATCH distinguishes unknown production, known zero and omitted PATCH fields', async () => {

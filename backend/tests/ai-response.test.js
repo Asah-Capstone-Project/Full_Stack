@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ReadableStream } from 'node:stream/web';
-import { AiClient, MAX_AI_RESPONSE_BYTES } from '../src/v12/ai.js';
+import { AiClient, MAX_AI_RESPONSE_BYTES } from '../src/api/ai.js';
 import { config } from './helpers.js';
 
 test('AE accepts exactly the byte limit and decodes split UTF-8 and BOM correctly', async () => {

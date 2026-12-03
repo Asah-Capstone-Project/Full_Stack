@@ -1,6 +1,6 @@
 {
   "name": "bananettes-spk-backend",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Back-end REST API sistem pendukung keputusan produksi Bananettes",
   "type": "module",
   "main": "src/server.js",
@@ -20,7 +20,8 @@
     "migrate": "node-pg-migrate -m migrations",
     "seed": "node scripts/seed.js",
     "seed:sample": "node scripts/seed-sample-sales.js",
-    "mock:ai": "node tools/mock-ai.js"
+    "mock:ai": "node tools/mock-ai.js",
+    "check:ds": "node scripts/check-ds-data.js"
   },
   "dependencies": {
     "bcrypt": "6.0.0",

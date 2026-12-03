@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { today, addDays } from '../src/v12/core.js';
-import { HEADERS } from '../src/v12/imports.js';
-import { makeWorkbook } from '../src/v12/xlsx.js';
+import { today, addDays } from '../src/api/core.js';
+import { HEADERS } from '../src/api/imports.js';
+import { makeWorkbook } from '../src/api/xlsx.js';
 import { localAdminUrl, startHarness } from './harness.js';
 
 test('E2E refuses remote databases and URL options that can override the host', () => {
@@ -46,9 +46,9 @@ test('HTTP E2E: real backend process, PostgreSQL, and mock AE server', { timeout
 
   await t.test('clean migrations, startup, authentication, CORS and products', async () => {
     const migrations = (await db.query('SELECT name FROM pgmigrations ORDER BY id')).rows;
-    assert.equal(migrations.length, 7); assert.equal(migrations.at(-1).name, '1764374400006_optional-production');
-    assert.match(startup, /v1\.3 running/);
-    assert.equal((await request('/health')).data.version, '1.3.0');
+    assert.equal(migrations.length, 8); assert.equal(migrations.at(-1).name, '1764633600007_simplify-backend');
+    assert.match(startup, /v1\.4 running/);
+    assert.equal((await request('/health')).data.version, '1.4.0');
     assert.equal((await request('/products', { anonymous: true }, 401)).error.code, 'UNAUTHORIZED');
     const login = await request('/auth/login', { method: 'POST', body: { email, password }, anonymous: true });
     assert.equal(login.data.expires_in, 3600); token = login.data.access_token;
@@ -86,13 +86,12 @@ test('HTTP E2E: real backend process, PostgreSQL, and mock AE server', { timeout
     assert.equal(cleared.quantity_produced, null); assert.equal(cleared.waste_quantity, null);
   });
 
-  await t.test('mixed-validity multipart CSV rolls back rows and retains rejection audit', async () => {
+  await t.test('mixed-validity multipart CSV rolls back rows and reports invalid row', async () => {
     const contents = csv([[saleDate, products[1].name, 2, '20.25', ''], [saleDate, products[2].name, 5, '50', 2]]);
     const r = await request('/sales/imports', { method: 'POST', form: upload('e2e-invalid.csv', contents) }, 400);
     assert.equal(r.error.code, 'IMPORT_VALIDATION_FAILED'); assert.equal(r.error.details[0].row, 3);
     assert.equal((await request(`/sales?${range(saleDate)}`)).meta.total, 1);
-    const log = (await db.query('SELECT status,inserted_rows,total_rows FROM sales_imports WHERE id=$1', [r.meta.import_id])).rows[0];
-    assert.deepEqual(log, { status: 'rejected', inserted_rows: 0, total_rows: 2 });
+    assert.equal((await db.query('SELECT count(*) FROM daily_sales WHERE import_id=$1', [r.meta.import_id])).rows[0].count, '0');
   });
 
   await t.test('valid CSV and XLSX preserve blank production and known zero over multipart HTTP', async () => {

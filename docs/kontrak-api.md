@@ -1,7 +1,7 @@
 # Kontrak API aktif
 
-Gunakan [Kontrak API Backend Bananettes v1.3](Kontrak_API_v1.3.md).
+Gunakan [Kontrak API Backend Bananettes v1.4](Kontrak_API_v1.4.md), dokumen lengkap untuk seluruh **25 endpoint** dengan base path `/api/v1`.
 
-v1.3 mengizinkan produksi tidak diketahui dan menjelaskan kelengkapan data pada dashboard. Dokumen v1.2 dipertahankan sebagai arsip; status persetujuan tim tidak dianggap selesai hanya karena kode tersedia.
+Implementasi: `backend/src/api/app.js`. Koleksi aktif: [Postman v1.4](Bananettes_SPK_v1.4.postman_collection.json). Diagram, PDM, arsitektur, dan PDF berada pada [paket desain v1.4](desain-v1.4/README.md).
 
-Implementasi dan 24 endpoint tetap berada di `backend/src/v12/app.js` dengan base path `/api/v1`. Koleksi aktif: `Bananettes_SPK_v1.3.postman_collection.json`. Lihat [catatan revisi dan langkah selanjutnya](REVISI_v1.3_DAN_LANGKAH_SELANJUTNYA.md) untuk pengujian, migrasi, dan keputusan yang masih terbuka.
+v1.4 menerima format DS sesuai baseline AE, menyederhanakan tabel aktif menjadi lima, memakai minimum default tujuh tanggal, dan mempertahankan produksi nullable. Lihat [ringkasan perubahan](REVISI_v1.4.md). Dokumen v1.2/v1.3 tetap disimpan sebagai arsip. Kode lokal dan dokumen telah disesuaikan; deployment operasional v1.4 serta integrasi AE nyata belum diverifikasi.

@@ -4,11 +4,11 @@ import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import bcrypt from 'bcrypt';
-import createApplication from '../src/v12/app.js';
-import { ApiError, today, addDays } from '../src/v12/core.js';
+import createApplication from '../src/api/app.js';
+import { ApiError, today, addDays } from '../src/api/core.js';
 import { mockForecast, mockExplanation } from '../tools/mock-ai.js';
-import { HEADERS } from '../src/v12/imports.js';
-import { makeWorkbook } from '../src/v12/xlsx.js';
+import { HEADERS } from '../src/api/imports.js';
+import { makeWorkbook } from '../src/api/xlsx.js';
 import { config, inject, multipart } from './helpers.js';
 
 const connectionString = process.env.TEST_DATABASE_URL;
@@ -34,6 +34,8 @@ test('PostgreSQL integration: actual schema, constraints, transactions and API',
       const sql = await readFile(new URL('../sql/Bananettes_Uji_Skema.sql', import.meta.url), 'utf8');
       await db.query(sql.replace(/^\\set.*$/gm, ''));
     });
+    const simpleSql = await readFile(new URL('../sql/Bananettes_Sederhana_v1.4.sql', import.meta.url), 'utf8');
+    await db.query(simpleSql.replaceAll('backend_archive', `${schema}_archive`));
     const user = (await db.query('INSERT INTO users(full_name,email,password_hash) VALUES($1,$2,$3) RETURNING id', ['Test Owner', 'owner@example.test', await bcrypt.hash('integration-password', 10)])).rows[0];
     const app = createApplication({ db, config, ai, limits: false });
     const login = await inject(app, { path: '/api/v1/auth/login', method: 'POST', body: { email: 'OWNER@example.test', password: 'integration-password' } });
@@ -43,6 +45,45 @@ test('PostgreSQL integration: actual schema, constraints, transactions and API',
     const products = (await request('/products')).json.data;
     const sale = { product_id: products[0].id, sale_date: '2026-01-01', quantity_sold: 3, total_amount: '1000.05', quantity_produced: 5 };
     let saleId;
+    await t.test('DS import persists aggregation and zero provenance; duplicate re-import is atomic', async () => {
+      const csv = Buffer.from('tanggal_transaksi,nama_produk,kategori_order,jumlah_terjual,total_harga\n2024-06-01,Banana Strudel Choco,Reguler,2,100.15\n2024-06-01,Banana Strudel Cheese,Reguler,1,50.10\n2024-06-01,October Duo,Promo/Hampers,1,200');
+      const uploaded = await request('/sales/imports', { method: 'POST', ...multipart(csv) });
+      assert.equal(uploaded.status, 201, JSON.stringify(uploaded.json));
+      assert.equal(uploaded.json.data.inserted_rows, 3);
+      assert.equal(uploaded.json.data.inferred_zero_rows, 2);
+      const rows = (await request('/sales?date_from=2024-06-01&date_to=2024-06-01')).json.data;
+      const strudel = rows.find(r => r.product_name === 'Banana Strudel');
+      assert.equal(strudel.quantity_sold, 3);
+      assert.equal(strudel.total_amount, '150.25');
+      assert.equal(strudel.is_inferred_zero, false);
+      const assumed = rows.find(r => r.is_inferred_zero);
+      assert.equal(assumed.quantity_produced, null);
+      assert.equal(assumed.waste_quantity, null);
+      const summary = (await request('/dashboard/summary?date_from=2024-06-01&date_to=2024-06-01')).json.data;
+      assert.equal(summary.inferred_zero_entries, 2);
+      assert.equal(summary.observed_entries, 1);
+      assert.equal(summary.completeness_percent, '33.33');
+      const runId = randomUUID();
+      await db.query(`INSERT INTO prediction_runs(id,requested_by,request_key,target_date,history_start_date,history_end_date,input_snapshot,status,model_version,recommendation_rule_version,explanation,explanation_source,completed_at)
+        VALUES($1,$2,$3,'2024-06-01','2024-05-01','2024-05-31','{}','succeeded','test','test','test','fallback','2024-05-31T10:00:00Z')`, [runId, user.id, randomUUID()]);
+      await db.query('INSERT INTO prediction_items(prediction_run_id,product_id,product_name_snapshot,predicted_demand,recommended_quantity) VALUES($1,$2,$3,2,2)', [runId, assumed.product_id, assumed.product_name]);
+      const evaluation = (await db.query('SELECT actual_quantity,absolute_error FROM v_prediction_evaluation WHERE prediction_run_id=$1', [runId])).rows[0];
+      assert.deepEqual(evaluation, { actual_quantity: null, absolute_error: null });
+      await assert.rejects(db.query('UPDATE daily_sales SET quantity_sold=1 WHERE id=$1', [assumed.id]), e => e.code === '23514');
+      const duplicate = await request('/sales/imports', { method: 'POST', ...multipart(csv) });
+      assert.equal(duplicate.status, 400);
+      assert.equal(duplicate.json.error.details[0].code, 'DUPLICATE_SALE');
+      const reviewed = await request(`/sales/${assumed.id}`, { method: 'PATCH', body: { quantity_sold: 1, total_amount: '50.00' } });
+      assert.equal(reviewed.status, 200, JSON.stringify(reviewed.json));
+      assert.equal(reviewed.json.data.is_inferred_zero, false);
+      assert.equal((await db.query('SELECT actual_quantity FROM v_prediction_evaluation WHERE prediction_run_id=$1', [runId])).rows[0].actual_quantity, 1);
+      assert.equal((await db.query('SELECT count(*) FROM daily_sales')).rows[0].count, '3');
+      const updated = (await request('/dashboard/last-update')).json.data;
+      assert.deepEqual(updated.available_period, { from: '2024-06-01', to: '2024-06-01' });
+      await db.query('DELETE FROM prediction_items WHERE prediction_run_id=$1', [runId]);
+      await db.query('DELETE FROM prediction_runs WHERE id=$1', [runId]);
+      await db.query("DELETE FROM daily_sales WHERE sale_date='2024-06-01'");
+    });
     await t.test('historical sales persist null production, support PATCH and preserve accurate dashboard coverage', async () => {
       const input = { product_id: products[0].id, sale_date: '2025-12-01', quantity_sold: 3, total_amount: '100.05' };
       const created = await request('/sales', { method: 'POST', body: input });
@@ -82,11 +123,12 @@ test('PostgreSQL integration: actual schema, constraints, transactions and API',
       const changed = await request(`/sales/${saleId}`, { method: 'PATCH', body: { quantity_produced: 6 } }); assert.equal(changed.json.data.waste_quantity, 3);
       assert.equal((await request('/sales?limit=1')).json.meta.total, 1);
     });
-    await t.test('CSV all-or-none rollback and persisted rejection log', async () => {
+    await t.test('CSV all-or-none rollback with row details', async () => {
       const csv = Buffer.from(`${HEADERS.join(',')}\n2026-01-02,${products[0].name},3,100,5\n2026-01-03,${products[1].name},7,100,5`);
       const result = await request('/sales/imports', { method: 'POST', ...multipart(csv) }); assert.equal(result.status, 400, JSON.stringify(result.json));
       assert.equal(Number((await db.query('SELECT count(*) FROM daily_sales')).rows[0].count), 1);
-      const log = (await db.query('SELECT * FROM sales_imports WHERE id=$1', [result.json.meta.import_id])).rows[0]; assert.equal(log.status, 'rejected'); assert.equal(log.inserted_rows, 0); assert.equal(log.errors[0].row, 3);
+      assert.equal(result.json.error.details[0].row, 3);
+      assert.equal((await db.query(`SELECT count(*) FROM ${schema}_archive.sales_imports`)).rows[0].count, '0');
     });
     await t.test('XLSX imports and duplicate CSV produce the same normalized rows', async () => {
       const xlsx = makeWorkbook([{ name: 'Penjualan', rows: [HEADERS, ['2026-01-02', products[1].name, 3, '100.10', 4]] }]);
@@ -148,6 +190,6 @@ test('PostgreSQL integration: actual schema, constraints, transactions and API',
       assert.equal((await request(`/sales/${saleId}`, { method: 'DELETE' })).status, 204); assert.equal((await request(`/sales/${saleId}`)).status, 404);
     });
   } finally {
-    await db.end(); await admin.query(`DROP SCHEMA ${schema} CASCADE`); await admin.end();
+    await db.end(); await admin.query(`DROP SCHEMA ${schema}_archive CASCADE; DROP SCHEMA ${schema} CASCADE`); await admin.end();
   }
 });
