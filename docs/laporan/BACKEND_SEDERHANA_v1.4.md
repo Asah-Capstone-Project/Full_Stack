@@ -1,10 +1,12 @@
 # Backend sederhana v1.4 — hasil implementasi
 
+> LAPORAN v1.4 — hasil implementasi lokal 3 Desember 2026. Status dan batas pemeriksaan di bawah dicatat pada waktu itu; pembaruan penerapan tersedia di [README backend](../../backend/README.md#staging-dan-deployment).
+
 3 Desember 2026, ASAH 2026 / A26-CS048. Lingkup perubahan: backend dan dokumentasinya. Dasar: arahan agar backend mengikuti pekerjaan FE, DS, AE dalam batas project plan, dengan kode yang dapat dipahami mahasiswa.
 
 ## Hasil utama
 
-Backend tetap satu aplikasi Express, SQL langsung, dan lima tabel bisnis aktif. Tidak ditambahkan ORM, service baru, antrean, atau tabel dashboard/waste/chat. Folder aktif `src/v12` diganti `src/api`; fungsi dan percabangan ditulis pada beberapa baris agar alurnya mudah dibaca. [README backend](../backend/README.md) menjadi panduan mulai yang ringkas; [kontrak v1.4](Kontrak_API_v1.4.md) menjelaskan perbedaan integrasi.
+Backend tetap satu aplikasi Express, SQL langsung, dan lima tabel bisnis aktif. Tidak ditambahkan ORM, service baru, antrean, atau tabel dashboard/waste/chat. Folder aktif `src/v12` diganti `src/api`; fungsi dan percabangan ditulis pada beberapa baris agar alurnya mudah dibaca. [README backend](../../backend/README.md) menjadi panduan mulai yang ringkas; [kontrak v1.4](../aktif/Kontrak_API_v1.4.md) menjelaskan perbedaan integrasi.
 
 | Bagian | Sebelumnya | Sekarang |
 |---|---|---|

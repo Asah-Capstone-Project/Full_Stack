@@ -1,6 +1,6 @@
 # Kesiapan integrasi backend dengan AE
 
-Lingkup: backend Bananettes v1.4. Acuan payload adalah [Kontrak API bagian 5](Kontrak_API_v1.4.md#5-kontrak-back-end-ke-layanan-ai-ae). Implementasi model dan training tetap menjadi bagian tim AE/DS.
+Lingkup: backend Bananettes v1.4. Acuan payload adalah [Kontrak API bagian 5](../aktif/Kontrak_API_v1.4.md#5-kontrak-back-end-ke-layanan-ai-ae). Implementasi model dan training tetap menjadi bagian tim AE/DS.
 
 ## Pembaruan 3 Desember 2026
 

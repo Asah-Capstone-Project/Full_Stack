@@ -1,6 +1,6 @@
 # Ringkasan perubahan v1.4
 
-Tanggal revisi: 3 Desember 2026. Awalan endpoint tetap `/api/v1`; health version menjadi `1.4.0`. Daftar 25 endpoint, autentikasi, pagination, format uang string, dan envelope mengikuti [v1.3](Kontrak_API_v1.3.md), kecuali perubahan di bawah. Acuan lengkap tersedia di [Kontrak API v1.4](Kontrak_API_v1.4.md).
+Tanggal revisi: 3 Desember 2026. Awalan endpoint tetap `/api/v1`; health version menjadi `1.4.0`. Daftar 25 endpoint, autentikasi, pagination, format uang string, dan envelope mengikuti [v1.3](../arsip/v1.3/Kontrak_API_v1.3.md), kecuali perubahan di bawah. Acuan lengkap tersedia di [Kontrak API v1.4](../aktif/Kontrak_API_v1.4.md).
 
 ## Penjualan dan impor
 

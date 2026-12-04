@@ -1,6 +1,6 @@
 # Arsitektur backend v1.4
 
-3 Desember 2026. Acuan implementasi lokal; deployment operasional v1.4 belum dijalankan.
+Rancangan 3 Desember 2026; acuan arsitektur implementasi v1.4. Status penerapan dicatat terpisah di [README backend](../../backend/README.md#staging-dan-deployment). Catatan tersebut memuat migrasi/deploy 3 Desember dan hasil impor 4 Desember; bukan pemeriksaan langsung layanan saat dokumen ini dibaca.
 
 ## Alur runtime
 
@@ -38,4 +38,4 @@ Keterangan ini mencatat percakapan dan keadaan proyek saat itu, bukan perbanding
 | Chat | Opsional dan stateless; kerangka AE masih 501, gateway memetakan menjadi 503 |
 | Arsip | Log impor lama dipindah schema; tidak berada pada jalur impor baru |
 
-Lihat delapan halaman [diagram v1.4](desain-v1.4/README.md), [PDM lengkap](PDM_BACKEND_v1.4.md), dan [kontrak API](Kontrak_API_v1.4.md).
+Lihat delapan halaman [diagram v1.4](../desain-v1.4/README.md), [PDM lengkap](PDM_BACKEND_v1.4.md), dan [kontrak API](Kontrak_API_v1.4.md).

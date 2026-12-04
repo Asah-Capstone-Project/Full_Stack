@@ -2,7 +2,7 @@
 
 Tanggal: 2 Desember 2026 (WITA). Lingkup: backend ASAH 2026 / A26-CS048.
 
-Status dokumen: arsip kajian awal sebelum implementasi. Arahan lanjutan telah diterapkan pada v1.4; lihat [hasil implementasi](BACKEND_SEDERHANA_v1.4.md) dan [kontrak aktif](Kontrak_API_v1.4.md). Pernyataan kondisi backend di bawah menggambarkan keadaan sebelum revisi, bukan status terbaru.
+Status dokumen: arsip kajian awal sebelum implementasi. Arahan lanjutan telah diterapkan pada v1.4; lihat [hasil implementasi](BACKEND_SEDERHANA_v1.4.md) dan [kontrak aktif](../aktif/Kontrak_API_v1.4.md). Pernyataan kondisi backend di bawah menggambarkan keadaan sebelum revisi, bukan status terbaru.
 
 ## 1. Kesimpulan
 

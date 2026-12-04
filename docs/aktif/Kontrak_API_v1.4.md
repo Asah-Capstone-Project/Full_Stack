@@ -2,7 +2,7 @@
 
 Tim A26-CS048 | 3 Desember 2026 | Acuan implementasi lokal, belum deployment v1.4.
 
-Dokumen lengkap ini menggantikan v1.3 untuk integrasi. Base path tetap `/api/v1`. Semua angka/UUID contoh adalah ilustrasi format kecuali rekonsiliasi DS yang disebutkan eksplisit. Gunakan UUID dari lingkungan API yang diakses. PDM dan arsitektur: [paket desain v1.4](desain-v1.4/README.md).
+Dokumen lengkap ini menggantikan v1.3 untuk integrasi. Base path tetap `/api/v1`. Semua angka/UUID contoh adalah ilustrasi format kecuali rekonsiliasi DS yang disebutkan eksplisit. Gunakan UUID dari lingkungan API yang diakses. PDM dan arsitektur: [paket desain v1.4](../desain-v1.4/README.md).
 
 ## 1. Aturan umum
 
@@ -1337,7 +1337,7 @@ Kode error lengkap: [kode_error.json](kode_error.json). Postman: [koleksi v1.4](
 
 ## 9. Status integrasi dan deployment
 
-Dokumen menggambarkan kode lokal v1.4 yang telah diuji. Deployment/migrasi database operasional v1.4 belum dijalankan. AE nyata dan UI akhir tetap memerlukan pengujian bersama. Tanggal, satuan, dan angka contoh UI tidak menjadi data operasional otomatis.
+Dokumen menjadi acuan kode v1.4. Status penerapan dicatat terpisah di [README backend](../../backend/README.md#staging-dan-deployment): log operator 3 Desember 2026 mencatat migrasi/deploy v1.4 berhasil dan 22 smoke test lulus; catatan 4 Desember memuat hasil impor/dashboard. Ini bukti bertanggal, bukan pemeriksaan langsung layanan. Integrasi AE nyata tetap belum terverifikasi dalam catatan tersebut. Tanggal, satuan, dan angka contoh UI tidak menjadi data operasional otomatis.
 
 Plan awal memakai Render. Deployment yang sudah digunakan tim adalah Vercel. Catatan pembahasan 28 November menyebut pilihan Vercel untuk opsi gratis dan deployment CLI; alasan khusus membatalkan Render belum ditemukan secara eksplisit. Catat ini sebagai perubahan keputusan hosting, bukan klaim Render pasti berbayar atau gagal.
 
