@@ -8,3 +8,5 @@ npm-debug.log*
 
 # Local recovery journal for staging write tests
 .staging-write-tests/
+.staging-backups/
+.staging-data/

@@ -124,9 +124,23 @@ Hasil dan keterbatasan pemeriksaan revisi ini dicatat di [laporan v1.4](../docs/
 
 ## Staging dan deployment
 
-Staging tim: `https://bananettes-spk-api-staging.vercel.app/api/v1`. Revisi v1.4 ini masih perubahan lokal sampai migrasi dan deploy dilakukan. Project plan menyebut Render untuk BE; penggunaan Vercel adalah perbedaan deployment yang perlu dicatat dalam dokumentasi penyerahan. Batas unggahan BE saat ini 4 MiB, sedangkan mockup FE menyebut 10 MB; menyamakan batas tersebut di Vercel memerlukan penyesuaian jalur unggahan atau penggunaan deployment sesuai plan.
+Staging tim: `https://bananettes-spk-api-staging.vercel.app/api/v1`, dengan region `sin1` (Singapore) pada `vercel.json`. Berdasarkan log operator tanggal 3 Desember 2026, backup, migrasi v1.4, dan deploy berhasil; smoke test mencatat 22 lulus dan 0 gagal. Pada 4 Desember 2026, hasil impor dan dashboard FE menunjukkan 390 baris untuk Juni–Oktober, 1.057 unit terjual, dan pendapatan Rp70.397.722. Produksi harian belum tersedia dan integrasi AE aktif belum terverifikasi. Status ini merupakan catatan penerapan pada tanggal tersebut, bukan pemeriksaan otomatis kondisi layanan saat ini.
+
+Project plan menyebut Render untuk BE; penggunaan Vercel adalah perbedaan deployment yang perlu dicatat dalam dokumentasi penyerahan. Batas unggahan BE saat ini 4 MiB, sedangkan validasi FE pada `SalesBulkImportCard.jsx` memakai 5 MiB. Batas FE perlu diselaraskan oleh tim FE; backend akan menolak unggahan yang melewati batasnya.
 
 Skrip `npm run deploy:staging -- --check` memeriksa `.env.staging`. Setelah migrasi pada database staging yang sudah di-backup, `npm run deploy:staging` memasang konfigurasi pada proyek staging lalu deploy dan smoke test. Skrip tidak menjalankan migrasi/seed. `DATABASE_URL` langsung dipakai untuk migrasi; `DATABASE_URL_POOLED` dipasang sebagai koneksi runtime. JWT staging harus berbeda dari lingkungan utama. Pastikan minimum riwayat pada `.env.staging` bernilai 7 dan `CORS_ORIGIN` berisi origin FE sebenarnya.
+
+Jalankan `node tools/backup-staging.js` dari folder backend sebelum migrasi. Skrip memvalidasi pemisahan staging, membuat arsip `pg_dump` di `.staging-backups/`, lalu memeriksa daftar isinya dengan `pg_restore --list`. Opsi `--check` hanya memeriksa konfigurasi dan ketersediaan utilitas lokal. Versi `pg_dump` harus sesuai atau lebih baru dari server; gunakan `PG_DUMP_BIN` untuk menentukan executable lain. Pemeriksaan daftar isi belum membuktikan restore penuh. Folder `.staging-backups/` dan `.staging-data/` diabaikan Git dan Vercel karena memuat backup dan data sumber privat.
+
+Urutan penerapan perubahan berikutnya, dari folder `backend`:
+
+```bash
+node tools/backup-staging.js &&
+env -u DATABASE_URL npm run migrate -- up --envPath .env.staging &&
+npm run deploy:staging
+```
+
+Rangkaian berhenti jika salah satu langkah gagal. Akun dan produk staging yang sudah tersedia tidak perlu di-seed ulang. Impor data DS dilakukan satu kali melalui `POST /sales/imports`; setelah berhasil, periksa dashboard dengan `date_from=2026-06-01&date_to=2026-10-31`. Dari 487 baris sumber, 381 baris termasuk cakupan dan 106 dikecualikan. Agregasi menghasilkan 209 baris penjualan tercatat, lalu 181 baris nol asumsi ditambahkan dengan penanda, sehingga total 390. Jangan menyamakan nol asumsi dengan observasi penjualan atau produksi yang diketahui.
 
 `npm run test:deployed` secara bawaan memakai deployment utama lama. Untuk staging, atur `SMOKE_BASE_URL` ke alamat staging dan `DOTENV_CONFIG_PATH=.env.staging`; kredensial hanya dipakai pada target yang dipercaya. Gunakan [Postman v1.4](../docs/Bananettes_SPK_v1.4.postman_collection.json) untuk request terbaru dan filter dataset historis; pilih berkas unggahan sendiri. Koleksi v1.3 tetap menjadi arsip.
 
