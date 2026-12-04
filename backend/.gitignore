@@ -10,3 +10,7 @@ coverage/
 
 # Local recovery journal for staging write tests
 .staging-write-tests/
+
+# Private staging backups and source data; never deploy or commit these.
+.staging-backups/
+.staging-data/

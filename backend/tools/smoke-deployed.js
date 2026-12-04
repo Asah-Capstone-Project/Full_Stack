@@ -50,7 +50,7 @@ async function check(label, run) {
 }
 
 console.log(`Target: ${base.origin}${base.pathname}`);
-const healthy = await check('health v1.3', async () => {
+const healthy = await check('health v1.4', async () => {
   const r = await request('/health'); envelope(r, 200);
   expect(r.json.data?.service === 'bananettes-api' && r.json.data?.version === '1.4.0' && r.json.data?.status === 'ok', 'Unexpected application service/version/status');
 });
