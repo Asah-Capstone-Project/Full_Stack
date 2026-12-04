@@ -2,6 +2,8 @@
 
 A26-CS048 | 3 Desember 2026. Mengganti paket rancangan v1.2 sebagai acuan kode backend terbaru. Dokumen menjelaskan implementasi lokal v1.4; bukan klaim deployment operasional sudah diperbarui.
 
+Paket ini merupakan ekspor desain bertanggal 3 Desember 2026. Keterangan deployment pada PDF/diagram mengikuti waktu ekspor; baca [catatan staging backend](../../backend/README.md#staging-dan-deployment) untuk pembaruan penerapan. Sumber kontrak aktif tersedia melalui [indeks dokumentasi](../README.md).
+
 ## Berkas utama
 
 | Berkas | Isi |
@@ -12,7 +14,7 @@ A26-CS048 | 3 Desember 2026. Mengganti paket rancangan v1.2 sebagai acuan kode b
 | [PDF arsitektur](pdf/03_Arsitektur_Backend_v1.4.pdf) | Runtime, CI/deployment, keputusan Vercel/Render dan batas integrasi |
 | [PDF kontrak API](pdf/04_Kontrak_API_v1.4.pdf) | Kontrak lengkap 25 endpoint FE-BE, kontrak AE, dan format DS |
 | [PDF kode error](pdf/05_Kode_Error_v1.4.pdf) | Error utama, detail validasi, dan kode yang disimpan pada run |
-| [Postman v1.4](../Bananettes_SPK_v1.4.postman_collection.json) | 25 endpoint dengan tambahan skenario PATCH produksi null dan impor DS |
+| [Postman v1.4](../aktif/Bananettes_SPK_v1.4.postman_collection.json) | 25 endpoint dengan tambahan skenario PATCH produksi null dan impor DS |
 | [Schema hasil migrasi](schema.json) | Metadata PostgreSQL untuk memeriksa konsistensi PDM |
 
 PNG per halaman tersedia di `diagram/png/`: arsitektur, alur utama, ERD sederhana, PDM lengkap, siklus status, pemetaan halaman ke endpoint, alur error prediksi, dan chat opsional.
@@ -40,6 +42,8 @@ python3 docs/tools/build-design.py
 CLANG_MODULE_CACHE_PATH=/tmp/bananettes-swift-cache swift docs/tools/render-pdf.swift /tmp/bananettes-doc-jobs.json
 ```
 
-Perintah pertama membuat lalu membersihkan database lokal sementara. Dua perintah berikutnya menulis dokumentasi/ekspor, tidak mengubah backend atau data usaha. Sumber Markdown tetap tersedia di folder `docs/`.
+Perintah pertama membuat lalu membersihkan database lokal sementara. Dua perintah berikutnya menulis dokumentasi/ekspor, tidak mengubah backend atau data usaha. Sumber Markdown kontrak, PDM, arsitektur, dan kode error berada di `docs/aktif/`. Skrip membangun ulang PDM dan kode error di folder tersebut, lalu menyiapkan PDF dari sumber aktif. Hasil desain tetap berada di `docs/desain-v1.4/`.
+
+ZIP lama disimpan di [arsip paket v1.4](../arsip/paket-v1.4/Bananettes_Backend_v1.4.zip) dan tidak diperbarui oleh perintah di atas. Skrip layout masih memakai tanggal serta keterangan status ekspor 3 Desember; sesuaikan metadata itu saat menerbitkan ekspor baru dan periksa kesesuaiannya dengan sumber aktif.
 
 Database operasional, deployment, serta dokumen project plan asli tidak diubah dalam pembaruan dokumentasi ini. Artefak v1.2/v1.3 dipertahankan sebagai arsip.

@@ -10,14 +10,17 @@ Repository ini berisi frontend dan backend. Model serta layanan AI dikoordinasik
 |---|---|
 | Menjalankan backend, database, pengujian, atau deploy API | [README backend](backend/README.md) |
 | Menjalankan frontend dan menyiapkan integrasi API | [README frontend](frontend/README.md) |
-| Melihat endpoint, payload, respons, dan validasi | [Kontrak API v1.3](docs/Kontrak_API_v1.3.md) |
-| Mencoba API lewat Postman | [Koleksi Postman v1.3](docs/Bananettes_SPK_v1.3.postman_collection.json) |
-| Memahami produksi opsional dan keputusan yang masih terbuka | [Catatan revisi v1.3](docs/REVISI_v1.3_DAN_LANGKAH_SELANJUTNYA.md) |
-| Melihat cakupan dan bukti pengujian HTTP | [Laporan E2E](docs/PENGUJIAN_HTTP_E2E.md) |
+| Melihat endpoint, payload, respons, dan validasi | [Kontrak API v1.4](docs/aktif/Kontrak_API_v1.4.md) |
+| Mencoba API lewat Postman | [Koleksi Postman v1.4](docs/aktif/Bananettes_SPK_v1.4.postman_collection.json) |
+| Memahami perubahan backend v1.4 | [Catatan revisi v1.4](docs/laporan/REVISI_v1.4.md) |
+| Melihat hasil implementasi dan pengujian v1.4 | [Laporan backend v1.4](docs/laporan/BACKEND_SEDERHANA_v1.4.md) |
+| Mencari panduan, laporan terdahulu, atau arsip | [Indeks dokumentasi backend](docs/README.md) |
 
-**Gunakan kontrak v1.3 untuk integrasi.** Dokumen v1.2 dan `docs/kontrak-api.md` dipertahankan sebagai arsip. Laporan pengujian/revisi mencatat keadaan pada tanggal masing-masing; status terbaru dirangkum di bawah.
+**Gunakan kontrak v1.4 untuk integrasi backend.** Dokumen v1.2/v1.3 berada di [arsip](docs/arsip/README.md); [pintu masuk kontrak](docs/kontrak-api.md) mengarah ke versi aktif. Status penerapan backend yang terakhir dicatat tersedia di [README backend](backend/README.md#staging-dan-deployment).
 
-## Status per 29 November 2026
+## Riwayat status per 29 November 2026
+
+Bagian ini dipertahankan sebagai catatan historis v1.3 dan tidak menunjukkan keadaan checkout atau deployment saat ini. Untuk acuan backend v1.4 dan laporan yang lebih baru, gunakan indeks di atas.
 
 | Bagian | Status yang sudah diketahui |
 |---|---|
@@ -28,7 +31,7 @@ Repository ini berisi frontend dan backend. Model serta layanan AI dikoordinasik
 | AE | Integrasi layanan/model asli belum terverifikasi. Pengujian otomatis memakai AE tiruan. |
 | DS | Pemetaan dataset, satuan produk, dan temuan analisis masih perlu dikonfirmasi bersama tim. |
 
-Tes staging mencakup login, pembacaan data, POST/PATCH/DELETE penjualan, impor CSV/XLSX, dan total dashboard. Akun, produk, penjualan, serta log impor sementara telah dibersihkan. E2E lokal terbaru mencatat **23 hasil lulus, 0 gagal, 0 dilewati**, termasuk pemulihan cleanup setelah koneksi ditutup. Alur browser FE–BE dan AI asli masih perlu diuji. CORS yang sudah diuji adalah `http://localhost:5173`. Petunjuk dan batas tes tulis ada di [README backend](backend/README.md#tes-tulis-staging-melalui-vercel).
+Tes staging mencakup login, pembacaan data, POST/PATCH/DELETE penjualan, impor CSV/XLSX, dan total dashboard. Akun, produk, penjualan, serta log impor sementara telah dibersihkan. E2E lokal pada tanggal tersebut mencatat **23 hasil lulus, 0 gagal, 0 dilewati**, termasuk pemulihan cleanup setelah koneksi ditutup. Alur browser FE–BE dan AI asli masih perlu diuji. CORS yang sudah diuji adalah `http://localhost:5173`. Riwayat pemeriksaannya ada di [laporan HTTP v1.3](docs/laporan/PENGUJIAN_HTTP_E2E.md); petunjuk operasional terbaru ada di [README backend](backend/README.md#staging-dan-deployment).
 
 ## Struktur dan teknologi
 
@@ -46,7 +49,7 @@ Frontend memanggil backend; backend mengakses PostgreSQL dan layanan AE. Kredens
 Gunakan **Node.js 22.13+** dan npm. Untuk backend lokal, siapkan PostgreSQL 15+ dengan database khusus pengembangan. Dependensi dipasang terpisah di `backend/` dan `frontend/`; tidak ada perintah npm gabungan di root.
 
 1. Clone repository tim, lalu buka folder root repository ini.
-2. Ikuti [setup backend](backend/README.md#menjalankan-backend-lokal), atau gunakan staging bila hanya mengerjakan integrasi frontend.
+2. Ikuti [setup backend](backend/README.md#menjalankan-secara-lokal), atau gunakan staging bila hanya mengerjakan integrasi frontend.
 3. Ikuti [setup frontend](frontend/README.md#menjalankan-frontend-lokal) di terminal lain.
 4. Gunakan alamat API yang sesuai dan samakan origin frontend dengan `CORS_ORIGIN` backend.
 

@@ -1,5 +1,7 @@
 # Pengujian HTTP backend Bananettes
 
+> LAPORAN HISTORIS v1.3 — pemeriksaan 29–30 November 2026. Hasil dan skenario di bawah berlaku pada revisi saat itu. Untuk hasil v1.4, lihat [laporan implementasi](BACKEND_SEDERHANA_v1.4.md); untuk menjalankan tes saat ini, ikuti [README backend](../../backend/README.md#pengujian).
+
 Pengujian ini menjalankan entry server backend asli sebagai proses terpisah, PostgreSQL lokal sementara, dan server HTTP AE tiruan. Tujuannya memeriksa alur antarlayanan sebelum AE asli tersedia.
 
 ## Hasil lokal terbaru — pembacaan respons AE
@@ -24,7 +26,7 @@ Runner `backend/tools/test-staging-write.js` menguji POST/PATCH/DELETE, duplikat
 
 `backend/e2e/staging-write.test.js` menguji runner lewat PostgreSQL dan HTTP lokal, termasuk respons hilang setelah INSERT, ID respons milik penjualan lain, penanda cleanup berbeda, dan koneksi fixture yang sudah ditutup. Kasus ini menjaga agar pemulihan tidak menghapus data di luar run.
 
-Hasil staging tidak menguji prediksi/AE asli atau browser frontend. Hasil CI setelah push masih perlu diperiksa. Petunjuk menjalankan kembali dan pemulihan tersedia di [README backend](../backend/README.md#tes-tulis-staging-melalui-vercel).
+Hasil staging tidak menguji prediksi/AE asli atau browser frontend. Hasil CI setelah push masih perlu diperiksa. Petunjuk operasional terbaru tersedia di [README backend](../../backend/README.md#staging-dan-deployment).
 
 ## Hasil awal sebelum penambahan tes tulis staging
 

@@ -2,7 +2,7 @@
 from pathlib import Path
 from PIL import ImageFont
 import json,re,html,xml.etree.ElementTree as ET
-ROOT=Path(__file__).resolve().parents[2]; DOC=ROOT/'docs'; OUT=DOC/'desain-v1.4'
+ROOT=Path(__file__).resolve().parents[2]; DOC=ROOT/'docs'; ACTIVE=DOC/'aktif'; OUT=DOC/'desain-v1.4'
 SCHEMA=json.loads((OUT/'schema.json').read_text())
 BG='FBF8F1'; INK='352721'; GOLD='BC8B2C'; MUTED='776A5F'; LINE='D8CDBA'; WHITE='FFFFFF'; GREEN='E6F0E6'; RED='F8E5DE'
 FONT='/System/Library/Fonts/Supplemental/Arial.ttf'; BOLD='/System/Library/Fonts/Supplemental/Arial Bold.ttf'; MONO='/System/Library/Fonts/Menlo.ttc'
@@ -237,7 +237,7 @@ for p in pages:
 ET.indent(mx);ET.ElementTree(mx).write(OUT/'diagram/Bananettes_Backend_v1.4.drawio',encoding='utf-8',xml_declaration=True)
 
 # Complete physical model from the introspected schema, including checks and indexes.
-md=['# PDM Backend Bananettes v1.4','','3 Desember 2026. Struktur diambil dari delapan migrasi pada database PostgreSQL lokal sementara; database tersebut dibersihkan setelah ekspor. Lima tabel berikut adalah tabel bisnis aktif.','', '![PDM lengkap](desain-v1.4/diagram/png/04_pdm_lengkap.png)','','PK = primary key; FK = foreign key. Semua FK aktif memakai ON DELETE RESTRICT. import_id merupakan ID kelompok, bukan FK ke tabel log.','']
+md=['# PDM Backend Bananettes v1.4','','3 Desember 2026. Struktur diambil dari delapan migrasi pada database PostgreSQL lokal sementara; database tersebut dibersihkan setelah ekspor. Lima tabel berikut adalah tabel bisnis aktif.','', '![PDM lengkap](../desain-v1.4/diagram/png/04_pdm_lengkap.png)','','PK = primary key; FK = foreign key. Semua FK aktif memakai ON DELETE RESTRICT. import_id merupakan ID kelompok, bukan FK ke tabel log.','']
 for name,t in SCHEMA['tables'].items():
  md+=['## '+name,'','| Kolom | Tipe PostgreSQL | Nullable | Default / generated |','|---|---|---|---|']
  for c in t['columns']:
@@ -246,7 +246,7 @@ for name,t in SCHEMA['tables'].items():
  md+=['','Constraint:','']+[f"- `{c['name']}`: `{c['definition']}`" for c in t['constraints']]
  md+=['','Indeks:','']+[f"- `{i['definition']}`" for i in t['indexes']]+['']
 md+=['## View evaluasi dan arsip','','`v_prediction_evaluation` memilih satu run sukses terbaru per target/produk yang selesai sebelum tanggal target WITA. Join penjualan hanya data actual teramati (`NOT is_inferred_zero`). Penjualan belum tercatat tetap NULL; aktual nol masuk MAE tetapi tidak MAPE.','','`backend_archive.sales_imports` menyimpan log lama. `legacy_v01` mempertahankan data versi awal. Keduanya tidak menjadi tabel bisnis aktif. pgmigrations hanya pencatat migrasi. Tidak ada tabel chat, waste atau dashboard baru.','','## Aturan bisnis utama','','- Satu produk per tanggal penjualan. Angka negatif ditolak. Terjual tidak melebihi produksi jika produksi diketahui.','- Produksi boleh NULL; generated waste ikut NULL. Tidak diisi dengan produksi rekaan.','- Flag is_inferred_zero hanya boleh true ketika sold=0, amount=0 dan produksi NULL.','- request_key unik dan hanya satu processing per target; satu item per run/produk.','- Trigger updated_at berlaku pada users, products, daily_sales.','- Identitas/nama produk dan snapshot input menjaga riwayat prediksi.','', 'Sumber: backend/sql/Bananettes_Schema.sql + migrasi produksi opsional v1.3 + migrasi penyederhanaan v1.4. SQL baseline lama tidak diganti; gunakan npm run migrate up.']
-(DOC/'PDM_BACKEND_v1.4.md').write_text('\n'.join(md)+'\n')
+(ACTIVE/'PDM_BACKEND_v1.4.md').write_text('\n'.join(md)+'\n')
 
 # Readable PDF from Markdown with automatic page breaks and table-cell wrapping.
 def pdf_document(path,title):
@@ -314,9 +314,9 @@ errors += [f"| {r['code']} | {r['http']} | {r['when']} | {r['frontend_action']} 
 errors += ['','## Detail validasi','','| Kode | Kondisi | Pesan |','|---|---|---|']+[f"| {r['code']} | {r['when']} | {r['message']} |" for r in cat['detail_codes']]
 errors += ['','## Kode tersimpan pada run','','| Kolom | Kode | Arti |','|---|---|---|']+[f"| {r['column']} | {r['code']} | {r['meaning']} |" for r in cat['stored_codes']]
 errors += ['','Kode endpoint dan envelope lengkap tersedia di kode_error.json serta Kontrak_API_v1.4.md. Error global RATE_LIMITED, ROUTE_NOT_FOUND dan INTERNAL_ERROR tetap berlaku. Log impor aktif tidak disimpan; request_id dan import_id (jika tersedia) hanya identitas diagnosis/kelompok.']
-(DOC/'KODE_ERROR_v1.4.md').write_text('\n'.join(errors)+'\n')
+(ACTIVE/'KODE_ERROR_v1.4.md').write_text('\n'.join(errors)+'\n')
 jobs=[dict(file=str(OUT/'pdf/01_Diagram_Backend_v1.4.pdf'),title='Diagram Backend Bananettes v1.4',png_dir=str(OUT/'diagram/png'),pages=[p.data() for p in pages])]
 for fn,title,target in [('PDM_BACKEND_v1.4.md','PDM Backend v1.4','02_PDM_Backend_v1.4.pdf'),('ARSITEKTUR_BACKEND_v1.4.md','Arsitektur Backend v1.4','03_Arsitektur_Backend_v1.4.pdf'),('Kontrak_API_v1.4.md','Kontrak API v1.4','04_Kontrak_API_v1.4.pdf'),('KODE_ERROR_v1.4.md','Kode error v1.4','05_Kode_Error_v1.4.pdf')]:
- jobs.append(dict(file=str(OUT/'pdf'/target),title=title,pages=pdf_document(DOC/fn,title)))
+ jobs.append(dict(file=str(OUT/'pdf'/target),title=title,pages=pdf_document(ACTIVE/fn,title)))
 Path('/tmp/bananettes-doc-jobs.json').write_text(json.dumps(jobs,ensure_ascii=False))
 print('Draw.io 8 halaman; spesifikasi PDF/PNG siap:',[(j['title'],len(j['pages'])) for j in jobs])

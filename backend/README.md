@@ -2,7 +2,9 @@
 
 API untuk login owner, penjualan, impor data DS, dashboard, prediksi, dan penjelasan AE. Dibuat dengan Express dan PostgreSQL, tanpa ORM atau lapisan repository tambahan. Node.js 22.13+ dan PostgreSQL 15+ diperlukan.
 
-[Kontrak API lengkap v1.4](../docs/Kontrak_API_v1.4.md) · [Hasil penyederhanaan dan rubrik](../docs/BACKEND_SEDERHANA_v1.4.md) · [Panduan AE](../docs/INTEGRASI_AE.md)
+[Kontrak API lengkap v1.4](../docs/aktif/Kontrak_API_v1.4.md) · [Hasil penyederhanaan dan rubrik](../docs/laporan/BACKEND_SEDERHANA_v1.4.md) · [Panduan AE](../docs/panduan/INTEGRASI_AE.md)
+
+[Indeks dokumentasi backend](../docs/README.md) memisahkan acuan aktif, panduan, laporan bertanggal, dan arsip versi lama.
 
 ## Mulai dari alur ini
 
@@ -63,7 +65,7 @@ Migrasi mengubah database yang ditunjuk konfigurasi. Seed membuat/memperbarui ow
 
 API lokal: `http://localhost:3000/api/v1`. `GET /health` mengembalikan versi `1.4.0`; `GET /health/ready` memeriksa koneksi database. Readiness tidak membuktikan kelengkapan migrasi atau ketersediaan AE.
 
-Untuk upgrade v1.3, simpan backup lalu jalankan migrasi baru sebelum menyalakan kode v1.4. Data penjualan dan prediksi dipertahankan. Jangan mengedit/mengulang SQL baseline lama secara manual. Database v0.1 mengikuti [panduan upgrade](../docs/UPGRADE_v1.2.md). Migrasi v1.4 tidak menyediakan rollback otomatis karena impor baru tidak mempunyai log model lama.
+Untuk upgrade v1.3, simpan backup lalu jalankan migrasi baru sebelum menyalakan kode v1.4. Data penjualan dan prediksi dipertahankan. Jangan mengedit/mengulang SQL baseline lama secara manual. Database v0.1 mengikuti [panduan upgrade](../docs/panduan/UPGRADE_v1.2.md). Migrasi v1.4 tidak menyediakan rollback otomatis karena impor baru tidak mempunyai log model lama.
 
 ## Input penjualan dan file DS
 
@@ -120,7 +122,7 @@ Untuk mencoba alur lokal, jalankan `npm run mock:ai` di terminal lain dan isi `A
 
 Dua suite database memerlukan `TEST_DATABASE_URL` pada database `_test` dan `TEST_UPGRADE_DATABASE_URL` pada database kosong terpisah `_upgrade_test`. Keduanya dibaca dari environment proses. E2E memerlukan PostgreSQL loopback dengan izin `CREATEDB`; `E2E_ADMIN_DATABASE_URL` dapat mengatur koneksinya. Jangan memakai database operasional untuk tes. Backend CI menyiapkan PostgreSQL dan menjalankan lint, migrasi, unit/integrasi, serta E2E.
 
-Hasil dan keterbatasan pemeriksaan revisi ini dicatat di [laporan v1.4](../docs/BACKEND_SEDERHANA_v1.4.md). Laporan tes/deploy v1.3 sebelumnya tidak membuktikan migrasi v1.4 sudah lulus.
+Hasil dan keterbatasan pemeriksaan revisi ini dicatat di [laporan v1.4](../docs/laporan/BACKEND_SEDERHANA_v1.4.md). Laporan tes/deploy v1.3 sebelumnya tidak membuktikan migrasi v1.4 sudah lulus.
 
 ## Staging dan deployment
 
@@ -142,6 +144,6 @@ npm run deploy:staging
 
 Rangkaian berhenti jika salah satu langkah gagal. Akun dan produk staging yang sudah tersedia tidak perlu di-seed ulang. Impor data DS dilakukan satu kali melalui `POST /sales/imports`; setelah berhasil, periksa dashboard dengan `date_from=2026-06-01&date_to=2026-10-31`. Dari 487 baris sumber, 381 baris termasuk cakupan dan 106 dikecualikan. Agregasi menghasilkan 209 baris penjualan tercatat, lalu 181 baris nol asumsi ditambahkan dengan penanda, sehingga total 390. Jangan menyamakan nol asumsi dengan observasi penjualan atau produksi yang diketahui.
 
-`npm run test:deployed` secara bawaan memakai deployment utama lama. Untuk staging, atur `SMOKE_BASE_URL` ke alamat staging dan `DOTENV_CONFIG_PATH=.env.staging`; kredensial hanya dipakai pada target yang dipercaya. Gunakan [Postman v1.4](../docs/Bananettes_SPK_v1.4.postman_collection.json) untuk request terbaru dan filter dataset historis; pilih berkas unggahan sendiri. Koleksi v1.3 tetap menjadi arsip.
+`npm run test:deployed` secara bawaan memakai deployment utama lama. Untuk staging, atur `SMOKE_BASE_URL` ke alamat staging dan `DOTENV_CONFIG_PATH=.env.staging`; kredensial hanya dipakai pada target yang dipercaya. Gunakan [Postman v1.4](../docs/aktif/Bananettes_SPK_v1.4.postman_collection.json) untuk request terbaru dan filter dataset historis; pilih berkas unggahan sendiri. Koleksi v1.3 tetap menjadi arsip.
 
-Diagram dan PDM yang sesuai migrasi terbaru: [paket desain v1.4](../docs/desain-v1.4/README.md). Catatan alasan hosting: [arsitektur](../docs/ARSITEKTUR_BACKEND_v1.4.md#keputusan-hosting-yang-dapat-dikonfirmasi).
+Diagram dan PDM yang sesuai migrasi terbaru: [paket desain v1.4](../docs/desain-v1.4/README.md). Catatan alasan hosting: [arsitektur](../docs/aktif/ARSITEKTUR_BACKEND_v1.4.md#keputusan-hosting-yang-dapat-dikonfirmasi).

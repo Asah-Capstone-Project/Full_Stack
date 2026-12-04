@@ -2,7 +2,7 @@
 
 3 Desember 2026. Struktur diambil dari delapan migrasi pada database PostgreSQL lokal sementara; database tersebut dibersihkan setelah ekspor. Lima tabel berikut adalah tabel bisnis aktif.
 
-![PDM lengkap](desain-v1.4/diagram/png/04_pdm_lengkap.png)
+![PDM lengkap](../desain-v1.4/diagram/png/04_pdm_lengkap.png)
 
 PK = primary key; FK = foreign key. Semua FK aktif memakai ON DELETE RESTRICT. import_id merupakan ID kelompok, bukan FK ke tabel log.
 

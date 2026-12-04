@@ -1,5 +1,7 @@
 # Revisi produksi opsional dan langkah selanjutnya
 
+> ARSIP v1.3 — catatan revisi 28 November 2026. Acuan aktif: [kontrak v1.4](../../aktif/Kontrak_API_v1.4.md). Status, langkah berikutnya, dan perintah Git di bawah merupakan catatan pekerjaan saat itu; gunakan [README backend](../../../backend/README.md) untuk prosedur saat ini.
+
 Tanggal: 28 November 2026, WITA. Lingkup: kode backend dan dokumentasi di `Full_Stack`. Revisi ini menerima data penjualan yang produksi hariannya belum diketahui. Pengguna menjalankan sendiri perintah Git, migrasi database aplikasi, dan deployment. Tidak ada commit, push, atau perubahan database operasional yang dilakukan dalam pekerjaan ini.
 
 ## 1. Acuan yang diperiksa

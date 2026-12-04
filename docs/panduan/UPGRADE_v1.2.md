@@ -1,5 +1,7 @@
 # Upgrade aplikasi v0.1 ke v1.2
 
+> Panduan tahap migrasi lama untuk database v0.1. Acuan aplikasi aktif adalah [v1.4](../aktif/Kontrak_API_v1.4.md); jalankan prosedur migrasi terbaru dari [README backend](../../backend/README.md#menjalankan-secara-lokal). Uraian skema dan keterbatasan pengujian di bawah mencatat tahap v1.2, bukan hasil akhir seluruh migrasi saat ini. Perintah npm dijalankan dari folder `backend/`.
+
 Ini perubahan kontrak yang tidak kompatibel dengan pemanggilan API lama. Login username, field camelCase/`total_price`, `PUT /sales`, bulk JSON, serta AE `/predict` dan `/explain` diganti oleh kontrak v1.2.
 
 ## Database baru

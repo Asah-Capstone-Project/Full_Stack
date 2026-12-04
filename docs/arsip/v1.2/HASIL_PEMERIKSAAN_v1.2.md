@@ -1,5 +1,7 @@
 # Hasil pemeriksaan aplikasi Bananettes
 
+> ARSIP v1.2 — hasil pemeriksaan 23 November 2026. Acuan aktif: [kontrak v1.4](../../aktif/Kontrak_API_v1.4.md). Temuan di bawah menggambarkan revisi lama.
+
 Tanggal: 23 November 2026 (WITA). Aplikasi sumber: `bananettes-spk.zip` v0.1. Acuan terbaru: `Bananettes_Backend_v1.2.zip`, Kontrak API v1.2 tanggal 21 November 2026. Dokumen acuan/PDM tidak diubah.
 
 **Aplikasi awal belum sesuai.** Revisi ini menyesuaikan kode backend serta bahan pendukung aplikasi. Arsip sumber tidak memuat frontend atau berkas Android `.apk`; pemeriksaan tampilan/alur frontend tidak dapat dilakukan dari arsip ini.
@@ -36,7 +38,7 @@ Lingkungan ini menolak pembuatan shared memory PostgreSQL dan pembukaan port lok
 
 ## Hal yang perlu diperhatikan saat memakai revisi
 
-- Jalankan uji PostgreSQL/upgrade pada database terpisah sebelum memakai data bisnis. Petunjuk ada di `backend/README.md` dan `docs/UPGRADE_v1.2.md`.
+- Jalankan uji PostgreSQL/upgrade pada database terpisah sebelum memakai data bisnis. Petunjuk ada di [README backend](../../../backend/README.md) dan [panduan upgrade](../../panduan/UPGRADE_v1.2.md).
 - Prediksi lama tetap ada di `legacy_v01`, tetapi tidak dibuat seolah memiliki snapshot v1.2. Riwayat v1.2 dimulai dari permintaan baru.
 - Kontrak masih berstatus usulan tim. Riwayat minimum 14/56 hari mengikuti default usulan v1.2 dan dapat dikonfigurasi.
 - Jalur upstream chat `/v1/assistant/chat` perlu disepakati dengan AE karena referensi hanya menetapkan kontrak endpoint chat backend. Forecast/explanation memakai jalur yang sudah tertulis dalam referensi.
