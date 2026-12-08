@@ -5,6 +5,7 @@ export const ERROR_CODES = {
   IMPORT_TOO_MANY_ROWS: 'IMPORT_TOO_MANY_ROWS',
   NO_ACTIVE_PRODUCTS: 'NO_ACTIVE_PRODUCTS',
   INSUFFICIENT_HISTORY: 'INSUFFICIENT_HISTORY',
+  INCOMPLETE_HISTORY: 'INCOMPLETE_HISTORY',
   INVALID_CREDENTIALS: 'INVALID_CREDENTIALS',
   UNAUTHORIZED: 'UNAUTHORIZED',
   ACCOUNT_INACTIVE: 'ACCOUNT_INACTIVE',
@@ -41,6 +42,8 @@ export const ERROR_MESSAGES = {
     'Belum ada produk aktif untuk diprediksi.',
   [ERROR_CODES.INSUFFICIENT_HISTORY]:
     'Data penjualan belum cukup untuk membuat prediksi.',
+  [ERROR_CODES.INCOMPLETE_HISTORY]:
+    'Riwayat produk belum lengkap pada beberapa tanggal. Lengkapi catatan penjualan; isi nol hanya jika benar-benar tidak terjual.',
   [ERROR_CODES.INVALID_CREDENTIALS]: 'Email atau kata sandi salah.',
   [ERROR_CODES.UNAUTHORIZED]: 'Sesi berakhir. Silakan masuk kembali.',
   [ERROR_CODES.ACCOUNT_INACTIVE]: 'Akun ini tidak dapat digunakan.',

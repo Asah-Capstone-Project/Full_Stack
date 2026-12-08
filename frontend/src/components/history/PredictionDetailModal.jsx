@@ -132,6 +132,24 @@ export default function PredictionDetailModal({ runId, onClose }) {
   const badge = run ? getDetailStatusBadge(run.status) : null;
   const StatusIcon = badge?.icon;
 
+  const dataQuality =
+    run?.data_quality && typeof run.data_quality === 'object'
+      ? run.data_quality
+      : null;
+  const inferredZeroEntries =
+    toSafeNumber(dataQuality?.inferred_zero_entries) ?? 0;
+  const observedEntries = toSafeNumber(dataQuality?.observed_entries);
+  const isNotOperationallyReady = Boolean(
+    dataQuality &&
+      (dataQuality.operational_ready === false ||
+        dataQuality.data_fresh === false),
+  );
+  const combinedNote =
+    run?.note ||
+    (dataQuality?.note && dataQuality.note !== run?.note
+      ? dataQuality.note
+      : null);
+
   return (
     <div
       role="dialog"
@@ -244,19 +262,40 @@ export default function PredictionDetailModal({ runId, onClose }) {
             {/* Metadata Run */}
             <div className="rounded-2xl border border-neutral-border bg-neutral-bg p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                {badge && (
-                  <span
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold ${badge.className}`}
-                  >
-                    <StatusIcon
-                      className={`h-3.5 w-3.5 shrink-0 ${
-                        badge.spin ? 'animate-spin' : ''
-                      }`}
-                      aria-hidden="true"
-                    />
-                    <span>{badge.label}</span>
-                  </span>
-                )}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {badge && (
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold ${badge.className}`}
+                    >
+                      <StatusIcon
+                        className={`h-3.5 w-3.5 shrink-0 ${
+                          badge.spin ? 'animate-spin' : ''
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <span>{badge.label}</span>
+                    </span>
+                  )}
+
+                  {isNotOperationallyReady && (
+                    <span className="rounded-full border border-brand-primary bg-brand-yellow-soft px-2.5 py-0.5 text-[10.5px] font-semibold text-brand-secondary">
+                      Data historis (belum segar)
+                    </span>
+                  )}
+
+                  {inferredZeroEntries > 0 && (
+                    <span
+                      title={
+                        observedEntries !== null
+                          ? `Observasi aktual: ${formatInteger(observedEntries)} baris, nol asumsi DS: ${formatInteger(inferredZeroEntries)} baris`
+                          : undefined
+                      }
+                      className="rounded-full border border-neutral-border bg-neutral-surface px-2.5 py-0.5 text-[10.5px] font-medium text-text-muted"
+                    >
+                      {formatInteger(inferredZeroEntries)} nol asumsi DS
+                    </span>
+                  )}
+                </div>
 
                 {run.status === 'succeeded' && items.length > 0 && (
                   <span className="text-[12.5px] font-bold text-brand-secondary">
@@ -312,14 +351,14 @@ export default function PredictionDetailModal({ runId, onClose }) {
                 </div>
               </div>
 
-              {/* Catatan Umur Data (bila data_age_days > 1) */}
-              {run.note && (
+              {/* Catatan Umur / Kualitas Data (bila data_age_days > 1 atau data_quality.note) */}
+              {combinedNote && (
                 <div className="flex items-start gap-2 rounded-xl border border-brand-primary/60 bg-brand-yellow-soft/80 px-3 py-2 text-[12px] leading-5 text-brand-secondary">
                   <Info
                     className="mt-0.5 h-3.5 w-3.5 shrink-0"
                     aria-hidden="true"
                   />
-                  <span>{run.note}</span>
+                  <span>{combinedNote}</span>
                 </div>
               )}
             </div>

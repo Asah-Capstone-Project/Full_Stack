@@ -23,6 +23,11 @@ function normalizePredictionError(err) {
         ERROR_MESSAGES[err.code] ||
         ERROR_MESSAGES[ERROR_CODES.INTERNAL_ERROR],
       details: Array.isArray(err.details) ? err.details : [],
+      meta: err.meta || {},
+      missingEntriesCount:
+        typeof err.meta?.missing_entries_count === 'number'
+          ? err.meta.missing_entries_count
+          : null,
       retryAfter: err.retryAfter ?? null,
       requestId: err.requestId || null,
       predictionRunId: err.predictionRunId || null,
@@ -33,6 +38,8 @@ function normalizePredictionError(err) {
     code: ERROR_CODES.INTERNAL_ERROR,
     message: ERROR_MESSAGES[ERROR_CODES.INTERNAL_ERROR],
     details: [],
+    meta: {},
+    missingEntriesCount: null,
     retryAfter: null,
     requestId: null,
     predictionRunId: null,

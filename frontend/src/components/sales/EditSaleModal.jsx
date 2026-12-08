@@ -115,10 +115,9 @@ export default function EditSaleModal({
       return;
     }
 
-    const allowEmptyProduced = sale.quantity_produced === null;
     const { errors, isValid, payload } = validateSaleFormValues(values, {
       todayWitaIso,
-      allowEmptyProduced,
+      allowEmptyProduced: true,
     });
 
     if (!isValid) {
@@ -357,7 +356,8 @@ export default function EditSaleModal({
                 htmlFor="edit-sale-produced"
                 className="block text-label-caption font-semibold text-brand-secondary"
               >
-                Jumlah Produksi
+                Jumlah Produksi{' '}
+                <span className="font-normal text-text-muted">(Opsional)</span>
               </label>
               <div className="relative">
                 <input
@@ -366,7 +366,7 @@ export default function EditSaleModal({
                   inputMode="numeric"
                   min="0"
                   step="1"
-                  placeholder={sale?.quantity_produced === null ? 'Kosong' : '0'}
+                  placeholder="Kosongkan jika tidak diketahui"
                   value={values.quantity_produced}
                   onChange={(event) =>
                     handleFieldChange('quantity_produced', event.target.value)

@@ -18,7 +18,7 @@ import {
   formatInteger,
 } from '../../utils/formatters';
 
-const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB client-side guard
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024; // 4 MiB (4.194.304 byte) sesuai Kontrak API v1.4
 const ALLOWED_EXTENSIONS = ['.csv', '.xlsx'];
 
 const TEMPLATE_COLUMNS = [
@@ -55,7 +55,7 @@ function validateFileBeforeUpload(file) {
   }
 
   if (file.size > MAX_UPLOAD_BYTES) {
-    return 'Ukuran file melebihi batas maksimal 5 MB.';
+    return ERROR_MESSAGES[ERROR_CODES.FILE_TOO_LARGE];
   }
 
   return null;
@@ -197,7 +197,12 @@ export default function SalesBulkImportCard({ onImported }) {
       {/* Daftar 5 Kolom Standar */}
       <div className="space-y-2">
         <p className="text-label-caption text-text-muted">
-          Format file wajib memuat 5 kolom terstandar sistem:
+          Format template operasional memuat 5 kolom terstandar sistem (mendukung
+          juga format dataset bersih DS dengan kolom{' '}
+          <code className="font-mono text-[11px] text-brand-secondary">
+            kategori_order
+          </code>
+          ):
         </p>
         <div className="flex flex-wrap gap-1.5">
           {TEMPLATE_COLUMNS.map((col) => (
@@ -288,7 +293,7 @@ export default function SalesBulkImportCard({ onImported }) {
           </span>
         </p>
         <p className="mt-1 text-[11px] leading-4 text-text-muted">
-          Maksimal ukuran file: 5 MB (Format: .csv, .xlsx)
+          Maksimal ukuran file: 4 MB / 4 MiB (Format: .csv, .xlsx)
         </p>
       </div>
 
@@ -346,18 +351,29 @@ export default function SalesBulkImportCard({ onImported }) {
       {importResult && (
         <div
           role="status"
-          className="rounded-2xl border border-brand-primary bg-brand-yellow-soft px-4 py-3.5 text-brand-secondary space-y-1.5"
+          className="rounded-2xl border border-brand-primary bg-brand-yellow-soft px-4 py-3.5 text-brand-secondary space-y-2"
         >
-          <div className="flex items-center gap-2 font-bold text-[13px]">
-            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Impor Rekap Berhasil</span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-bold text-[13px]">
+              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Impor Rekap Berhasil</span>
+            </div>
+            {importResult.format && (
+              <span className="rounded-full bg-brand-secondary px-2.5 py-0.5 text-[10.5px] font-semibold text-brand-yellow-soft">
+                {importResult.format === 'ds'
+                  ? 'Format Dataset DS'
+                  : 'Format Template'}
+              </span>
+            )}
           </div>
+
           <p className="text-[12.5px] leading-5">
             Berhasil menyimpan{' '}
             <strong>{formatInteger(importResult.inserted_rows)}</strong> dari{' '}
             <strong>{formatInteger(importResult.total_rows)}</strong> baris pada{' '}
             <span className="font-medium">{importResult.file_name}</span>.
           </p>
+
           {importResult.date_from && importResult.date_to && (
             <p className="text-[11.5px] text-brand-secondary/80">
               Rentang tanggal:{' '}
@@ -369,6 +385,47 @@ export default function SalesBulkImportCard({ onImported }) {
               </strong>
             </p>
           )}
+
+          {typeof importResult.inferred_zero_rows === 'number' &&
+            importResult.inferred_zero_rows > 0 && (
+              <p className="text-[11.5px] text-brand-secondary/85">
+                Termasuk{' '}
+                <strong>{formatInteger(importResult.inferred_zero_rows)}</strong>{' '}
+                baris nol asumsi DS (tanpa penjualan tercatat).
+              </p>
+            )}
+
+          {importResult.note && (
+            <p className="text-[11.5px] leading-4 text-brand-secondary/80 border-t border-brand-primary/40 pt-1.5">
+              {importResult.note}
+            </p>
+          )}
+
+          {Array.isArray(importResult.excluded_products) &&
+            importResult.excluded_products.length > 0 && (
+              <div className="rounded-xl border border-brand-primary/45 bg-neutral-surface/85 p-2.5 space-y-1.5">
+                <p className="text-[11px] font-bold text-brand-secondary">
+                  Produk dikecualikan dari cakupan SPK (
+                  {formatInteger(importResult.excluded_products.length)}):
+                </p>
+                <div className="max-h-28 overflow-y-auto space-y-1 text-[11px] text-text-muted">
+                  {importResult.excluded_products.map((item, idx) => (
+                    <div
+                      key={`${item.product_name}-${idx}`}
+                      className="flex items-center justify-between gap-2"
+                    >
+                      <span className="truncate font-medium text-brand-secondary">
+                        {item.product_name}
+                      </span>
+                      <span className="shrink-0">
+                        {formatInteger(item.rows)} brs •{' '}
+                        {formatInteger(item.quantity_sold)} pcs
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
         </div>
       )}
 
