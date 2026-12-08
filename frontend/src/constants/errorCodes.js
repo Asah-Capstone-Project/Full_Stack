@@ -20,6 +20,12 @@ export const ERROR_CODES = {
   AI_UNAVAILABLE: 'AI_UNAVAILABLE',
   AI_TIMEOUT: 'AI_TIMEOUT',
   NETWORK_ERROR: 'NETWORK_ERROR',
+  // Kode tersimpan pada prediction_runs (Kontrak API v1.4 / kode_error.json)
+  PROCESSING_TIMEOUT: 'PROCESSING_TIMEOUT',
+  EXPLANATION_TIMEOUT: 'EXPLANATION_TIMEOUT',
+  EXPLANATION_QUOTA_EXCEEDED: 'EXPLANATION_QUOTA_EXCEEDED',
+  EXPLANATION_BAD_RESPONSE: 'EXPLANATION_BAD_RESPONSE',
+  EXPLANATION_UNAVAILABLE: 'EXPLANATION_UNAVAILABLE',
 };
 
 export const ERROR_MESSAGES = {
@@ -59,4 +65,14 @@ export const ERROR_MESSAGES = {
     'Layanan prediksi terlalu lama merespons. Coba lagi.',
   [ERROR_CODES.NETWORK_ERROR]:
     'Tidak dapat terhubung ke server. Periksa koneksi internet Anda lalu coba lagi.',
+  [ERROR_CODES.PROCESSING_TIMEOUT]:
+    'Proses prediksi melewati batas waktu di server. Silakan coba jalankan ulang.',
+  [ERROR_CODES.EXPLANATION_TIMEOUT]:
+    'Penjelasan AI melewati batas waktu, sehingga ditampilkan ringkasan otomatis.',
+  [ERROR_CODES.EXPLANATION_QUOTA_EXCEEDED]:
+    'Kuota layanan penjelasan AI sedang penuh, sehingga ditampilkan ringkasan otomatis.',
+  [ERROR_CODES.EXPLANATION_BAD_RESPONSE]:
+    'Format penjelasan AI tidak sesuai, sehingga ditampilkan ringkasan otomatis.',
+  [ERROR_CODES.EXPLANATION_UNAVAILABLE]:
+    'Layanan penjelasan AI sedang tidak tersedia, sehingga ditampilkan ringkasan otomatis.',
 };
