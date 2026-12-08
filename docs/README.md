@@ -27,6 +27,7 @@ Laporan mencatat hasil pada versi dan tanggal yang disebutkan. Pernyataan "belum
 
 | Dokumen | Cakupan |
 |---|---|
+| [Uji AE live dan audit 8 Desember](laporan/UJI_AE_LIVE_DAN_AUDIT_2026-12-08.md) | Uji kontrak AE live, deploy staging `--require-ae`, audit tes lokal, dan pembaruan dependensi |
 | [Integrasi AE/DS 8 Desember](laporan/INTEGRASI_AE_DS_2026-12-08.md) | Konteks assistant, panel riwayat, konfigurasi deployment, dan hasil uji revisi backend |
 | [Ringkasan revisi v1.4](laporan/REVISI_v1.4.md) | Perubahan kontrak pada 3 Desember 2026 |
 | [Hasil implementasi v1.4](laporan/BACKEND_SEDERHANA_v1.4.md) | Hasil implementasi dan pengujian lokal pada 3 Desember 2026 |
@@ -41,7 +42,7 @@ Laporan mencatat hasil pada versi dan tanggal yang disebutkan. Pernyataan "belum
 
 ## Versi aktif dan status penerapan
 
-Versi aktif berarti acuan kode di repository. Catatan penerapan terbaru tersedia di [status staging backend](../backend/README.md#staging-dan-deployment): log operator 3 Desember 2026 mencatat migrasi/deploy v1.4 dan 22 smoke test lulus; catatan 4 Desember memuat hasil impor/dashboard. Ini catatan bertanggal, bukan pemeriksaan langsung layanan. Integrasi AE nyata masih belum terverifikasi dalam catatan tersebut.
+Versi aktif berarti acuan kode di repository. Catatan penerapan terbaru tersedia di [status staging backend](../backend/README.md#staging-dan-deployment): log operator 3 Desember 2026 mencatat migrasi/deploy v1.4 dan 22 smoke test lulus; catatan 4 Desember memuat hasil impor/dashboard. Ini catatan bertanggal, bukan pemeriksaan langsung layanan. Catatan 8 Desember memuat deploy revisi integrasi (22 smoke test lulus) dan uji AE live: forecast lulus, explanation masih HTTP 503 dari sisi AE.
 
 PDF, diagram, dan ZIP merupakan ekspor bertanggal. Jika ekspor dan sumber berbeda, gunakan Markdown di `aktif/` untuk kontrak serta README backend untuk status penerapan.
 

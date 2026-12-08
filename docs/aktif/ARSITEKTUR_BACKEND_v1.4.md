@@ -6,7 +6,7 @@ Rancangan 3 Desember 2026; acuan arsitektur implementasi v1.4. Status penerapan 
 
 Owner memakai UI React/Vite. Frontend mengirim HTTPS/JSON atau multipart ke API Express `/api/v1` di Vercel. Backend memvalidasi JWT dan input, membaca/menulis PostgreSQL Neon, serta menghubungi layanan AE melalui HTTPS. Database URL, JWT secret dan API key AE berada di server. Frontend tidak mengakses database atau API key AE secara langsung.
 
-AE memakai `POST /v1/forecast` lalu `POST /v1/explanations`. Target hosting AE pada plan adalah Hugging Face Spaces; layanan final belum diverifikasi. Hanya backend yang menyimpan run/item dan snapshot. Model, training dan dokumen RAG tetap menjadi bagian AE/DS.
+AE memakai `POST /v1/forecast` lalu `POST /v1/explanations`. Plan menargetkan Hugging Face Spaces untuk AE; layanan yang dipakai sekarang berada di Render. Uji live 8 Desember: forecast lulus, explanation masih gagal di jalur Gemini milik AE. Hanya backend yang menyimpan run/item dan snapshot. Model, training dan dokumen RAG tetap menjadi bagian AE/DS.
 
 File DS masuk lewat endpoint impor yang sama dengan template operasional; hasil pemetaan mengikuti baseline AE. Temuan DS dibundel sebagai `data/insights.json`. Tidak diperlukan service ETL, tabel insights, tabel waste, atau tabel chat baru untuk alur ini.
 
@@ -20,7 +20,8 @@ Koneksi runtime Vercel memakai Neon pooled. Migrasi memakai koneksi langsung dar
 
 - Plan awal: backend Render, frontend Vercel.
 - Catatan pembahasan 28 November 2026: pengguna memilih Vercel karena ingin opsi gratis. Deployment kemudian menggunakan CLI; pada pembahasan itu integrasi Git repo privat organisasi menjadi kendala dan deployment manual digunakan.
-- Belum ditemukan catatan eksplisit yang memastikan alasan khusus membatalkan Render, misalnya kendala kartu, akun, atau kegagalan Render. Dokumen tidak menyimpulkan Render harus berbayar.
+- Catatan 25 November 2026 dari pengelola backend: verifikasi kartu pada akun Render ditolak, sehingga deploy backend dipindah ke Vercel. Ini kendala akun; dokumen tidak menyimpulkan Render harus berbayar.
+- AE: plan menargetkan Hugging Face Spaces; tim AE men-deploy layanan di Render paket gratis yang tidur setelah 15 menit tanpa permintaan.
 - Plan lama menyebut keterlambatan request pertama pada layanan free yang tidur, tetapi belum ada bukti bahwa itu alasan keputusan pindah. Ini konteks plan, bukan alasan historis yang dipastikan.
 
 Keterangan ini mencatat percakapan dan keadaan proyek saat itu, bukan perbandingan paket/harga hosting terkini.
@@ -29,13 +30,13 @@ Keterangan ini mencatat percakapan dan keadaan proyek saat itu, bukan perbanding
 
 | Batas | Perilaku |
 |---|---|
-| Impor | Maksimal 4 MiB dan 10.000 baris; UI 10 MB belum selaras |
+| Impor | Maksimal 4 MiB dan 10.000 baris; validasi UI sudah 4 MiB |
 | Transaksi | Seluruh penjualan hasil unggah masuk atau tidak ada yang masuk |
 | Prediksi | Minimum default 7 tanggal per produk; window 56 hari berakhir pada data terbaru |
 | Penjelasan | Gagal explanation tetap menghasilkan fallback dari angka forecast |
 | Kegagalan forecast | Run failed dan error jelas; tidak menghasilkan angka prediksi buatan |
 | Data lama | Umur data dicantumkan; tanggal tidak dipindahkan ke hari ini |
-| Chat | Opsional dan stateless; kerangka AE masih 501, gateway memetakan menjadi 503 |
+| Chat | Opsional dan stateless; konteks dibaca backend dari database, jawaban dari `/v1/assistant/chat` milik AE |
 | Arsip | Log impor lama dipindah schema; tidak berada pada jalur impor baru |
 
 Lihat delapan halaman [diagram v1.4](../desain-v1.4/README.md), [PDM lengkap](PDM_BACKEND_v1.4.md), dan [kontrak API](Kontrak_API_v1.4.md).

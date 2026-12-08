@@ -1343,8 +1343,8 @@ Kode error lengkap: [kode_error.json](kode_error.json). Postman: [koleksi v1.4](
 
 ## 9. Status integrasi dan deployment
 
-Dokumen menjadi acuan kode v1.4. Status penerapan dicatat terpisah di [README backend](../../backend/README.md#staging-dan-deployment): log operator 3 Desember 2026 mencatat migrasi/deploy v1.4 berhasil dan 22 smoke test lulus; catatan 4 Desember memuat hasil impor/dashboard. Ini bukti bertanggal, bukan pemeriksaan langsung layanan. Integrasi AE nyata tetap belum terverifikasi dalam catatan tersebut. Tanggal, satuan, dan angka contoh UI tidak menjadi data operasional otomatis.
+Dokumen menjadi acuan kode v1.4. Status penerapan dicatat terpisah di [README backend](../../backend/README.md#staging-dan-deployment): log operator 3 Desember 2026 mencatat migrasi/deploy v1.4 berhasil dan 22 smoke test lulus; catatan 4 Desember memuat hasil impor/dashboard. Ini bukti bertanggal, bukan pemeriksaan langsung layanan. Catatan 8 Desember 2026 memuat deploy revisi integrasi (22 smoke test lulus) dan uji AE live: forecast lulus, explanation masih HTTP 503 dari sisi AE. Tanggal, satuan, dan angka contoh UI tidak menjadi data operasional otomatis.
 
-Plan awal memakai Render. Deployment yang sudah digunakan tim adalah Vercel. Catatan pembahasan 28 November menyebut pilihan Vercel untuk opsi gratis dan deployment CLI; alasan khusus membatalkan Render belum ditemukan secara eksplisit. Catat ini sebagai perubahan keputusan hosting, bukan klaim Render pasti berbayar atau gagal.
+Plan awal memakai Render untuk backend dan Hugging Face Spaces untuk AE. Yang digunakan tim adalah backend di Vercel dan AE di Render. Backend dipindah ke Vercel pada 25 November karena verifikasi kartu akun Render ditolak, lalu di-deploy lewat CLI. Catat ini sebagai perubahan keputusan hosting, bukan klaim Render pasti berbayar.
 
-Batas upload backend saat ini 4 MiB, sedangkan desain FE 10 MB. Perbedaan ini belum diselesaikan oleh perubahan dokumentasi; perlu penyesuaian hosting/jalur unggahan atau batas UI pada integrasi berikutnya.
+Batas upload backend 4 MiB, dan validasi FE sudah diselaraskan ke 4 MiB.
