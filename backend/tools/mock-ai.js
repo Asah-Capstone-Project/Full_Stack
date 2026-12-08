@@ -11,6 +11,14 @@ export function mockForecast(payload) {
 export function mockExplanation(payload) {
   return { explanation: `[SIMULASI] Rekomendasi ${payload.target_date}: ${payload.items.map((i) => `${i.product_name} ${i.recommended_quantity} ${i.unit_label}`).join(', ')}. Gunakan untuk pengujian integrasi saja.`, generator: 'mock' };
 }
+export function mockAssistant(payload) {
+  const intent = payload.intent || 'system_guide';
+  return {
+    answer: '[SIMULASI] Jawaban kontrak assistant; gunakan untuk pengujian saja.',
+    intent, sources: [],
+    navigation: { route: '/data-penjualan', label: 'Data Penjualan' },
+  };
+}
 export function createMockAi({ apiKey } = {}) {
   const state = { failPredict: false, failExplain: false, badForecast: false, forecastDelayMs: 0, requests: [], calls: { predict: 0, explain: 0, chat: 0 } };
   const server = http.createServer(async (req, res) => {
@@ -38,7 +46,7 @@ export function createMockAi({ apiKey } = {}) {
         return send(200, mockExplanation(body));
       }
       if (req.url === '/v1/assistant/chat') {
-        state.calls.chat++; return send(200, { answer: '[SIMULASI] Silakan buka halaman Data Penjualan untuk mencatat transaksi.', intent: 'system_guide', sources: [], navigation: { route: '/data-penjualan', label: 'Data Penjualan' } });
+        state.calls.chat++; return send(200, mockAssistant(body));
       }
       send(404, { error: { code: 'NOT_FOUND' } });
     } catch { send(400, { error: { code: 'INVALID_BODY' } }); }

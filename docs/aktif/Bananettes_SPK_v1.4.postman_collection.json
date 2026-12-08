@@ -469,7 +469,7 @@
         "method": "GET",
         "header": [],
         "url": "{{base_url}}/predictions/readiness",
-        "description": "Minimum default 7 tanggal per produk pada window data terbaru. Periksa data_age_days dan note; data_ready bukan jaminan AE tersedia."
+        "description": "Minimum 7 tanggal dan panel produk/tanggal lengkap. Periksa data_ready, data_fresh, operational_ready, missing_entries_count dan missing_entries. Riwayat historis dapat data_ready=true namun operational_ready=false."
       },
       "event": [
         {
@@ -491,7 +491,7 @@
         "method": "POST",
         "header": [],
         "url": "{{base_url}}/predictions",
-        "description": "Tanpa body. Opsional tambahkan Idempotency-Key UUID untuk replay; jangan gunakan key yang sama untuk prediksi baru. Timeout klien minimal 100 detik."
+        "description": "Tanpa body. INCOMPLETE_HISTORY (400) bila panel produk/tanggal belum lengkap. data_quality tersimpan bersama snapshot. Gunakan Idempotency-Key yang sama untuk mengulang request yang sama."
       },
       "event": [
         {
@@ -701,13 +701,14 @@
         "url": "{{base_url}}/assistant/chat",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"message\": \"Bagaimana mencatat penjualan?\",\n  \"intent\": \"system_guide\"\n}",
+          "raw": "{\n  \"message\": \"Berapa rekomendasi produksi dari prediksi terakhir?\",\n  \"intent\": \"prediction\"\n}",
           "options": {
             "raw": {
               "language": "json"
             }
           }
-        }
+        },
+        "description": "Konteks dibaca backend dari database; jangan mengirim context dalam body. intent opsional: prediction/sales/system_guide/other. Prediksi memakai run succeeded terakhir; ringkasan sales memakai 30 hari berakhir pada data terakhir dengan periode eksplisit. Data lama dan null tidak disamarkan."
       },
       "event": [
         {

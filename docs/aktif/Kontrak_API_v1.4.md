@@ -1,6 +1,6 @@
 # Kontrak API Backend Bananettes v1.4
 
-Tim A26-CS048 | 3 Desember 2026 | Acuan implementasi lokal, belum deployment v1.4.
+Tim A26-CS048 | Revisi integrasi 8 Desember 2026 | Perubahan ini belum dideploy dan belum diuji dengan layanan AE publik.
 
 Dokumen lengkap ini menggantikan v1.3 untuk integrasi. Base path tetap `/api/v1`. Semua angka/UUID contoh adalah ilustrasi format kecuali rekonsiliasi DS yang disebutkan eksplisit. Gunakan UUID dari lingkungan API yang diakses. PDM dan arsitektur: [paket desain v1.4](../desain-v1.4/README.md).
 
@@ -572,17 +572,21 @@ Contoh respons saat hanya satu produk aktif dan riwayatnya belum cukup:
 
 `missing_days` adalah kekurangan terhadap minimum, bukan jumlah tanggal kosong dalam jendela. `latest_sale_date` bernilai `null` jika tidak ada riwayat yang memenuhi filter. Produksi nol termasuk `production_recorded_days`; produksi `null` termasuk `production_missing_days`. Keduanya hanya menghitung baris riwayat yang lolos filter.
 
-Jika semua produk aktif memenuhi minimum, `data_ready: true` dan `blocking_code: null`. Jika tidak ada produk aktif, `data_ready: false`, `blocking_code: "NO_ACTIVE_PRODUCTS"`, dan `products: []`. Endpoint tidak membuat run, tidak mengubah status run lama, dan tidak memanggil AE. Status siap hanya menyatakan kecukupan data menurut aturan backend, bukan ketersediaan AE, kualitas model, atau jaminan prediksi berhasil. POST prediksi memeriksa ulang snapshot terbaru; hasil bisa berubah setelah data atau tanggal usaha berubah.
+Jika semua produk aktif memenuhi minimum dan setiap tanggal tercatat memiliki baris untuk seluruh produk aktif, `data_ready: true` dan `blocking_code: null`. Jika minimum terpenuhi tetapi panel produk/tanggal belum lengkap, `blocking_code: "INCOMPLETE_HISTORY"`; backend tidak mengisi kekosongan dengan nol. Tanggal tanpa catatan untuk semua produk tetap dihilangkan. Jika tidak ada produk aktif, `data_ready: false`, `blocking_code: "NO_ACTIVE_PRODUCTS"`, dan `products: []`. Endpoint tidak membuat run, tidak mengubah status run lama, dan tidak memanggil AE. Status siap hanya menyatakan kecukupan data menurut aturan backend, bukan ketersediaan AE, kualitas model, atau jaminan prediksi berhasil. POST prediksi memeriksa ulang snapshot terbaru; hasil bisa berubah setelah data atau tanggal usaha berubah.
 
 Error khusus endpoint: `UNAUTHORIZED` (401), `ACCOUNT_INACTIVE` (403), `VALIDATION_FAILED` (400 untuk parameter query). Error umum seperti `RATE_LIMITED` dan `INTERNAL_ERROR` tetap berlaku.
 
-Jika belum ada riwayat, window berakhir hari ini dan `latest_sale_date`/`data_age_days` bernilai `null`. Umur data lebih dari satu hari diberi `note` tentang riwayat lama. Nol panel DS dihitung untuk kecukupan input model; penanda asumsi tetap tersedia pada penjualan. Tanggal lama tidak digeser dan kecukupan jumlah data tidak menjamin relevansi operasional.
+Jika belum ada riwayat, window berakhir hari ini dan `latest_sale_date`/`data_age_days` bernilai `null`. Umur data lebih dari satu hari diberi `note` tentang riwayat lama. `data_fresh` bernilai true hanya bila setiap produk mempunyai data terakhir berumur maksimal satu hari; `operational_ready` = `data_ready && data_fresh`. Ini indikator kualitas input, bukan jaminan akurasi atau ketersediaan AE. Data lama yang lengkap tetap dapat diprediksi untuk evaluasi/demo, dengan peringatan tanggal; pengguna perlu data terbaru untuk keputusan produksi. Nol panel DS dihitung untuk kecukupan input model; penanda asumsi tetap tersedia pada penjualan. Tanggal lama tidak digeser dan kecukupan jumlah data tidak menjamin relevansi operasional.
+
+Field tambahan readiness per produk: `data_fresh`, `data_age_days`, `observed_days`, `inferred_zero_days`, dan `missing_product_dates`. `recorded_days` tetap termasuk nol asumsi DS. Pada level utama, `missing_entries_count` memuat jumlah seluruh pasangan yang hilang dan `missing_entries` memuat maksimal 50 `{product_id, product_name, sale_date}` untuk diperbaiki. Kekurangan terhadap minimum (`missing_days`) tetap berbeda dari kekosongan panel (`missing_product_dates`).
 
 ### POST `/api/v1/predictions`
 
 Minta prediksi untuk besok (WITA) bagi semua produk aktif. Akses: JWT. Prioritas: M3.
 
-Respons 201: Prediksi berhasil; angka dan penjelasan tersimpan.
+Respons 201: Prediksi berhasil; angka dan penjelasan tersimpan. Field tambahan `data_quality` memuat `data_fresh`, `operational_ready`, `observed_entries`, `inferred_zero_entries`, dan `note` dari snapshot saat request; run lama tanpa metadata ini mengembalikan null. Angka usia/kualitas pada riwayat adalah keadaan saat request, bukan dihitung ulang saat dibaca. Jika data lama, teks explanation juga diawali peringatan tanggal, termasuk ketika penjelasan AE berhasil.
+
+`INCOMPLETE_HISTORY` (400) terjadi sebelum run dibuat atau AE dipanggil; details berisi maksimal 50 pasangan produk/tanggal, jumlah penuh di meta.missing_entries_count. Lengkapi input dengan angka sebenarnya, termasuk nol yang benar-benar tercatat. Produksi tetap boleh null.
 
 ```json
 {
@@ -641,7 +645,7 @@ Respons 201: Prediksi berhasil; angka dan penjelasan tersimpan.
 }
 ```
 
-Kode error: `401 UNAUTHORIZED`, `403 ACCOUNT_INACTIVE`, `400 NO_ACTIVE_PRODUCTS`, `400 INSUFFICIENT_HISTORY`, `409 PREDICTION_IN_PROGRESS`, `502 AI_BAD_RESPONSE`, `503 AI_UNAVAILABLE`, `504 AI_TIMEOUT`
+Kode error: `401 UNAUTHORIZED`, `403 ACCOUNT_INACTIVE`, `400 NO_ACTIVE_PRODUCTS`, `400 INSUFFICIENT_HISTORY`, `400 INCOMPLETE_HISTORY`, `409 PREDICTION_IN_PROGRESS`, `502 AI_BAD_RESPONSE`, `503 AI_UNAVAILABLE`, `504 AI_TIMEOUT`
 
 - Tanpa body. Tanggal target dan daftar produk ditentukan back-end, sesuai keputusan tim: tanpa pilihan produk atau tanggal.
 - Header Idempotency-Key (UUID) opsional. Key milik owner yang sama dan sudah selesai mengembalikan run tersimpan dengan status 200 tanpa memanggil AI lagi; key/run yang masih processing menghasilkan 409. Run failed juga dapat diputar ulang sebagai data run berstatus failed.
@@ -1077,10 +1081,12 @@ Respons 200: Jawaban asisten.
 
 Kode error: `401 UNAUTHORIZED`, `403 ACCOUNT_INACTIVE`, `400 VALIDATION_FAILED`, `429 RATE_LIMITED`, `502 AI_BAD_RESPONSE`, `503 AI_UNAVAILABLE`, `504 AI_TIMEOUT`
 
-- Fitur tambahan; kerangka AE yang diperiksa masih mengembalikan 501. Backend memetakannya menjadi 503 AI_UNAVAILABLE, bukan jawaban kosong.
+- Paket AE commit `3d736b9` sudah mengimplementasikan assistant berbasis dokumen dan Gemini. Kode tersedia tidak membuktikan deployment atau key sudah berfungsi; integrasi publik masih perlu diuji.
 - `other` digunakan untuk pesan ambigu/di luar lingkup SPK Bananettes. Perilaku yang harus dipenuhi AE sebelum diaktifkan: minta klarifikasi atau arahkan ke penjualan, prediksi, dan panduan; jangan menjawab pengetahuan umum bebas atau mengarang data usaha.
-- Backend saat ini mengirim context kosong. Jangan mengasumsikan chat mempunyai akses otomatis ke penjualan/prediksi terakhir; contoh jawaban di atas adalah ilustrasi bentuk respons, bukan kemampuan yang telah dibuktikan.
-- Backend memvalidasi answer nonkosong maksimal 10.000 karakter, intent yang diizinkan, maksimal 20 sources (title/type), serta navigation null atau route yang diizinkan. Route: /prediksi, /dashboard, /data-penjualan, /riwayat-prediksi, /panduan. label maksimal 100 karakter. Validasi bentuk respons bukan validasi kebenaran isi jawaban.
+- Backend membentuk konteks dari database dalam satu snapshot read-only: prediksi terakhir berstatus succeeded beserta item/satuan snapshot, serta ringkasan 30 hari yang berakhir pada penjualan aktual terakhir (tidak termasuk tanggal masa depan/synthetic). Periode historis selalu disebutkan. Body klien hanya menerima message/intent; context dari klien ditolak. Intent system_guide tidak memerlukan query data bisnis.
+- Bila data terkait intent sales/prediction tidak tersedia, backend mengirim context kosong untuk guard AE. Tanpa intent, konteks parsial membawa bagian yang tidak tersedia sebagai null. Jika jawaban AE mengacu ke data sales/prediction yang tidak ada, backend mengembalikan pemberitahuan data belum tersedia tanpa angka atau sumber rekaan.
+- Konteks dibatasi utuh maksimal 3.500 karakter menurut JSON berindentasi satu spasi, agar tidak terpotong batas 4.000 karakter AE. Maksimal 20 rincian produk per bagian; products_truncated/items_truncated menandai batas query, omitted_product_entries menandai rincian tambahan yang dilepas untuk ukuran. Total dan periode tidak berubah. Data produksi/waste yang tidak lengkap tetap null.
+- Backend memvalidasi answer nonkosong maksimal 10.000 karakter, intent yang diizinkan, maksimal 20 sources (title 1–300 karakter dan type 1–50 karakter), serta navigation null atau route yang diizinkan. Route: /prediksi, /dashboard, /data-penjualan, /riwayat-prediksi, /panduan. label wajib nonkosong maksimal 100 karakter; field tambahan dalam navigation tidak diteruskan. Validasi bentuk respons bukan validasi kebenaran isi jawaban.
 
 ## 4. Endpoint yang ditunda
 
@@ -1099,9 +1105,9 @@ Header: `X-API-Key: <AE_API_KEY>`, `Content-Type: application/json`, `X-Request-
 
 Contoh array history di bawah dipersingkat untuk memperlihatkan bentuk satu baris. Runtime mengirim seluruh riwayat produk aktif dalam window.
 
-`history[].quantity_produced` dan `history[].waste_quantity` dapat null. Penjualan aktual tetap dikirim dan dihitung untuk syarat minimum riwayat walau produksi tidak diketahui. Tidak ada imputasi produksi, tanggal baru, atau produksi dummy. Panel DS dapat berisi nol asumsi untuk produk yang tidak tercatat pada tanggal yang tersedia, sesuai baseline AE. Envelope contract_version tetap `"1"`; kerangka schema AE yang diserahkan menerima nullable, tetapi integrasi layanan nyata tetap perlu diuji. Payload forecast juga membawa latest_sale_date dan data_age_days sebagai metadata snapshot. Kerangka AE mengabaikan field tambahan tersebut.
+`history[].quantity_produced` dan `history[].waste_quantity` dapat null. Penjualan aktual tetap dikirim dan dihitung untuk syarat minimum riwayat walau produksi tidak diketahui. Tidak ada imputasi produksi, tanggal baru, atau produksi dummy. Panel DS dapat berisi nol asumsi untuk produk yang tidak tercatat pada tanggal yang tersedia, sesuai baseline AE. Envelope contract_version tetap `"1"`; kerangka schema AE yang diserahkan menerima nullable, tetapi integrasi layanan nyata tetap perlu diuji. Payload forecast juga membawa reference_date, latest_sale_date, data_age_days, data_quality, serta history[].is_inferred_zero sebagai metadata snapshot. Skema AE yang diperiksa mengabaikan field tambahan ini; kebijakan kelengkapan/kesegaran ditegakkan atau ditandai di backend. Pemaknaan angka nol tidak diserahkan pada marker tambahan yang belum dibaca model.
 
-`predicted_demand` adalah prediksi penjualan/permintaan; `recommended_quantity` adalah rekomendasi produksi dari aturan AE, disimpan bersama recommendation_rule_version. Rumus stok/pesanan/buffer belum ditetapkan oleh revisi ini. POST /predictions tetap tanpa body; penambahan input operasional memerlukan kontrak berikutnya.
+`predicted_demand` adalah prediksi penjualan/permintaan; `recommended_quantity` adalah rekomendasi produksi dari aturan AE, disimpan bersama recommendation_rule_version. Paket AE yang diperiksa menggunakan `rule-round-v1` (pembulatan terdekat, 0,5 ke atas); backend menyimpan hasilnya tanpa menghitung ulang buffer. `model_version` dapat menunjukkan LightGBM, baseline cadangan, atau gabungan. Pemeriksaan live dapat mensyaratkan model tertentu lewat AE_EXPECTED_MODEL_VERSION. POST /predictions tetap tanpa body; penambahan input operasional memerlukan kontrak berikutnya.
 
 ```json
 {
@@ -1254,7 +1260,7 @@ Request backend ke AE, dengan header autentikasi dan request ID yang sama:
 {"contract_version":"1","message":"Bagaimana mengunggah penjualan?","intent":"system_guide","context":{}}
 ```
 
-`intent` opsional. Tidak ada retry chat; timeout mengikuti forecastTimeout dan total anggaran waktu. Respons AE berupa objek answer, intent, sources, navigation tanpa envelope success/data; backend membungkusnya untuk FE. Lihat batasan dan status kesiapan pada endpoint chat FE di atas.
+`intent` opsional. Contoh context kosong di atas khusus panduan. Untuk sales/prediction atau intent yang tidak diberikan, backend membangun latest_prediction dan sales_summary seperti bagian endpoint chat. Tidak ada retry chat; timeout mengikuti forecastTimeout dan total anggaran waktu. Respons AE berupa objek answer, intent, sources, navigation tanpa envelope success/data; backend membungkusnya untuk FE. Lihat batasan dan status kesiapan pada endpoint chat FE di atas.
 
 ## 6. Kontrak format data dengan DS
 

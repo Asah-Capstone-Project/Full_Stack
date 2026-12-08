@@ -90,7 +90,8 @@ function predictionDb() {
   const state = { run: null, items: [], historyDays: 14, inserts: 0, unknownProductionDays: 0 };
   const db = { query: async (sql, values = []) => {
     if (sql.startsWith('SELECT id AS product_id')) return { rows: [{ product_id: product.id, name: product.name, unit_label: 'pcs' }] };
-    if (sql.includes('FROM daily_sales WHERE')) return { rows: Array.from({ length: state.historyDays }, (_, i) => ({ product_id: product.id, sale_date: addDays(today(), -i), quantity_sold: 4, quantity_produced: i < state.unknownProductionDays ? null : 5, waste_quantity: i < state.unknownProductionDays ? null : 1, total_amount: '100.05' })) };
+    if (sql.startsWith('SELECT max')) return { rows: [{ latest_sale_date: state.historyLatest || today() }] };
+    if (sql.includes('FROM daily_sales WHERE')) return { rows: Array.from({ length: state.historyDays }, (_, i) => ({ product_id: product.id, sale_date: addDays(state.historyLatest || today(), -i), quantity_sold: 4, quantity_produced: i < state.unknownProductionDays ? null : 5, waste_quantity: i < state.unknownProductionDays ? null : 1, total_amount: '100.05' })) };
     if (sql.startsWith('INSERT INTO prediction_runs')) {
       state.inserts++; state.run = { id: runId, requested_by: values[0], request_key: values[1], target_date: values[2], history_start_date: values[3], history_end_date: values[4], input_snapshot: JSON.parse(values[5]), status: 'processing', error_code: null, explanation: null }; return { rows: [{ id: runId }] };
     }
@@ -118,6 +119,19 @@ test('forecast failure saves failed run with no items and ID in error metadata',
   const { db, state } = predictionDb(); const svc = new PredictionsService(db, config, { post: async () => { throw new ApiError('AI_TIMEOUT', 504); } });
   await assert.rejects(svc.create(ownerId), (e) => e.code === 'AI_TIMEOUT' && e.meta.prediction_run_id === runId);
   assert.equal(state.run.status, 'failed'); assert.equal(state.run.error_code, 'AI_TIMEOUT'); assert.deepEqual(state.items, []);
+});
+test('historical forecasts persist quality metadata and disclose old dates even when explanation succeeds', async () => {
+  const { db, state } = predictionDb(); state.historyLatest = addDays(today(), -10);
+  const ai = { async post(path, payload) {
+    if (path.endsWith('/explanations')) return { explanation: 'Rekomendasi Banana Strudel 4 pcs.' };
+    return { contract_version: '1', target_date: payload.target_date, model_version: 'lightgbm-v1', recommendation_rule_version: 'rule-round-v1', items: [{ product_id: product.id, predicted_demand: 4, recommended_quantity: 4 }] };
+  } };
+  const result = await new PredictionsService(db, config, ai).create(ownerId);
+  assert.equal(result.status, 201); assert.equal(result.data.explanation.source, 'ai');
+  assert.equal(result.data.data_quality.operational_ready, false);
+  assert.equal(result.data.data_quality.observed_entries, 14);
+  assert(result.data.explanation.text.includes(state.historyLatest));
+  assert.equal(state.run.input_snapshot.data_quality.data_fresh, false);
 });
 test('forecast and snapshots retain unknown production; explanation never treats it as zero waste', async () => {
   for (const missing of [0, 1, 14]) {

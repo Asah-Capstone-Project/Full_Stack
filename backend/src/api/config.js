@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { readAiTimeouts } from './ai-config.js';
 const integer = (key, fallback, min = 1, max = 2147483647) => {
   const n = Number(process.env[key] ?? fallback);
   if (!Number.isInteger(n) || n < min || n > max)
@@ -22,10 +23,7 @@ const config = {
   ai: {
     baseUrl: (process.env.AE_BASE_URL || 'http://localhost:8000').replace(/\/+$/, ''),
     apiKey: process.env.AE_API_KEY || '',
-    forecastTimeout: integer('AI_FORECAST_TIMEOUT_MS', 30000),
-    forecastRetries: integer('AI_FORECAST_MAX_RETRIES', 1, 0, 1),
-    explanationTimeout: integer('AI_EXPLANATION_TIMEOUT_MS', 20000),
-    totalTimeout: integer('AI_TOTAL_TIMEOUT_MS', 90000, 1, 90000),
+    ...readAiTimeouts(process.env),
   },
   historyDays: integer('PREDICTION_HISTORY_WINDOW_DAYS', 56, 1, 366),
   minHistoryDays: integer('PREDICTION_MIN_HISTORY_DAYS', 7, 1, 366),

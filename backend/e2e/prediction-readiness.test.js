@@ -68,6 +68,20 @@ test('prediction readiness over HTTP uses actual history without AE or predictio
     }
   });
 
+  await t.test('enough rows but an incomplete product/date panel is rejected without calling AE', async () => {
+    const date = addDays(end, -1);
+    await insertSale(products[0].id, date);
+    const report = await readiness();
+    assert.equal(report.blocking_code, 'INCOMPLETE_HISTORY');
+    assert.equal(report.missing_entries_count, 2);
+    const rejected = await request('/predictions', { method: 'POST' }, 400);
+    assert.equal(rejected.error.code, 'INCOMPLETE_HISTORY');
+    assert.deepEqual(rejected.error.details, report.missing_entries);
+    assert.equal(rejected.meta.missing_entries_count, 2);
+    assert.equal(mock.state.calls.predict, 0);
+    await db.query('DELETE FROM daily_sales WHERE product_id=$1 AND sale_date=$2', [products[0].id, date]);
+  });
+
   await t.test('inactive products are excluded; no active products is a 200 diagnostic and 400 on POST', async () => {
     await db.query('UPDATE products SET is_active=false WHERE id=$1', [products[0].id]);
     const report = await readiness(); assert.equal(report.products.length, 2); assert.equal(report.data_ready, true);

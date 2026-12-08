@@ -1,75 +1,84 @@
-# Kesiapan integrasi backend dengan AE
+# Integrasi backend dengan AE dan DS
 
-Lingkup: backend Bananettes v1.4. Acuan payload adalah [Kontrak API bagian 5](../aktif/Kontrak_API_v1.4.md#5-kontrak-back-end-ke-layanan-ai-ae). Implementasi model dan training tetap menjadi bagian tim AE/DS.
+Acuan: backend v1.4, revisi 8 Desember 2026. [Kontrak API](../aktif/Kontrak_API_v1.4.md) tetap memakai base path `/api/v1` dan envelope AE `contract_version: "1"`.
 
-## Pembaruan 3 Desember 2026
+## Kode sumber dan status layanan
 
-Default minimum sekarang tujuh tanggal per produk dalam 56 hari yang berakhir pada data terbaru. Adapter menerima data DS melalui pemetaan baseline AE; nol asumsi ditandai dan tidak menjadi aktual evaluasi. Umur data ditampilkan. Request chat menambahkan contract_version dan context kosong; kerangka AE masih 501. Hasil revisi: 106 tes logika/integrasi PostgreSQL, 38 tes HTTP, dan empat pemeriksaan kontrak offline lulus. AE nyata belum diuji.
+Paket AE yang diperiksa: commit arsip `3d736b9ba18dd4ac5d83628011346b4cb3a4a609`; paket DS: `589fe4d270171faaa857299fb0d08df17d1a101d`. AE sudah mengimplementasikan `/v1/forecast`, `/v1/explanations`, dan `/v1/assistant/chat`. Forecast memiliki jalur LightGBM serta baseline cadangan; explanation dan assistant menggunakan Gemini. Pemetaan produk tetap sesuai dataset DS.
 
-## Arsip status 30 November 2026
+README paket AE berisi panduan deployment; `.env.example` berisi placeholder key. Paket tersebut tidak memberikan URL layanan publik yang terverifikasi. Minta tim AE memberikan URL HTTPS akhir, memasang `AE_API_KEY` yang sama dengan backend, dan memeriksa `GEMINI_API_KEY` pada layanan AE. Backend tidak membutuhkan Gemini key atau akses database oleh AE.
 
-- ESLint lulus; tes logika/regresi: 85 lulus, 0 gagal, 2 suite PostgreSQL dilewati karena URL tes khusus tidak diisi.
-- Runner kontrak offline: 4 pemeriksaan lulus. Respons berasal dari simulasi dalam proses, bukan layanan AE asli.
-- E2E lokal: 38 hasil lulus, 0 gagal, 0 dilewati, dengan server HTTP serta PostgreSQL sementara, termasuk kesiapan data prediksi, penolakan redirect, pembatasan body respons AE, dan timeout saat membaca body. Database/proses sementara dibersihkan.
-- Konfigurasi lokal `.env.staging` yang diperiksa masih memakai AE localhost dan belum memuat API key. Pemeriksaan ini tidak membaca ulang environment jarak jauh Vercel.
-- Belum ada bukti koneksi ke model AE asli, akurasi model, atau kelayakan rekomendasi bisnis.
+Revisi kode ini belum dideploy. Tes offline tidak membuktikan model, Gemini, maupun koneksi dari Vercel sudah berfungsi. Hasil terbaru ada di [catatan revisi](../laporan/INTEGRASI_AE_DS_2026-12-08.md); laporan pengujian tanggal sebelumnya merupakan riwayat.
 
-## Pemeriksaan kontrak tanpa database
+## Perilaku data dan assistant
 
-Dari folder `backend`, jalankan:
+- Minimum riwayat tetap default 7 tanggal per produk aktif dalam window 56 hari yang berakhir pada data terakhir. Panel harus lengkap: setiap tanggal yang memiliki catatan harus memiliki baris untuk semua produk aktif yang dikirim. Pasangan yang hilang menghasilkan `INCOMPLETE_HISTORY` sebelum run dibuat atau AE dipanggil. Tanggal tanpa catatan untuk semua produk tetap dihilangkan, bukan dibuat nol.
+- Import DS tetap menghasilkan 390 baris dari 487 sumber: 209 observasi dan 181 nol asumsi yang ditandai. Mapping, satuan, dan pengecualian tidak berubah. Tidak perlu impor ulang dataset yang sama.
+- `data_fresh` berarti setiap produk terakhir dicatat maksimal satu hari lalu. `operational_ready` menggabungkan data_ready dan data_fresh; bukan jaminan kualitas model. Data historis lengkap tetap dapat dipakai untuk demo/evaluasi dengan peringatan tanggal pada respons dan teks explanation. Tambahkan data terbaru untuk keputusan produksi.
+- Produksi/waste tidak diketahui tetap null. Rekap waste bulanan DS tidak dikonversi menjadi catatan harian.
+- Assistant memperoleh snapshot database read-only: prediksi succeeded terakhir beserta item/satuan snapshot dan ringkasan 30 hari berakhir pada data aktual terakhir. Periode, umur data, dan total eksplisit; data synthetic dan tanggal penjualan masa depan dikecualikan.
+- Intent system_guide hanya membutuhkan dokumen dan mengirim context kosong. Untuk sales/prediction yang datanya tidak tersedia, context kosong memicu guard AE. Tanpa intent, konteks parsial menyatakan bagian yang tidak tersedia sebagai null; backend juga membatasi jawaban atas data yang tidak tersedia.
+- Body klien tetap message dan intent opsional. Klien tidak dapat menyisipkan context. Konteks dibatasi utuh di bawah batas pemotongan AE; rincian yang dibatasi ditandai, total dan tanggal tetap utuh.
+
+## Pemeriksaan offline
+
+Dari folder backend:
 
 ```sh
+npm run lint
+npm test
 npm run test:ae:contract
+npm run test:e2e
 ```
 
-Default adalah **offline**: tidak ada jaringan atau akses database. Dua fixture sintetis masing-masing memuat tiga produk contoh dan 14 tanggal tercatat per produk dalam window 56 hari. Tanggal yang tidak tercatat dibiarkan hilang, tidak diisi nol. Skenario pertama memakai produksi/sisa seluruhnya null; skenario kedua mencampur null, produksi tercatat, dan nol yang benar-benar tercatat.
+Tes kontrak menghasilkan sembilan pemeriksaan: dua forecast, dua explanation, dan lima assistant (prediksi/penjualan dengan konteks sintetis, masing-masing tanpa konteks, serta panduan). Offline memakai mock, tidak mengakses database maupun layanan AI. E2E memerlukan izin membuka server loopback dan PostgreSQL lokal untuk membuat database sementara.
 
-Runner menggunakan `AiClient`, validator forecast, pembentuk payload explanation, dan validator explanation yang sama dengan runtime backend. Pemeriksaan mencakup kesesuaian tanggal/ID produk, kelengkapan item, rentang angka, versi model/aturan, serta bentuk penjelasan. Kegagalan explanation membuat tes gagal, meskipun aplikasi normal dapat memakai fallback. Empat pemeriksaan lulus hanya membuktikan bentuk kontrak yang diuji; bukan kualitas model atau kebenaran narasi.
+## Pemeriksaan AE publik
 
-## Menguji layanan AE yang sudah tersedia
-
-Minta tim AE menyediakan URL HTTPS final untuk pengujian, cara memperoleh API key, serta dukungan UUID/nama produk contoh dan field nullable. Satuan `pcs` pada fixture adalah contoh, bukan keputusan satuan final bisnis. Endpoint yang dipanggil adalah `POST /v1/forecast` dan `POST /v1/explanations`; chat belum termasuk pengujian ini.
+Buat konfigurasi terpisah tanpa menimpa file yang sudah ada:
 
 ```sh
 cp -n ae-contract.env.example .env.ae
 ```
 
-Isi `AE_BASE_URL` dan `AE_API_KEY` pada `.env.ae` melalui editor lokal. Jangan memasukkan key ke chat/Git. Skrip membaca file ini secara eksplisit; tidak memakai kredensial `.env`, `.env.staging`, maupun variabel shell sebagai fallback.
+Isi `AE_BASE_URL` dengan URL HTTPS akhir (bukan URL GitHub, halaman /docs, atau alamat localhost), dan `AE_API_KEY` dengan key layanan pengujian. Skrip hanya membaca `.env.ae`, tanpa fallback kredensial dari `.env`, staging, atau shell. Jangan memasukkan key ke chat/Git.
 
 ```sh
 npm run test:ae:contract -- --check
-```
-
-`--check` hanya memeriksa konfigurasi: HTTPS, key terisi, dan URL tanpa kredensial/query/fragment. Lulus konfigurasi belum berarti layanan dapat dijangkau.
-
-Setelah layanan pengujian disepakati dengan AE:
-
-```sh
 npm run test:ae:contract -- --live
 ```
 
-`--live` mengirim dua fixture sintetis ke layanan tersebut dan dapat memakai kuota inference/LLM. Maksimal dua request explanation; forecast memakai retry yang sama dengan runtime (maksimal satu retry per skenario). Deadline bersama forecast/explanation adalah 90 detik per skenario. Skrip tidak menyimpan penjualan/prediksi atau membaca database backend. Jangan memakai hasil fixture sebagai rekomendasi produksi nyata.
+--check hanya memeriksa konfigurasi. --live mengirim fixture sintetis dan dapat memakai kuota inference/LLM: dua skenario forecast/explanation dan lima skenario assistant. Tidak ada perubahan database backend. Jangan memakai hasil fixture sebagai rekomendasi bisnis.
 
-API key dan respons mentah tidak dicetak. Output menunjukkan pemeriksaan terakhir yang lulus dan kode error standar ketika gagal. Jika forecast mendapat `AI_BAD_RESPONSE`, cocokkan bentuk respons dengan kontrak, termasuk UUID contoh yang harus dikembalikan persis. Jika explanation gagal, periksa bentuk `{ "explanation": "..." }` dan kode `EXPLANATION_*`. Batas 90 kata adalah permintaan pada payload; validator saat ini memeriksa string tidak kosong dan maksimal 1.500 karakter, bukan menilai fakta atau menghitung kualitas bahasa.
+Probe menampilkan model_version dan recommendation_rule_version yang diterima. Untuk mensyaratkan LightGBM, tambahkan `AE_EXPECTED_MODEL_VERSION=lightgbm-v1` pada `.env.ae`; fallback atau model berbeda menghasilkan `AI_UNEXPECTED_MODEL`. Tanpa nilai ini, mode model tetap dilaporkan dan struktur respons divalidasi. Respons assistant divalidasi bentuk/sumber/navigasinya; probe belum menilai kebenaran bahasa atau angka dalam jawaban LLM.
 
-Backend kini menolak HTTP redirect 3xx tanpa retry dan tanpa meneruskan API key ke lokasi baru. Gunakan URL akhir yang langsung menerima POST; redirect forecast dipetakan ke `AI_UNAVAILABLE`, redirect explanation ke `EXPLANATION_UNAVAILABLE` (aplikasi dapat menggunakan fallback).
+AI_FORECAST_TIMEOUT_MS (default 30000), AI_FORECAST_MAX_RETRIES (default 1), AI_EXPLANATION_TIMEOUT_MS (default 20000), dan AI_TOTAL_TIMEOUT_MS (default 90000) dibaca oleh runtime, probe, serta deployment. Masing-masing timeout harus 1–90000 ms; retry hanya 0 atau 1. Forecast dan explanation berbagi deadline per skenario; chat tidak di-retry.
 
-## Batas pembacaan respons AE
+## Konfigurasi dan deployment backend
 
-Backend membatasi setiap body respons sukses AE menjadi **256 KiB (262.144 byte) setelah dekompresi**. Batas berlaku untuk forecast, explanation, dan chat. Body dibaca bertahap; pemeriksaan tidak bergantung pada header `Content-Length`, sehingga respons chunked dan gzip juga dibatasi. Ini batas tetap pada adapter, tanpa variabel environment baru. Angka tersebut membatasi body yang diterima, bukan total penggunaan memori proses.
+Setelah URL/key AE tersedia, isi konfigurasi backend staging melalui editor lokal atau dashboard deployment. Periksa sebelum melakukan deployment:
 
-Jika body melewati batas, backend membatalkan stream dan menghasilkan `AI_BAD_RESPONSE` (502) untuk forecast/chat, atau `EXPLANATION_BAD_RESPONSE` untuk explanation. Respons terlalu besar dan JSON rusak tidak di-retry. Dalam alur prediksi, kegagalan explanation tetap memakai fallback; runner kontrak langsung tetap melaporkannya gagal. Payload bisnis, bentuk respons API, dan aturan minimum riwayat tidak berubah.
+```sh
+npm run deploy:staging -- --check --require-ae
+```
 
-Body error HTTP dibatalkan sebelum retry/fallback, tanpa membaca atau mencetak detail upstream. Timeout tetap meliputi pembacaan body, termasuk ketika header sudah diterima tetapi respons berhenti terkirim. Forecast tetap maksimal satu retry dalam deadline bersama; explanation dan chat tidak di-retry. Pembatalan eksplisit mengikuti [panduan pengelolaan response body Undici](https://github.com/nodejs/undici#garbage-collection).
+--require-ae mewajibkan konfigurasi HTTPS/key yang valid. Tanpa flag tersebut backend tetap dapat dideploy untuk fitur non-AI dan memberi peringatan jika AE belum dikonfigurasi. Keduanya bukan bukti konektivitas layanan. Empat pengaturan timeout/retry ikut dipasang oleh skrip deployment. Jangan menganggap environment Vercel sama dengan file lokal sebelum diperiksa.
 
-Tes lokal `tests/ai-response.test.js` dan `e2e/ai-response.test.js` mencakup batas byte, UTF-8 terpotong antarchunk, BOM, JSON kosong/rusak, pembatalan sebelum retry, respons gzip/chunked terlalu besar, serta timeout body dan deadline bersama. Server AE dalam tes ini hanya simulasi lokal; belum membuktikan layanan AE asli tersedia.
+Revisi ini tidak menambah migrasi; database yang sudah berada di v1.4 tidak memerlukan migrasi, seed, atau impor ulang. Setelah pengujian dan proses rilis tim, deployment dapat dijalankan dengan `npm run deploy:staging -- --require-ae`. Ini mengubah environment dan build proyek staging.
 
-## Setelah tes layanan langsung lulus
+## Kriteria uji dari backend yang dideploy
 
-1. Sepakati dengan AE/DS pemetaan produk, satuan, nilai produksi null, dan `recommendation_rule_version`. Backend tidak mengarang buffer produksi.
-2. Pasang URL/key AE pada environment backend staging melalui pengelola deployment. Skrip pemeriksaan ini tidak mengubah konfigurasi Vercel.
-3. Pastikan data uji memenuhi minimum default 7 tanggal per produk pada window 56 hari yang berakhir di data terbaru. Dataset historis dapat dibaca tanpa menggeser tanggal; periksa data_age_days/note. Nol asumsi hanya berasal dari aturan panel dataset DS lengkap, bukan dibuat manual untuk melewati minimum. Fixture runner offline tetap memakai 14 tanggal sebagai variasi pengujian, bukan aturan minimum aplikasi.
-4. Uji pembuatan prediksi melalui API staging dengan data yang memang diizinkan, kemudian verifikasi snapshot, hasil per produk, riwayat, dan fallback. Ini tahap terpisah karena membuat `prediction_runs`/`prediction_items` dan memanggil AE dari Vercel.
-5. Catat evaluasi MAE/MAPE memakai prediksi dan penjualan aktual yang sebanding. Tes bentuk kontrak tidak membuktikan akurasi, penurunan waste, atau kualitas keputusan bisnis.
+1. Periksa health AE dan lakukan forecast pada layanan pengujian. Health backend hanya memeriksa proses/database.
+2. Uji POST /predictions dengan data yang sah dan panel lengkap. Periksa run succeeded, seluruh items, model_version, aturan rekomendasi, snapshot, serta pembacaan riwayat.
+3. Ulangi Idempotency-Key yang sama dan pastikan tidak membuat run/panggilan AE baru.
+4. Uji assistant untuk penjualan, prediksi, data kosong, dan panduan. Angka/periode harus sesuai data backend, bukan asumsi periode terkini.
+5. Pada lingkungan uji terkontrol, forecast gagal harus menghasilkan run failed tanpa items. Explanation gagal harus mempertahankan prediksi dengan source=fallback. Respons/timeout chat harus jelas.
+6. Periksa penanda data lama, null produksi/waste, dan penolakan panel parsial. Catat request_id dan durasi.
 
-Pengembangan halaman frontend tidak diperlukan untuk menjalankan pemeriksaan backend ini.
+POST /predictions masih sinkron: menunggu forecast dan explanation sebelum merespons. Cocokkan anggaran waktu dengan konfigurasi hosting dan timeout pemanggil; pada repo saat revisi ini axios frontend masih memakai 15 detik. Koordinasikan batas tersebut dengan tim FE, tanpa mengubah FE pada revisi backend ini.
+
+## Batas adapter yang dipertahankan
+
+Backend menolak redirect 3xx dan tidak meneruskan key ke alamat lain. Body sukses AE dibatasi 256 KiB setelah dekompresi, termasuk chunked/gzip. JSON rusak/terlalu besar tidak di-retry. Body error dibatalkan sebelum retry/fallback; timeout meliputi pembacaan body. Forecast maksimal satu retry dalam anggaran bersama; explanation/chat tanpa retry. Key dan respons mentah tidak dicetak oleh runner kontrak.
+
+Kelulusan integrasi harus dilaporkan terpisah dari akurasi model, kualitas rekomendasi, dan penurunan waste.

@@ -49,3 +49,29 @@ export function validateExplanation(result) {
     throw new ApiError('EXPLANATION_BAD_RESPONSE', 502);
   return result.explanation.trim();
 }
+
+export function validateAssistantAnswer(answer, context) {
+  const intents = ['prediction', 'sales', 'system_guide', 'other'];
+  const routes = ['/prediksi', '/dashboard', '/data-penjualan', '/riwayat-prediksi', '/panduan'];
+  if (
+    typeof answer?.answer !== 'string' || !answer.answer.trim() || answer.answer.length > 10000 ||
+    !intents.includes(answer.intent) || !Array.isArray(answer.sources) || answer.sources.length > 20 ||
+    answer.sources.some((s) => !s || typeof s.title !== 'string' || !s.title.trim() || s.title.length > 300 ||
+      typeof s.type !== 'string' || !s.type.trim() || s.type.length > 50)
+  ) throw new ApiError('AI_BAD_RESPONSE', 502);
+  const nav = answer.navigation;
+  if (nav !== null && nav !== undefined &&
+    (!routes.includes(nav.route) || typeof nav.label !== 'string' || !nav.label.trim() || nav.label.length > 100))
+    throw new ApiError('AI_BAD_RESPONSE', 502);
+  // Without an intent hint, AE may classify a question about data absent from
+  // a partially populated context. Never relay figures or sources for that data.
+  if (context && answer.intent === 'prediction' && !context.latest_prediction)
+    return { answer: 'Data prediksi belum tersedia. Buat prediksi melalui halaman Prediksi terlebih dahulu.', intent: 'prediction', sources: [], navigation: { route: '/prediksi', label: 'Buka Prediksi' } };
+  if (context && answer.intent === 'sales' && !context.sales_summary)
+    return { answer: 'Ringkasan penjualan belum tersedia. Catat penjualan melalui halaman Data Penjualan terlebih dahulu.', intent: 'sales', sources: [], navigation: { route: '/data-penjualan', label: 'Data Penjualan' } };
+  return {
+    answer: answer.answer.trim(), intent: answer.intent,
+    sources: answer.sources.map(({ title, type }) => ({ title, type })),
+    navigation: nav ? { route: nav.route, label: nav.label } : null,
+  };
+}

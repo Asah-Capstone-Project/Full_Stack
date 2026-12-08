@@ -26,6 +26,8 @@ import { SalesService } from './sales.js';
 import { ImportsService, makeTemplate } from './imports.js';
 import { PredictionsService } from './predictions.js';
 import { DashboardService } from './dashboard.js';
+import { loadAssistantContext } from './assistant-context.js';
+import { validateAssistantAnswer } from './ai-contract.js';
 import { AiClient } from './ai.js';
 
 const catalogue = JSON.parse(
@@ -302,39 +304,14 @@ export default function createApplication({
   });
   api.post('/assistant/chat', async (req, res) => {
     const input = validate(chatSchema, req.body);
+    const deadline = Date.now() + config.ai.totalTimeout;
+    const context = await loadAssistantContext(db, config, input.intent);
     const answer = await ai.post(
       '/v1/assistant/chat',
-      { contract_version: '1', ...input, context: {} },
-      { requestId: res.locals.requestId, chat: true },
+      { contract_version: '1', ...input, context },
+      { requestId: res.locals.requestId, chat: true, deadline },
     );
-    const intents = ['prediction', 'sales', 'system_guide', 'other'];
-    if (
-      typeof answer?.answer !== 'string' ||
-      !answer.answer.trim() ||
-      answer.answer.length > 10000 ||
-      !intents.includes(answer.intent) ||
-      !Array.isArray(answer.sources)
-    )
-      throw new ApiError('AI_BAD_RESPONSE', 502);
-    const routes = ['/prediksi', '/dashboard', '/data-penjualan', '/riwayat-prediksi', '/panduan'];
-    const nav = answer.navigation;
-    if (
-      nav !== null &&
-      nav !== undefined &&
-      (!routes.includes(nav.route) || typeof nav.label !== 'string' || nav.label.length > 100)
-    )
-      throw new ApiError('AI_BAD_RESPONSE', 502);
-    if (
-      answer.sources.length > 20 ||
-      answer.sources.some((s) => !s || typeof s.title !== 'string' || typeof s.type !== 'string')
-    )
-      throw new ApiError('AI_BAD_RESPONSE', 502);
-    ok(res, {
-      answer: answer.answer,
-      intent: answer.intent,
-      sources: answer.sources.map(({ title, type }) => ({ title, type })),
-      navigation: nav ?? null,
-    });
+    ok(res, validateAssistantAnswer(answer, context));
   });
   app.use('/api/v1', api);
   app.use((_req, _res, next) => next(new ApiError('ROUTE_NOT_FOUND', 404)));

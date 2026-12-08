@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import dotenv from 'dotenv';
+import { aiTimeoutEnvironment, readAiTimeouts } from '../src/api/ai-config.js';
+import { validateAeEnvironment } from './ae-contract-suite.js';
 
 // Target is explicit on every Vercel command; the production .vercel link stays intact.
 const cwd = fileURLToPath(new URL('../', import.meta.url));
@@ -10,8 +12,10 @@ const scope = 'dirandd';
 const readEnv = (file) => dotenv.parse(readFileSync(new URL(`../${file}`, import.meta.url)));
 
 try {
-  if (process.argv.slice(2).some((arg) => arg !== '--check')) throw new Error('Opsi yang tersedia hanya --check.');
+  if (process.argv.slice(2).some((arg) => !['--check', '--require-ae'].includes(arg))) throw new Error('Opsi yang tersedia: --check dan --require-ae.');
   const staging = readEnv('.env.staging');
+  const aiTimeouts = readAiTimeouts(staging);
+  if (process.argv.includes('--require-ae')) validateAeEnvironment(staging);
   let local = {};
   try { local = readEnv('.env'); } catch (error) { if (error.code !== 'ENOENT') throw error; }
   for (const key of ['DATABASE_URL', 'DATABASE_URL_POOLED', 'JWT_SECRET', 'SEED_OWNER_EMAIL', 'SEED_OWNER_PASSWORD', 'CORS_ORIGIN']) {
@@ -47,6 +51,7 @@ try {
     UPLOAD_MAX_ROWS: staging.UPLOAD_MAX_ROWS || '10000',
     PREDICTION_MIN_HISTORY_DAYS: staging.PREDICTION_MIN_HISTORY_DAYS || '7',
     PREDICTION_HISTORY_WINDOW_DAYS: staging.PREDICTION_HISTORY_WINDOW_DAYS || '56',
+    ...aiTimeoutEnvironment(aiTimeouts),
     ...(staging.AE_BASE_URL ? { AE_BASE_URL: staging.AE_BASE_URL } : {}),
     ...(staging.AE_API_KEY ? { AE_API_KEY: staging.AE_API_KEY } : {}),
   };
@@ -76,6 +81,7 @@ try {
   if (!staging.AE_BASE_URL || ['localhost', '127.0.0.1', '::1', '[::1]'].includes(new URL(staging.AE_BASE_URL).hostname)) {
     console.log('AE masih lokal/belum tersedia; deployment ini belum memverifikasi integrasi AI asli.');
   }
+  if (!staging.AE_API_KEY?.trim()) console.log('AE_API_KEY belum diisi; gunakan --require-ae untuk rilis yang mensyaratkan konfigurasi AE.');
   if (!process.argv.includes('--check')) {
     // Confirm the existing project before the first write; never create one implicitly.
     vercel(['project', 'inspect', project, '--json']);
