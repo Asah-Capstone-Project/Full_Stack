@@ -213,3 +213,23 @@ export function formatTimeWita(isoTimestamp) {
   }).format(dateObj);
   return `${timeStr} WITA`;
 }
+
+export function formatDateTimeWita(isoTimestamp) {
+  if (!isoTimestamp) {
+    return '—';
+  }
+  const dateObj = new Date(isoTimestamp);
+  if (Number.isNaN(dateObj.getTime())) {
+    return '—';
+  }
+  const formatted = new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: WITA_TIMEZONE,
+  }).format(dateObj);
+  return `${formatted} WITA`;
+}
