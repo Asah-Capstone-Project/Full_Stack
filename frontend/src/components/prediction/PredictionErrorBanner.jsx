@@ -8,7 +8,10 @@ import {
   X,
 } from 'lucide-react';
 import { ERROR_CODES } from '../../constants/errorCodes';
-import { getProductColor } from '../../constants/productColors';
+import {
+  getProductColor,
+  sortProductsByDisplayOrder,
+} from '../../constants/productColors';
 import { formatInteger, formatShortDateWita } from '../../utils/formatters';
 
 export default function PredictionErrorBanner({
@@ -34,7 +37,9 @@ export default function PredictionErrorBanner({
     !isRateLimited;
 
   const insufficientList =
-    isInsufficientHistory && Array.isArray(error.details) ? error.details : [];
+    isInsufficientHistory && Array.isArray(error.details)
+      ? sortProductsByDisplayOrder(error.details)
+      : [];
   const incompleteList =
     isIncompleteHistory && Array.isArray(error.details) ? error.details : [];
   const totalMissingPairs =

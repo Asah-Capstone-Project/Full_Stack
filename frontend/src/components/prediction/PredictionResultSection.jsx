@@ -2,19 +2,17 @@ import { Link } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowRight,
-  Calendar,
   CheckCircle2,
-  Clock,
-  Cpu,
   Database,
-  FileText,
   History,
   Info,
   RefreshCw,
   Sparkles,
 } from 'lucide-react';
-import { ERROR_MESSAGES } from '../../constants/errorCodes';
-import { getProductColor } from '../../constants/productColors';
+import {
+  getProductColor,
+  sortProductsByDisplayOrder,
+} from '../../constants/productColors';
 import { getProductMeta } from '../../constants/products';
 import {
   formatCompactDateRange,
@@ -24,6 +22,21 @@ import {
   formatInteger,
   toSafeNumber,
 } from '../../utils/formatters';
+
+function isNoteDuplicateOfExplanation(note, explanationText) {
+  const cleanNote = String(note ?? '')
+    .trim()
+    .toLowerCase();
+  const cleanExplanation = String(explanationText ?? '')
+    .trim()
+    .toLowerCase();
+  if (!cleanNote || !cleanExplanation) {
+    return false;
+  }
+  return (
+    cleanExplanation.includes(cleanNote) || cleanNote.includes(cleanExplanation)
+  );
+}
 
 function PredictionCardSkeleton() {
   return (
@@ -145,17 +158,17 @@ export default function PredictionResultSection({
     );
   }
 
-  const items = Array.isArray(prediction.items) ? prediction.items : [];
+  const items = sortProductsByDisplayOrder(prediction.items);
   const totalRecommended = items.reduce(
     (sum, item) => sum + (toSafeNumber(item.recommended_quantity) ?? 0),
     0,
   );
   const explanation = prediction.explanation;
-  const isFallbackExplanation = explanation?.source === 'fallback';
-  const fallbackReasonText =
-    explanation?.error_code && ERROR_MESSAGES[explanation.error_code]
-      ? ERROR_MESSAGES[explanation.error_code]
-      : 'Ringkasan disusun otomatis dari angka prediksi karena penjelasan AI sedang tidak tersedia.';
+  const isFallbackExplanation =
+    !explanation?.text || explanation?.source === 'fallback';
+  const fallbackDisplayText =
+    explanation?.text ||
+    'Penjelasan AI sedang tidak tersedia. Angka rekomendasi produksi di atas tetap aktif berdasarkan hasil prediksi terbaru.';
 
   const dataQuality =
     prediction.data_quality && typeof prediction.data_quality === 'object'
@@ -173,279 +186,247 @@ export default function PredictionResultSection({
     dataQuality?.note && dataQuality.note !== prediction.note
       ? dataQuality.note
       : null;
-  const combinedNote = prediction.note || qualityNote;
+  const rawCombinedNote = prediction.note || qualityNote;
+  const activeExplanationText = isFallbackExplanation
+    ? fallbackDisplayText
+    : explanation?.text;
+  const showSubtleNote =
+    Boolean(rawCombinedNote) &&
+    !isFallbackExplanation &&
+    !isNoteDuplicateOfExplanation(rawCombinedNote, activeExplanationText);
+
+  const metadataSegments = [
+    `Total ${formatInteger(totalRecommended)} pcs`,
+    prediction.history_start_date && prediction.history_end_date
+      ? `Historis ${formatCompactDateRange(
+          prediction.history_start_date,
+          prediction.history_end_date,
+        )}`
+      : null,
+    `Diproses ${formatDateTimeWita(
+      prediction.completed_at || prediction.created_at,
+    )}`,
+    prediction.model_version ? `Model ${prediction.model_version}` : null,
+    isNotOperationallyReady ? 'Data historis' : null,
+    inferredZeroEntries > 0
+      ? `${formatInteger(inferredZeroEntries)} nol asumsi DS`
+      : null,
+  ].filter(Boolean);
 
   return (
     <section
       aria-label="Hasil rekomendasi produksi terakhir"
       className="space-y-5"
     >
-      {/* Kartu Header Hasil & Metadata Versi */}
-      <div className="rounded-[24px] border border-neutral-border bg-neutral-surface p-5 md:p-6 shadow-2xs space-y-4">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      {/* Kartu Utama Hasil Rekomendasi & Penjelasan (Gaya Mockup Figma) */}
+      <div className="rounded-[24px] border border-neutral-border bg-neutral-surface p-5 md:p-6 shadow-2xs space-y-5">
+        {/* Baris Atas: Label Utama + Badge Prediksi Aktif */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold ${
-                  isFreshResult
-                    ? 'bg-brand-primary text-brand-secondary'
-                    : 'bg-brand-yellow-soft text-brand-secondary'
-                }`}
-              >
-                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>
-                  {isFreshResult
-                    ? 'Prediksi Baru Berhasil Dibuat'
-                    : 'Rekomendasi Tersimpan Terakhir'}
-                </span>
-              </span>
-              {prediction.data_age_days !== null &&
-                prediction.data_age_days !== undefined && (
-                  <span className="rounded-full border border-neutral-border bg-neutral-bg px-2.5 py-1 text-[11px] font-medium text-text-muted">
-                    Umur data: {formatInteger(prediction.data_age_days)} hari
-                  </span>
-                )}
-              {isNotOperationallyReady && (
-                <span className="rounded-full border border-brand-primary bg-brand-yellow-soft px-2.5 py-1 text-[11px] font-semibold text-brand-secondary">
-                  Data historis (belum segar)
-                </span>
-              )}
-              {inferredZeroEntries > 0 && (
-                <span
-                  title={
-                    observedEntries !== null
-                      ? `Observasi aktual: ${formatInteger(observedEntries)} baris, nol asumsi DS: ${formatInteger(inferredZeroEntries)} baris`
-                      : undefined
-                  }
-                  className="rounded-full border border-neutral-border bg-neutral-bg px-2.5 py-1 text-[11px] font-medium text-text-muted"
-                >
-                  {formatInteger(inferredZeroEntries)} nol asumsi DS
-                </span>
-              )}
-            </div>
-
-            <h2 className="text-heading-2 text-brand-secondary pt-0.5">
+            <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-brand-secondary">
+              {isFallbackExplanation
+                ? 'ANGKA REKOMENDASI UTAMA (TETAP TERSEDIA)'
+                : 'ANGKA REKOMENDASI UTAMA'}
+            </p>
+            <h2 className="text-heading-2 text-brand-secondary">
               Target Produksi: {formatFullDateWita(prediction.target_date)}
             </h2>
           </div>
 
-          <div className="rounded-2xl border border-brand-primary/50 bg-brand-yellow-soft/60 px-4 py-2.5 text-left md:text-right shrink-0">
-            <p className="text-[10.5px] font-bold uppercase tracking-wider text-text-muted">
-              TOTAL REKOMENDASI
-            </p>
-            <p className="font-display text-[22px] leading-[28px] font-bold text-brand-secondary">
-              {formatInteger(totalRecommended)}{' '}
-              <span className="text-label-caption font-semibold text-text-muted">
-                pcs
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {prediction.status === 'succeeded' && (
+              <span
+                className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-[12px] font-semibold"
+                style={{
+                  backgroundColor: '#ECFDF5',
+                  borderColor: '#A7F3D0',
+                  color: '#047857',
+                }}
+              >
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Prediksi Aktif</span>
               </span>
-            </p>
+            )}
+            {isFreshResult && (
+              <span className="rounded-full bg-brand-primary px-3 py-1 text-[11px] font-bold text-brand-secondary">
+                Baru Dibuat
+              </span>
+            )}
           </div>
         </div>
 
-        {/* Metadata Chips (Rentang Historis, Waktu Selesai, Versi Model & Aturan) */}
-        <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-neutral-border/70 text-[11.5px] text-text-muted">
-          {prediction.history_start_date && prediction.history_end_date && (
-            <span className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-bg border border-neutral-border/70 px-2.5 py-1">
-              <Calendar className="h-3.5 w-3.5 shrink-0 text-brand-secondary" aria-hidden="true" />
-              <span>
-                Data historis:{' '}
-                <strong className="font-semibold text-brand-secondary">
-                  {formatCompactDateRange(
-                    prediction.history_start_date,
-                    prediction.history_end_date,
-                  )}
-                </strong>
-              </span>
-            </span>
-          )}
+        {/* Kartu Rekomendasi per Produk (Urutan Baku: Strudel → Nugget → Cake) */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {items.map((item) => {
+            const meta = getProductMeta(item.product_name || item.product_id);
+            const accentColor = getProductColor(item.product_name);
+            const unit = item.unit_label || meta?.unit_label || 'pcs';
+            const recommended = toSafeNumber(item.recommended_quantity);
+            const demand = toSafeNumber(item.predicted_demand);
+            const lower = toSafeNumber(item.predicted_lower);
+            const upper = toSafeNumber(item.predicted_upper);
+            const hasInterval = lower !== null || upper !== null;
 
-          <span className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-bg border border-neutral-border/70 px-2.5 py-1">
-            <Clock className="h-3.5 w-3.5 shrink-0 text-brand-secondary" aria-hidden="true" />
-            <span>
-              Diproses:{' '}
-              <strong className="font-semibold text-brand-secondary">
-                {formatDateTimeWita(
-                  prediction.completed_at || prediction.created_at,
-                )}
-              </strong>
-            </span>
-          </span>
+            return (
+              <article
+                key={item.product_id || item.product_name}
+                className="relative overflow-hidden rounded-[20px] border border-neutral-border bg-neutral-bg/55 p-4 md:p-5 flex flex-col justify-between gap-3.5"
+              >
+                {/* Aksen Garis Atas Produk */}
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-x-0 top-0 h-1"
+                  style={{ backgroundColor: accentColor }}
+                />
 
-          {prediction.model_version && (
-            <span className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-bg border border-neutral-border/70 px-2.5 py-1 font-mono text-[11px]">
-              <Cpu className="h-3.5 w-3.5 shrink-0 text-brand-secondary" aria-hidden="true" />
-              <span>Model: {prediction.model_version}</span>
-            </span>
-          )}
-
-          {prediction.recommendation_rule_version && (
-            <span className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-bg border border-neutral-border/70 px-2.5 py-1 font-mono text-[11px]">
-              <span>Aturan: {prediction.recommendation_rule_version}</span>
-            </span>
-          )}
-        </div>
-
-        {/* Catatan Riwayat Lama / Kualitas Data (v1.4 note atau data_quality.note) */}
-        {combinedNote && (
-          <div className="flex items-start gap-2 rounded-xl border border-brand-primary/60 bg-brand-yellow-soft/75 px-3.5 py-2.5 text-[12px] leading-5 text-brand-secondary">
-            <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{combinedNote}</span>
-          </div>
-        )}
-      </div>
-
-      {/* Kartu Rekomendasi per Produk */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {items.map((item) => {
-          const meta = getProductMeta(item.product_name || item.product_id);
-          const accentColor = getProductColor(item.product_name);
-          const unit = item.unit_label || meta?.unit_label || 'pcs';
-          const recommended = toSafeNumber(item.recommended_quantity);
-          const demand = toSafeNumber(item.predicted_demand);
-          const lower = toSafeNumber(item.predicted_lower);
-          const upper = toSafeNumber(item.predicted_upper);
-          const hasInterval = lower !== null || upper !== null;
-          const bufferDiff =
-            recommended !== null && demand !== null
-              ? recommended - demand
-              : null;
-
-          return (
-            <article
-              key={item.product_id || item.product_name}
-              className="relative overflow-hidden rounded-[24px] border border-neutral-border bg-neutral-surface p-5 shadow-2xs flex flex-col justify-between gap-4"
-            >
-              {/* Aksen Garis Atas Produk */}
-              <div
-                aria-hidden="true"
-                className="absolute inset-x-0 top-0 h-1.5"
-                style={{ backgroundColor: accentColor }}
-              />
-
-              <div className="space-y-3 pt-1">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
+                <div className="space-y-2 pt-0.5 text-center md:text-left">
+                  <div className="inline-flex items-center justify-center md:justify-start gap-2 min-w-0">
                     <span
-                      className="h-3 w-3 rounded-full shrink-0"
+                      className="h-2.5 w-2.5 rounded-full shrink-0"
                       style={{ backgroundColor: accentColor }}
                       aria-hidden="true"
                     />
-                    <h3 className="text-heading-3 text-brand-secondary truncate">
+                    <h3 className="text-[13.5px] font-semibold text-text-muted truncate">
                       {item.product_name}
                     </h3>
                   </div>
-                  <span className="rounded-full bg-neutral-bg border border-neutral-border px-2.5 py-0.5 text-[11px] font-semibold text-text-muted shrink-0">
-                    {unit}
-                  </span>
-                </div>
 
-                <div>
-                  <p className="text-[10.5px] font-bold uppercase tracking-wider text-text-muted">
-                    REKOMENDASI PRODUKSI
-                  </p>
-                  <div className="mt-1 flex items-baseline gap-2">
+                  <div className="flex items-baseline justify-center md:justify-start gap-1.5">
                     <span className="text-display-metric text-brand-secondary">
                       {recommended !== null ? formatInteger(recommended) : '—'}
                     </span>
-                    <span className="text-body-medium font-semibold text-text-muted">
+                    <span className="text-body-medium font-semibold text-brand-secondary/80">
                       {unit}
                     </span>
                   </div>
                 </div>
-              </div>
 
-              {/* Detail Metrik Permintaan & Rentang Bawah/Atas (bila tersedia) */}
-              <div className="rounded-2xl border border-neutral-border/70 bg-neutral-bg p-3.5 space-y-2 text-[12.5px]">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-text-muted">Estimasi Permintaan</span>
-                  <strong className="font-semibold text-brand-secondary">
-                    {demand !== null
-                      ? `${formatDecimal(demand, 1)} ${unit}`
-                      : '—'}
-                  </strong>
-                </div>
-
-                {bufferDiff !== null && (
+                {/* Baris Ringkas Estimasi Permintaan (& Rentang Prediksi bila tersedia) */}
+                <div className="rounded-xl border border-neutral-border/70 bg-neutral-surface px-3 py-2.5 space-y-1.5 text-[12px]">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-text-muted">Penyesuaian Buffer</span>
-                    <span className="font-semibold text-text-primary">
-                      {bufferDiff >= 0 ? '+' : ''}
-                      {formatDecimal(bufferDiff, 1)} {unit}
-                    </span>
-                  </div>
-                )}
-
-                {hasInterval && (
-                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-neutral-border/70">
-                    <span className="text-text-muted">Rentang Prediksi</span>
+                    <span className="text-text-muted">Estimasi Permintaan</span>
                     <strong className="font-semibold text-brand-secondary">
-                      {lower !== null ? formatDecimal(lower, 1) : '—'} –{' '}
-                      {upper !== null ? formatDecimal(upper, 1) : '—'} {unit}
+                      {demand !== null
+                        ? `${formatDecimal(demand, 1)} ${unit}`
+                        : '—'}
                     </strong>
                   </div>
-                )}
-              </div>
-            </article>
-          );
-        })}
-      </div>
 
-      {/* Kotak Penjelasan AI vs Fallback Otomatis (fallback BUKAN error) */}
-      {explanation?.text && (
-        <article
-          aria-label="Ringkasan penjelasan rekomendasi"
-          className={`rounded-[24px] border p-5 md:p-6 space-y-3 ${
-            isFallbackExplanation
-              ? 'border-neutral-border bg-neutral-surface'
-              : 'border-brand-primary/65 bg-brand-yellow-soft/45'
-          }`}
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <span
-                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
-                  isFallbackExplanation
-                    ? 'bg-neutral-bg text-brand-secondary border border-neutral-border'
-                    : 'bg-brand-primary text-brand-secondary'
-                }`}
-                aria-hidden="true"
-              >
-                {isFallbackExplanation ? (
-                  <FileText className="h-4 w-4" />
-                ) : (
+                  {hasInterval && (
+                    <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-neutral-border/70">
+                      <span className="text-text-muted">Rentang Prediksi</span>
+                      <strong className="font-semibold text-brand-secondary">
+                        {lower !== null ? formatDecimal(lower, 1) : '—'} –{' '}
+                        {upper !== null ? formatDecimal(upper, 1) : '—'} {unit}
+                      </strong>
+                    </div>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        {/* Kotak Penjelasan: Gaya Mockup Fallback (#FFFBEB / #FDE68A) vs Analisis AI */}
+        {isFallbackExplanation ? (
+          <article
+            aria-label="Penjelasan AI tidak tersedia menggunakan template cadangan"
+            className="rounded-2xl border p-4 md:p-5 flex items-start gap-3.5 md:gap-4"
+            style={{
+              backgroundColor: '#FFFBEB',
+              borderColor: '#FDE68A',
+            }}
+          >
+            <span
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-primary text-brand-secondary shadow-2xs"
+              aria-hidden="true"
+            >
+              <Info className="h-5 w-5" />
+            </span>
+
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h3 className="font-display text-[15px] md:text-[16px] leading-6 font-bold text-brand-secondary">
+                  Penjelasan AI Tidak Tersedia
+                </h3>
+                <span className="inline-flex items-center rounded-full bg-brand-secondary px-3 py-0.5 text-[11px] leading-5 font-semibold text-neutral-surface">
+                  Template Cadangan
+                </span>
+              </div>
+
+              <p className="text-[13.5px] md:text-[14px] leading-[22px] text-brand-secondary/85 whitespace-pre-line">
+                {fallbackDisplayText}
+              </p>
+            </div>
+          </article>
+        ) : (
+          <article
+            aria-label="Penjelasan dan analisis AI"
+            className="rounded-2xl border border-brand-primary/65 bg-brand-yellow-soft/45 p-4 md:p-5 space-y-3"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <span
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-primary text-brand-secondary"
+                  aria-hidden="true"
+                >
                   <Sparkles className="h-4 w-4" />
-                )}
+                </span>
+                <h3 className="text-heading-3 text-brand-secondary">
+                  Penjelasan &amp; Analisis AI
+                </h3>
+              </div>
+
+              <span className="rounded-full bg-brand-secondary px-3 py-1 text-[11px] font-semibold text-brand-yellow-soft">
+                Analisis AI
               </span>
-              <h3 className="text-heading-3 text-brand-secondary">
-                {isFallbackExplanation
-                  ? 'Ringkasan Rekomendasi Otomatis'
-                  : 'Penjelasan & Analisis AI'}
-              </h3>
             </div>
 
-            <span
-              className={`rounded-full px-3 py-1 text-[11px] font-semibold ${
-                isFallbackExplanation
-                  ? 'border border-neutral-border bg-neutral-bg text-text-muted'
-                  : 'bg-brand-secondary text-brand-yellow-soft'
-              }`}
-            >
-              {isFallbackExplanation ? 'Ringkasan Cadangan' : 'Dibuat oleh AI'}
-            </span>
+            <p className="text-body-regular text-[14px] leading-[23px] text-text-primary whitespace-pre-line">
+              {explanation.text}
+            </p>
+          </article>
+        )}
+
+        {/* Metadata Bar Minimalis Satu Baris (100% Data Riil API v1.4) */}
+        <div className="pt-3 border-t border-neutral-border/70 space-y-1.5">
+          <div
+            className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] leading-5 text-text-muted"
+            title={
+              inferredZeroEntries > 0 && observedEntries !== null
+                ? `Observasi aktual: ${formatInteger(observedEntries)} baris, nol asumsi DS: ${formatInteger(inferredZeroEntries)} baris`
+                : undefined
+            }
+          >
+            {metadataSegments.map((segment, index) => (
+              <span key={segment} className="inline-flex items-center gap-2">
+                {index > 0 && (
+                  <span className="text-neutral-border" aria-hidden="true">
+                    •
+                  </span>
+                )}
+                <span
+                  className={
+                    index === 0
+                      ? 'font-semibold text-brand-secondary'
+                      : segment.startsWith('Model ')
+                        ? 'font-mono text-[11px]'
+                        : undefined
+                  }
+                >
+                  {segment}
+                </span>
+              </span>
+            ))}
           </div>
 
-          <p className="text-body-regular text-[14px] leading-[23px] text-text-primary whitespace-pre-line">
-            {explanation.text}
-          </p>
-
-          {isFallbackExplanation && (
-            <p className="text-[11.5px] leading-4 text-text-muted flex items-start gap-1.5 pt-1">
-              <Info className="h-3.5 w-3.5 mt-0.5 shrink-0" aria-hidden="true" />
-              <span>{fallbackReasonText}</span>
+          {showSubtleNote && (
+            <p className="text-[11.5px] leading-4 text-text-muted">
+              {rawCombinedNote}
             </p>
           )}
-        </article>
-      )}
+        </div>
+      </div>
 
       {/* Baris Navigasi Sekunder Bawah */}
       <div className="rounded-2xl border border-neutral-border bg-neutral-surface px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">

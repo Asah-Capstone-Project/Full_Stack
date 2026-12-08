@@ -11,7 +11,10 @@ import {
   Loader2,
   Sparkles,
 } from 'lucide-react';
-import { getProductColor } from '../../constants/productColors';
+import {
+  getProductColor,
+  sortProductsByDisplayOrder,
+} from '../../constants/productColors';
 import {
   formatCompactDateRange,
   formatFullDateWita,
@@ -40,7 +43,9 @@ export default function PredictionHeroCard({
   const targetDateText = formatFullDateWita(targetDateIso);
 
   const insufficientProducts = Array.isArray(readiness?.products)
-    ? readiness.products.filter((item) => !item.data_ready)
+    ? sortProductsByDisplayOrder(
+        readiness.products.filter((item) => !item.data_ready),
+      )
     : [];
 
   const isIncompleteHistory =
