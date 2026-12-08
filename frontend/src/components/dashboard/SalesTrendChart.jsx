@@ -10,7 +10,10 @@ import {
   YAxis,
 } from 'recharts';
 import { AlertCircle, RefreshCw, TrendingUp } from 'lucide-react';
-import { getProductColor } from '../../constants/productColors';
+import {
+  getProductColor,
+  sortProductsByDisplayOrder,
+} from '../../constants/productColors';
 import { getProductMeta } from '../../constants/products';
 import {
   formatChartAxisDate,
@@ -99,16 +102,18 @@ export default function SalesTrendChart({
       ? trendState.data.series
       : [];
 
-    const normalizedSeries = rawSeries.map((series) => {
-      const meta = getProductMeta(series.product_name || series.product_id);
-      return {
-        product_id: series.product_id,
-        product_name: series.product_name,
-        shortName: meta?.shortName || series.product_name,
-        color: getProductColor(series.product_name || meta?.name),
-        points: Array.isArray(series.points) ? series.points : [],
-      };
-    });
+    const normalizedSeries = sortProductsByDisplayOrder(rawSeries).map(
+      (series) => {
+        const meta = getProductMeta(series.product_name || series.product_id);
+        return {
+          product_id: series.product_id,
+          product_name: series.product_name,
+          shortName: meta?.shortName || series.product_name,
+          color: getProductColor(series.product_name || meta?.name),
+          points: Array.isArray(series.points) ? series.points : [],
+        };
+      },
+    );
 
     const byDate = new Map();
     for (const series of normalizedSeries) {

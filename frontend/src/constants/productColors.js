@@ -5,6 +5,54 @@ export const PRODUCT_COLORS = {
   FALLBACK: '#6B7280',
 };
 
+function getProductDisplayName(item) {
+  if (typeof item === 'string') {
+    return item.trim();
+  }
+  if (!item || typeof item !== 'object') {
+    return '';
+  }
+  return String(item.product_name ?? item.name ?? '').trim();
+}
+
+function getProductDisplayRank(productName) {
+  const normalized = String(productName ?? '').trim().toLowerCase();
+  if (normalized.includes('strudel')) {
+    return 0;
+  }
+  if (normalized.includes('nugget')) {
+    return 1;
+  }
+  if (normalized.includes('cake')) {
+    return 2;
+  }
+  return 3;
+}
+
+/**
+ * Mengurutkan daftar produk secara konsisten sesuai urutan tampilan baku Bananettes:
+ * 1. Banana Strudel (#FFC700)
+ * 2. Banana Nugget (#8B4E33)
+ * 3. Banana Cake (#BE0D10)
+ * 4. Produk lain (urutan alfabetis di belakang)
+ */
+export function sortProductsByDisplayOrder(items) {
+  if (!Array.isArray(items)) {
+    return [];
+  }
+
+  return [...items].sort((a, b) => {
+    const nameA = getProductDisplayName(a);
+    const nameB = getProductDisplayName(b);
+    const rankDiff =
+      getProductDisplayRank(nameA) - getProductDisplayRank(nameB);
+    if (rankDiff !== 0) {
+      return rankDiff;
+    }
+    return nameA.localeCompare(nameB, 'id', { sensitivity: 'base' });
+  });
+}
+
 /**
  * Menentukan warna indikator utama produk berdasarkan nama produk (case-insensitive & trimmed).
  * Tidak bergantung pada indeks array maupun UUID lingkungan.
