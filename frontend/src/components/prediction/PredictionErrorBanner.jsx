@@ -8,6 +8,7 @@ import {
   X,
 } from 'lucide-react';
 import { ERROR_CODES } from '../../constants/errorCodes';
+import { getProductColor } from '../../constants/productColors';
 import { formatInteger, formatShortDateWita } from '../../utils/formatters';
 
 export default function PredictionErrorBanner({
@@ -118,8 +119,17 @@ export default function PredictionErrorBanner({
               key={item.product_id || `${item.product_name}-${idx}`}
               className="rounded-xl border border-brand-secondary/15 bg-neutral-surface px-3.5 py-2.5 flex items-center justify-between gap-2 text-[12px]"
             >
-              <span className="font-semibold text-brand-secondary truncate">
-                {item.product_name || 'Produk'}
+              <span className="inline-flex items-center gap-1.5 font-semibold text-brand-secondary min-w-0">
+                <span
+                  className="h-2.5 w-2.5 rounded-full shrink-0"
+                  style={{
+                    backgroundColor: getProductColor(item.product_name),
+                  }}
+                  aria-hidden="true"
+                />
+                <span className="truncate">
+                  {item.product_name || 'Produk'}
+                </span>
               </span>
               <span className="font-bold text-brand-accent shrink-0">
                 {formatInteger(item.recorded_days)} /{' '}
@@ -148,8 +158,17 @@ export default function PredictionErrorBanner({
                   key={`${item.product_id || item.product_name}-${item.sale_date}-${idx}`}
                   className="rounded-lg border border-neutral-border bg-neutral-bg px-2.5 py-1.5 flex items-center justify-between gap-2 text-[11.5px]"
                 >
-                  <span className="font-semibold text-brand-secondary truncate">
-                    {item.product_name || 'Produk'}
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-brand-secondary min-w-0">
+                    <span
+                      className="h-2 w-2 rounded-full shrink-0"
+                      style={{
+                        backgroundColor: getProductColor(item.product_name),
+                      }}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">
+                      {item.product_name || 'Produk'}
+                    </span>
                   </span>
                   <span className="font-medium text-brand-accent shrink-0">
                     {formatShortDateWita(item.sale_date)}

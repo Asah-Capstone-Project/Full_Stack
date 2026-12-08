@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Calendar, ChevronDown, SlidersHorizontal } from 'lucide-react';
+import { getProductColor } from '../../constants/productColors';
 import {
   DASHBOARD_PERIOD_PRESETS,
   formatCompactDateRange,
@@ -93,18 +94,24 @@ export default function DashboardFilterBar({
 
           {products.map((product) => {
             const isActive = selectedProductId === product.id;
+            const dotColor = getProductColor(product.name);
             return (
               <button
                 key={product.id}
                 type="button"
                 onClick={() => onSelectProduct(product.id)}
-                className={`rounded-full px-4 py-2 text-[12.5px] leading-4 transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[12.5px] leading-4 transition-colors cursor-pointer ${
                   isActive
                     ? 'bg-brand-secondary text-neutral-surface font-semibold shadow-xs'
                     : 'bg-neutral-surface text-text-muted border border-neutral-border font-medium hover:text-brand-secondary hover:border-brand-secondary/35'
                 }`}
               >
-                {product.name}
+                <span
+                  className="h-2 w-2 rounded-full shrink-0 ring-1 ring-neutral-surface/40"
+                  style={{ backgroundColor: dotColor }}
+                  aria-hidden="true"
+                />
+                <span>{product.name}</span>
               </button>
             );
           })}

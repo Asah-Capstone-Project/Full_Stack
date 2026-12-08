@@ -11,6 +11,7 @@ import {
   SlidersHorizontal,
   Trash2,
 } from 'lucide-react';
+import { getProductColor } from '../../constants/productColors';
 import { getProductMeta } from '../../constants/products';
 import {
   formatCompactDateRange,
@@ -222,18 +223,24 @@ export default function SalesHistorySection({
             </button>
             {products.map((product) => {
               const isActive = selectedProductId === product.id;
+              const dotColor = getProductColor(product.name);
               return (
                 <button
                   key={product.id}
                   type="button"
                   onClick={() => onSelectProduct(product.id)}
-                  className={`rounded-full px-3.5 py-1.5 text-[12px] leading-4 transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] leading-4 transition-colors cursor-pointer ${
                     isActive
                       ? 'bg-brand-secondary text-neutral-surface font-semibold shadow-2xs'
                       : 'text-text-muted font-medium hover:text-brand-secondary'
                   }`}
                 >
-                  {product.name}
+                  <span
+                    className="h-2 w-2 rounded-full shrink-0 ring-1 ring-neutral-surface/40"
+                    style={{ backgroundColor: dotColor }}
+                    aria-hidden="true"
+                  />
+                  <span>{product.name}</span>
                 </button>
               );
             })}
@@ -548,9 +555,9 @@ export default function SalesHistorySection({
               <tbody className="divide-y divide-neutral-border/70 text-[13px]">
                 {items.map((sale) => {
                   const metaProduct = getProductMeta(
-                    sale.product_id || sale.product_name,
+                    sale.product_name || sale.product_id,
                   );
-                  const dotColor = metaProduct?.color || '#3D1200';
+                  const dotColor = getProductColor(sale.product_name);
                   const unit = sale.unit_label || metaProduct?.unit_label || 'pcs';
                   const produced = toSafeNumber(sale.quantity_produced);
                   const sold = toSafeNumber(sale.quantity_sold);
@@ -637,10 +644,7 @@ export default function SalesHistorySection({
           {/* Kartu Riwayat Mobile (< md, 1:1 Mockup Mobile) */}
           <div className="space-y-3 md:hidden">
             {items.map((sale) => {
-              const metaProduct = getProductMeta(
-                sale.product_id || sale.product_name,
-              );
-              const dotColor = metaProduct?.color || '#3D1200';
+              const dotColor = getProductColor(sale.product_name);
               const produced = toSafeNumber(sale.quantity_produced);
               const sold = toSafeNumber(sale.quantity_sold);
               const waste = toSafeNumber(sale.waste_quantity);

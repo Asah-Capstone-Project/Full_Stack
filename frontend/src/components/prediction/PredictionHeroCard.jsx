@@ -11,6 +11,7 @@ import {
   Loader2,
   Sparkles,
 } from 'lucide-react';
+import { getProductColor } from '../../constants/productColors';
 import {
   formatCompactDateRange,
   formatFullDateWita,
@@ -260,8 +261,17 @@ export default function PredictionHeroCard({
                         key={prod.product_id}
                         className="rounded-xl border border-brand-accent/20 bg-brand-accent/5 px-3 py-2 flex items-center justify-between gap-2 text-[12px]"
                       >
-                        <span className="font-semibold text-brand-secondary truncate">
-                          {prod.product_name}
+                        <span className="inline-flex items-center gap-1.5 font-semibold text-brand-secondary min-w-0">
+                          <span
+                            className="h-2.5 w-2.5 rounded-full shrink-0"
+                            style={{
+                              backgroundColor: getProductColor(
+                                prod.product_name,
+                              ),
+                            }}
+                            aria-hidden="true"
+                          />
+                          <span className="truncate">{prod.product_name}</span>
                         </span>
                         <span className="font-bold text-brand-accent shrink-0">
                           {formatInteger(prod.recorded_days)}/
@@ -315,8 +325,19 @@ export default function PredictionHeroCard({
                           key={`${entry.product_id || entry.product_name}-${entry.sale_date}-${idx}`}
                           className="rounded-lg bg-neutral-surface border border-neutral-border/80 px-2.5 py-1.5 flex items-center justify-between gap-2 text-[11.5px]"
                         >
-                          <span className="font-semibold text-brand-secondary truncate">
-                            {entry.product_name || 'Produk'}
+                          <span className="inline-flex items-center gap-1.5 font-semibold text-brand-secondary min-w-0">
+                            <span
+                              className="h-2 w-2 rounded-full shrink-0"
+                              style={{
+                                backgroundColor: getProductColor(
+                                  entry.product_name,
+                                ),
+                              }}
+                              aria-hidden="true"
+                            />
+                            <span className="truncate">
+                              {entry.product_name || 'Produk'}
+                            </span>
                           </span>
                           <span className="font-medium text-brand-accent shrink-0">
                             {formatShortDateWita(entry.sale_date)}

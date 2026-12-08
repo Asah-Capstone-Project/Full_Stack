@@ -371,6 +371,7 @@ export default function DashboardPage() {
       {/* Ringkasan Temuan & Saran Bisnis */}
       <InsightsSection
         insightsState={sections.insights}
+        products={products}
         onRetry={() => handleRetrySection('insights')}
       />
 
