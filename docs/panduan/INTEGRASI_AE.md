@@ -6,9 +6,9 @@ Acuan: backend v1.4, revisi 8 Desember 2026. [Kontrak API](../aktif/Kontrak_API_
 
 Paket AE yang diperiksa: commit arsip `3d736b9ba18dd4ac5d83628011346b4cb3a4a609`; paket DS: `589fe4d270171faaa857299fb0d08df17d1a101d`. AE sudah mengimplementasikan `/v1/forecast`, `/v1/explanations`, dan `/v1/assistant/chat`. Forecast memiliki jalur LightGBM serta baseline cadangan; explanation dan assistant menggunakan Gemini. Pemetaan produk tetap sesuai dataset DS.
 
-README paket AE berisi panduan deployment; `.env.example` berisi placeholder key. Paket tersebut tidak memberikan URL layanan publik yang terverifikasi. Minta tim AE memberikan URL HTTPS akhir, memasang `AE_API_KEY` yang sama dengan backend, dan memeriksa `GEMINI_API_KEY` pada layanan AE. Backend tidak membutuhkan Gemini key atau akses database oleh AE.
+Tim AE sudah memberikan URL layanan di Render dan `AE_API_KEY`; keduanya terpasang di `.env.ae` dan staging. Uji live 8 Desember: forecast lulus dengan `lightgbm-v1` setelah satu retry karena layanan baru bangun, sedangkan `/v1/explanations` dijawab HTTP 503 `EXPLANATION_UNAVAILABLE`. Pada kode AE, kode itu hanya keluar dari jalur Gemini: `GEMINI_API_KEY` kosong atau ditolak, Gemini tidak terjangkau, model tidak tersedia, atau Gemini membalas error. Tim AE perlu memeriksa `GEMINI_API_KEY`, `GEMINI_MODEL`, dan log Render. Backend tidak membutuhkan Gemini key atau akses database oleh AE.
 
-Revisi kode ini belum dideploy. Tes offline tidak membuktikan model, Gemini, maupun koneksi dari Vercel sudah berfungsi. Hasil terbaru ada di [catatan revisi](../laporan/INTEGRASI_AE_DS_2026-12-08.md); laporan pengujian tanggal sebelumnya merupakan riwayat.
+Revisi ini sudah dideploy ke staging pada 8 Desember dengan 22 smoke test lulus. Smoke test tidak memanggil AE, jadi alur prediksi dan assistant dari staging tetap perlu diuji dengan kriteria di bawah. Hasil terbaru ada di [laporan uji AE live](../laporan/UJI_AE_LIVE_DAN_AUDIT_2026-12-08.md) dan [catatan revisi](../laporan/INTEGRASI_AE_DS_2026-12-08.md); laporan tanggal sebelumnya merupakan riwayat.
 
 ## Perilaku data dan assistant
 
@@ -68,14 +68,14 @@ Revisi ini tidak menambah migrasi; database yang sudah berada di v1.4 tidak meme
 
 ## Kriteria uji dari backend yang dideploy
 
-1. Periksa health AE dan lakukan forecast pada layanan pengujian. Health backend hanya memeriksa proses/database.
+1. Bangunkan AE dengan `GET /health` dan tunggu sampai membalas (Render paket gratis tidur setelah 15 menit tanpa permintaan), lalu lakukan forecast pada layanan pengujian. Health backend hanya memeriksa proses/database.
 2. Uji POST /predictions dengan data yang sah dan panel lengkap. Periksa run succeeded, seluruh items, model_version, aturan rekomendasi, snapshot, serta pembacaan riwayat.
 3. Ulangi Idempotency-Key yang sama dan pastikan tidak membuat run/panggilan AE baru.
 4. Uji assistant untuk penjualan, prediksi, data kosong, dan panduan. Angka/periode harus sesuai data backend, bukan asumsi periode terkini.
 5. Pada lingkungan uji terkontrol, forecast gagal harus menghasilkan run failed tanpa items. Explanation gagal harus mempertahankan prediksi dengan source=fallback. Respons/timeout chat harus jelas.
 6. Periksa penanda data lama, null produksi/waste, dan penolakan panel parsial. Catat request_id dan durasi.
 
-POST /predictions masih sinkron: menunggu forecast dan explanation sebelum merespons. Cocokkan anggaran waktu dengan konfigurasi hosting dan timeout pemanggil; pada repo saat revisi ini axios frontend masih memakai 15 detik. Koordinasikan batas tersebut dengan tim FE, tanpa mengubah FE pada revisi backend ini.
+POST /predictions masih sinkron: menunggu forecast dan explanation sebelum merespons. Anggaran total backend 90 detik. Frontend sudah memakai timeout 105 detik untuk prediksi (`predictionService.js`) dan 100 detik untuk assistant (`assistantService.js`). Fungsi Vercel dengan Fluid compute, bawaan proyek baru, dibatasi 300 detik pada paket Hobby. Jika anggaran AI diubah, selaraskan kembali dengan tim FE.
 
 ## Batas adapter yang dipertahankan
 

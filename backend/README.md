@@ -108,7 +108,7 @@ Dataset tim menghasilkan 390 baris dari 487 baris sumber: 209 rekap teramati dan
 
 `POST /predictions` memanggil `/v1/forecast`, lalu `/v1/explanations`. Respons forecast divalidasi sebelum disimpan. Forecast gagal menghasilkan status/error yang jelas. Explanation gagal tetap menyimpan rekomendasi dengan teks cadangan. `Idempotency-Key` mencegah permintaan ulang membuat hasil ganda. Timeout dan retry terbatas tetap dipertahankan.
 
-Untuk mencoba alur lokal, jalankan `npm run mock:ai` di terminal lain dan isi `AE_BASE_URL=http://127.0.0.1:8000`. Mock bukan model produksi. Backend di Vercel memerlukan alamat AE publik; localhost laptop tidak dapat dipakai. Paket AE yang diperiksa pada 8 Desember sudah mempunyai forecast LightGBM dengan baseline cadangan, explanation, dan assistant. Backend menyuplai konteks dari database; URL deployment dan API key tetap harus diberikan tim AE. Keberadaan kode bukan bukti layanan publik sudah aktif.
+Untuk mencoba alur lokal, jalankan `npm run mock:ai` di terminal lain dan isi `AE_BASE_URL=http://127.0.0.1:8000`. Mock bukan model produksi. Backend di Vercel memerlukan alamat AE publik; localhost laptop tidak dapat dipakai. Paket AE yang diperiksa pada 8 Desember sudah mempunyai forecast LightGBM dengan baseline cadangan, explanation, dan assistant. Backend menyuplai konteks dari database. URL AE di Render dan API key dari tim AE sudah terpasang di staging; hasil uji live ada di [laporan 8 Desember](../docs/laporan/UJI_AE_LIVE_DAN_AUDIT_2026-12-08.md).
 
 ## Pengujian
 
@@ -127,9 +127,11 @@ Hasil dan keterbatasan pemeriksaan revisi ini dicatat di [laporan v1.4](../docs/
 
 ## Staging dan deployment
 
-Staging tim: `https://bananettes-spk-api-staging.vercel.app/api/v1`, dengan region `sin1` (Singapore) pada `vercel.json`. Berdasarkan log operator tanggal 3 Desember 2026, backup, migrasi v1.4, dan deploy berhasil; smoke test mencatat 22 lulus dan 0 gagal. Pada 4 Desember 2026, hasil impor dan dashboard FE menunjukkan 390 baris untuk Juni–Oktober, 1.057 unit terjual, dan pendapatan Rp70.397.722. Produksi harian belum tersedia dan integrasi AE aktif belum terverifikasi. Status ini merupakan catatan penerapan pada tanggal tersebut, bukan pemeriksaan otomatis kondisi layanan saat ini.
+Staging tim: `https://bananettes-spk-api-staging.vercel.app/api/v1`, dengan region `sin1` (Singapore) pada `vercel.json`. Berdasarkan log operator tanggal 3 Desember 2026, backup, migrasi v1.4, dan deploy berhasil; smoke test mencatat 22 lulus dan 0 gagal. Pada 4 Desember 2026, hasil impor dan dashboard FE menunjukkan 390 baris untuk Juni–Oktober, 1.057 unit terjual, dan pendapatan Rp70.397.722. Pada 8 Desember 2026, revisi integrasi AE/DS dideploy dengan `--require-ae` dan smoke test kembali mencatat 22 lulus dan 0 gagal. Uji live AE pada hari yang sama: forecast LightGBM lulus setelah satu retry, explanation dijawab HTTP 503 dari sisi AE ([laporan uji AE live](../docs/laporan/UJI_AE_LIVE_DAN_AUDIT_2026-12-08.md)). Produksi harian belum tersedia. Status ini merupakan catatan penerapan pada tanggal tersebut, bukan pemeriksaan otomatis kondisi layanan saat ini.
 
-Project plan menyebut Render untuk BE; penggunaan Vercel adalah perbedaan deployment yang perlu dicatat dalam dokumentasi penyerahan. Batas unggahan BE saat ini 4 MiB, sedangkan validasi FE pada `SalesBulkImportCard.jsx` memakai 5 MiB. Batas FE perlu diselaraskan oleh tim FE; backend akan menolak unggahan yang melewati batasnya.
+Project plan menyebut Render untuk BE dan Hugging Face Spaces untuk AE. Yang dipakai sekarang adalah BE di Vercel dan AE di Render; keduanya perlu dicatat sebagai perubahan dari plan dalam dokumentasi penyerahan. Batas unggahan BE dan validasi FE pada `SalesBulkImportCard.jsx` sudah sama-sama 4 MiB.
+
+AE di Render paket gratis tidur setelah 15 menit tanpa permintaan. Permintaan pertama sesudahnya bisa timeout lalu berhasil pada retry forecast, seperti pada uji live 8 Desember. Sebelum demo atau penilaian, buka `GET /health` milik AE dan tunggu sampai membalas, baru jalankan prediksi.
 
 Skrip `npm run deploy:staging -- --check` memeriksa `.env.staging`. Setelah migrasi pada database staging yang sudah di-backup, `npm run deploy:staging` memasang konfigurasi pada proyek staging lalu deploy dan smoke test. Skrip tidak menjalankan migrasi/seed. Empat variabel AI_FORECAST_TIMEOUT_MS, AI_FORECAST_MAX_RETRIES, AI_EXPLANATION_TIMEOUT_MS, dan AI_TOTAL_TIMEOUT_MS ikut dipasang dari .env.staging. Untuk rilis yang memerlukan AI, gunakan `npm run deploy:staging -- --check --require-ae`: URL HTTPS akhir dan key wajib valid; ini pemeriksaan konfigurasi, bukan koneksi. `DATABASE_URL` langsung dipakai untuk migrasi; `DATABASE_URL_POOLED` dipasang sebagai koneksi runtime. JWT staging harus berbeda dari lingkungan utama. Pastikan minimum riwayat pada `.env.staging` bernilai 7 dan `CORS_ORIGIN` berisi origin FE sebenarnya.
 
@@ -152,3 +154,5 @@ Diagram dan PDM yang sesuai migrasi terbaru: [paket desain v1.4](../docs/desain-
 ## Revisi integrasi 8 Desember 2026
 
 Rincian perubahan dan keterbatasan pengujian: [catatan integrasi AE/DS](../docs/laporan/INTEGRASI_AE_DS_2026-12-08.md). Revisi ini tidak memerlukan migrasi, seed ulang, atau impor ulang DS. Hanya backend dan dokumentasinya yang berubah.
+
+Uji AE live, deploy staging, audit tes lokal, dan pembaruan dependensi (joi, multer, serta turunan express) pada hari yang sama: [laporan uji AE live dan audit](../docs/laporan/UJI_AE_LIVE_DAN_AUDIT_2026-12-08.md).
