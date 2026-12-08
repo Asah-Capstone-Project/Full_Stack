@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AlertCircle, Loader2, Trash2, X } from 'lucide-react';
 import { ERROR_CODES, ERROR_MESSAGES } from '../../constants/errorCodes';
+import { getProductColor } from '../../constants/productColors';
 import { deleteSale } from '../../services/salesService';
 import {
   formatInteger,
@@ -109,8 +110,15 @@ export default function DeleteSaleModal({
           </div>
           <div className="flex items-center justify-between gap-2">
             <span className="text-text-muted">Produk</span>
-            <strong className="font-semibold text-brand-secondary">
-              {sale?.product_name}
+            <strong className="inline-flex items-center gap-1.5 font-semibold text-brand-secondary">
+              <span
+                className="h-2.5 w-2.5 rounded-full shrink-0"
+                style={{
+                  backgroundColor: getProductColor(sale?.product_name),
+                }}
+                aria-hidden="true"
+              />
+              <span>{sale?.product_name}</span>
             </strong>
           </div>
           <div className="flex items-center justify-between gap-2">

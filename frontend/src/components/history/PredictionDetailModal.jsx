@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { ERROR_CODES, ERROR_MESSAGES } from '../../constants/errorCodes';
+import { getProductColor } from '../../constants/productColors';
 import { getProductMeta } from '../../constants/products';
 import { getPredictionById } from '../../services/predictionService';
 import {
@@ -374,9 +375,9 @@ export default function PredictionDetailModal({ runId, onClose }) {
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       {items.map((item) => {
                         const meta = getProductMeta(
-                          item.product_id || item.product_name,
+                          item.product_name || item.product_id,
                         );
-                        const accentColor = meta?.color || '#3D1200';
+                        const accentColor = getProductColor(item.product_name);
                         const unit = item.unit_label || meta?.unit_label || 'pcs';
                         const recommended = toSafeNumber(
                           item.recommended_quantity,

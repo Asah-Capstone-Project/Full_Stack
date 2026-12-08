@@ -14,6 +14,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { ERROR_MESSAGES } from '../../constants/errorCodes';
+import { getProductColor } from '../../constants/productColors';
 import { getProductMeta } from '../../constants/products';
 import {
   formatDateTimeWita,
@@ -60,12 +61,12 @@ function summarizeRun(run) {
     0,
   );
   const previewChips = items.map((item) => {
-    const meta = getProductMeta(item.product_id || item.product_name);
+    const meta = getProductMeta(item.product_name || item.product_id);
     return {
       id: item.product_id || item.product_name,
       shortName: meta?.shortName || item.product_name,
       qty: toSafeNumber(item.recommended_quantity),
-      color: meta?.color || '#3D1200',
+      color: getProductColor(item.product_name),
     };
   });
 

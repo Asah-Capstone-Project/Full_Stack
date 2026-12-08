@@ -8,6 +8,7 @@ import {
   Sparkles,
   TrendingUp,
 } from 'lucide-react';
+import { getProductColor } from '../../constants/productColors';
 import { getProductMeta } from '../../constants/products';
 import { formatCompactDateRange } from '../../utils/formatters';
 
@@ -49,7 +50,11 @@ function InsightSkeleton() {
   );
 }
 
-export default function InsightsSection({ insightsState, onRetry }) {
+export default function InsightsSection({
+  insightsState,
+  products = [],
+  onRetry,
+}) {
   const insights = insightsState.data;
   const items = Array.isArray(insights?.items) ? insights.items : [];
 
@@ -132,9 +137,26 @@ export default function InsightsSection({ insightsState, onRetry }) {
             const config =
               CATEGORY_CONFIG[item.category] || CATEGORY_CONFIG.lainnya;
             const CategoryIcon = config.icon;
-            const productLabels = Array.isArray(item.product_ids)
+            const productChips = Array.isArray(item.product_ids)
               ? item.product_ids
-                  .map((id) => getProductMeta(id)?.shortName)
+                  .map((id) => {
+                    const matched =
+                      products.find((prod) => prod.id === id) ||
+                      getProductMeta(id);
+                    if (!matched) {
+                      return null;
+                    }
+                    const name = matched.name || '';
+                    const shortName =
+                      matched.shortName ||
+                      getProductMeta(name)?.shortName ||
+                      name;
+                    return {
+                      id,
+                      label: shortName,
+                      color: getProductColor(name),
+                    };
+                  })
                   .filter(Boolean)
               : [];
 
@@ -174,10 +196,22 @@ export default function InsightsSection({ insightsState, onRetry }) {
                         item.period_end,
                       )}
                     </p>
-                    {productLabels.length > 0 && (
-                      <span className="text-[11px] text-text-muted">
-                        {productLabels.join(', ')}
-                      </span>
+                    {productChips.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {productChips.map((chip) => (
+                          <span
+                            key={chip.id}
+                            className="inline-flex items-center gap-1 text-[11px] font-medium text-text-muted"
+                          >
+                            <span
+                              className="h-2 w-2 rounded-full shrink-0"
+                              style={{ backgroundColor: chip.color }}
+                              aria-hidden="true"
+                            />
+                            <span>{chip.label}</span>
+                          </span>
+                        ))}
+                      </div>
                     )}
                   </div>
                 </div>

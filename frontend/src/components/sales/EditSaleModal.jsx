@@ -8,6 +8,7 @@ import {
   X,
 } from 'lucide-react';
 import { ERROR_CODES, ERROR_MESSAGES } from '../../constants/errorCodes';
+import { getProductColor } from '../../constants/productColors';
 import { updateSale } from '../../services/salesService';
 import { formatDecimal, formatInteger } from '../../utils/formatters';
 import {
@@ -75,6 +76,7 @@ export default function EditSaleModal({
     [productOptions, values.product_id],
   );
   const unitLabel = activeProduct?.unit_label || sale?.unit_label || 'pcs';
+  const productColor = getProductColor(activeProduct?.name || sale?.product_name);
 
   const wastePreview = useMemo(
     () =>
@@ -323,25 +325,32 @@ export default function EditSaleModal({
               >
                 Nama Produk
               </label>
-              <select
-                id="edit-sale-product"
-                value={values.product_id}
-                onChange={(event) =>
-                  handleFieldChange('product_id', event.target.value)
-                }
-                disabled={isSubmitting}
-                className={`h-11 w-full rounded-xl border px-3.5 text-body-regular font-medium text-brand-secondary outline-none transition-colors ${
-                  fieldErrors.product_id
-                    ? 'border-brand-accent bg-neutral-surface'
-                    : 'border-neutral-border bg-neutral-bg focus:border-brand-secondary focus:bg-neutral-surface'
-                }`}
-              >
-                {productOptions.map((product) => (
-                  <option key={product.id} value={product.id}>
-                    {product.name}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <span
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full"
+                  style={{ backgroundColor: productColor }}
+                  aria-hidden="true"
+                />
+                <select
+                  id="edit-sale-product"
+                  value={values.product_id}
+                  onChange={(event) =>
+                    handleFieldChange('product_id', event.target.value)
+                  }
+                  disabled={isSubmitting}
+                  className={`h-11 w-full rounded-xl border pl-8 pr-3.5 text-body-regular font-medium text-brand-secondary outline-none transition-colors ${
+                    fieldErrors.product_id
+                      ? 'border-brand-accent bg-neutral-surface'
+                      : 'border-neutral-border bg-neutral-bg focus:border-brand-secondary focus:bg-neutral-surface'
+                  }`}
+                >
+                  {productOptions.map((product) => (
+                    <option key={product.id} value={product.id}>
+                      {product.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
               {fieldErrors.product_id && (
                 <p className="text-label-caption text-brand-accent">
                   {fieldErrors.product_id}

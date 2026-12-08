@@ -1,24 +1,26 @@
+import { PRODUCT_COLORS } from './productColors';
+
 export const PRODUCTS = [
   {
     id: '11111111-1111-4111-8111-111111111111',
     name: 'Banana Strudel',
     shortName: 'Strudel',
     unit_label: 'pcs',
-    color: '#FFC700',
+    color: PRODUCT_COLORS.STRUDEL,
   },
   {
     id: '22222222-2222-4222-8222-222222222222',
     name: 'Banana Nugget',
     shortName: 'Nugget',
     unit_label: 'pcs',
-    color: '#BC0A0F',
+    color: PRODUCT_COLORS.NUGGET,
   },
   {
     id: '33333333-3333-4333-8333-333333333333',
     name: 'Banana Cake',
     shortName: 'Cake',
     unit_label: 'pcs',
-    color: '#3D1200',
+    color: PRODUCT_COLORS.CAKE,
   },
 ];
 

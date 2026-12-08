@@ -11,6 +11,7 @@ import {
   Wallet,
   Zap,
 } from 'lucide-react';
+import { getProductColor } from '../../constants/productColors';
 import {
   formatFullDateWita,
   formatInteger,
@@ -135,12 +136,19 @@ export default function DashboardHero({
               {topProductsState.loading ? (
                 <span className="text-text-muted">Memuat produk terlaris...</span>
               ) : topProduct ? (
-                <span>
-                  Produk Terlaris:{' '}
+                <span className="inline-flex items-center gap-1.5">
+                  <span>Produk Terlaris:</span>
+                  <span
+                    className="h-2 w-2 rounded-full shrink-0"
+                    style={{
+                      backgroundColor: getProductColor(topProduct.product_name),
+                    }}
+                    aria-hidden="true"
+                  />
                   <strong className="font-semibold">
                     {topProduct.product_name}
                   </strong>{' '}
-                  ({formatInteger(topProduct.total_sold)} pcs)
+                  <span>({formatInteger(topProduct.total_sold)} pcs)</span>
                 </span>
               ) : (
                 <span className="text-text-muted">
@@ -309,6 +317,13 @@ export default function DashboardHero({
             <div className="flex items-center justify-center gap-1.5 rounded-xl bg-neutral-surface/90 px-3 py-1.5 text-[11.5px] text-brand-secondary">
               <Star
                 className="h-3.5 w-3.5 fill-brand-primary text-brand-primary shrink-0"
+                aria-hidden="true"
+              />
+              <span
+                className="h-2 w-2 rounded-full shrink-0"
+                style={{
+                  backgroundColor: getProductColor(topProduct.product_name),
+                }}
                 aria-hidden="true"
               />
               <span className="truncate">

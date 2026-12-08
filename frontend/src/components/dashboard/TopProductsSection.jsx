@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { AlertCircle, Award, RefreshCw, Trophy } from 'lucide-react';
-import { getProductMeta } from '../../constants/products';
+import { getProductColor } from '../../constants/productColors';
 import {
   formatInteger,
   formatPercent,
@@ -104,10 +104,7 @@ export default function TopProductsSection({ topProductsState, onRetry }) {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
           {items.map((item) => {
-            const productMeta = getProductMeta(
-              item.product_id || item.product_name,
-            );
-            const accentColor = productMeta?.color || '#3D1200';
+            const accentColor = getProductColor(item.product_name);
             const totalSold = toSafeNumber(item.total_sold) ?? 0;
             const wasteRate = toSafeNumber(item.waste_rate_percent);
             const barWidth =

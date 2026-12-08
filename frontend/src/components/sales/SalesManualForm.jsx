@@ -10,7 +10,7 @@ import {
   Store,
 } from 'lucide-react';
 import { ERROR_CODES, ERROR_MESSAGES } from '../../constants/errorCodes';
-import { getProductMeta } from '../../constants/products';
+import { getProductColor } from '../../constants/productColors';
 import { createSale } from '../../services/salesService';
 import { formatDecimal, formatInteger } from '../../utils/formatters';
 import {
@@ -49,9 +49,7 @@ export default function SalesManualForm({
   }, [products, values.product_id, defaultProductId]);
 
   const unitLabel = selectedProduct?.unit_label || 'pcs';
-  const productColor =
-    getProductMeta(selectedProduct?.id || selectedProduct?.name)?.color ||
-    '#FFC700';
+  const productColor = getProductColor(selectedProduct?.name);
 
   const wastePreview = useMemo(
     () =>
