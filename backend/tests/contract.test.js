@@ -98,6 +98,13 @@ for (const [status, code] of [[400, 'AI_BAD_RESPONSE'], [422, 'AI_BAD_RESPONSE']
   let calls = 0; const ai = new AiClient(config.ai, async () => { calls++; return new Response('{}', { status }); });
   await assert.rejects(ai.post('/v1/forecast', {}), errorCode(code)); assert.equal(calls, 1);
 });
+test('AE status is logged without key or body', async () => {
+  const logs = [];
+  const ai = new AiClient(config.ai, async () => new Response('{"secret":"body"}', { status: 401 }), (...args) => logs.push(args.join(' ')));
+  await assert.rejects(ai.post('/v1/forecast', {}, { requestId: 'req-1' }), errorCode('AI_UNAVAILABLE'));
+  assert.deepEqual(logs, ['AE /v1/forecast HTTP 401 req-1']);
+  assert.ok(!logs.join().includes('body') && !logs.join().includes(config.ai.apiKey || '\0'));
+});
 test('AE timeout maps to 504 after one retry; bad JSON to 502', async () => {
   let calls = 0; const ai = new AiClient(config.ai, async () => { calls++; throw new DOMException('timeout', 'TimeoutError'); });
   await assert.rejects(ai.post('/v1/forecast', {}), (e) => e.code === 'AI_TIMEOUT' && e.status === 504); assert.equal(calls, 2);
