@@ -156,6 +156,24 @@ export default function PredictionResultSection({
       ? ERROR_MESSAGES[explanation.error_code]
       : 'Ringkasan disusun otomatis dari angka prediksi karena penjelasan AI sedang tidak tersedia.';
 
+  const dataQuality =
+    prediction.data_quality && typeof prediction.data_quality === 'object'
+      ? prediction.data_quality
+      : null;
+  const inferredZeroEntries =
+    toSafeNumber(dataQuality?.inferred_zero_entries) ?? 0;
+  const observedEntries = toSafeNumber(dataQuality?.observed_entries);
+  const isNotOperationallyReady = Boolean(
+    dataQuality &&
+      (dataQuality.operational_ready === false ||
+        dataQuality.data_fresh === false),
+  );
+  const qualityNote =
+    dataQuality?.note && dataQuality.note !== prediction.note
+      ? dataQuality.note
+      : null;
+  const combinedNote = prediction.note || qualityNote;
+
   return (
     <section
       aria-label="Hasil rekomendasi produksi terakhir"
@@ -186,6 +204,23 @@ export default function PredictionResultSection({
                     Umur data: {formatInteger(prediction.data_age_days)} hari
                   </span>
                 )}
+              {isNotOperationallyReady && (
+                <span className="rounded-full border border-brand-primary bg-brand-yellow-soft px-2.5 py-1 text-[11px] font-semibold text-brand-secondary">
+                  Data historis (belum segar)
+                </span>
+              )}
+              {inferredZeroEntries > 0 && (
+                <span
+                  title={
+                    observedEntries !== null
+                      ? `Observasi aktual: ${formatInteger(observedEntries)} baris, nol asumsi DS: ${formatInteger(inferredZeroEntries)} baris`
+                      : undefined
+                  }
+                  className="rounded-full border border-neutral-border bg-neutral-bg px-2.5 py-1 text-[11px] font-medium text-text-muted"
+                >
+                  {formatInteger(inferredZeroEntries)} nol asumsi DS
+                </span>
+              )}
             </div>
 
             <h2 className="text-heading-2 text-brand-secondary pt-0.5">
@@ -249,11 +284,11 @@ export default function PredictionResultSection({
           )}
         </div>
 
-        {/* Catatan Riwayat Lama (v1.4 note ketika data_age_days > 1) */}
-        {prediction.note && (
+        {/* Catatan Riwayat Lama / Kualitas Data (v1.4 note atau data_quality.note) */}
+        {combinedNote && (
           <div className="flex items-start gap-2 rounded-xl border border-brand-primary/60 bg-brand-yellow-soft/75 px-3.5 py-2.5 text-[12px] leading-5 text-brand-secondary">
             <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{prediction.note}</span>
+            <span>{combinedNote}</span>
           </div>
         )}
       </div>

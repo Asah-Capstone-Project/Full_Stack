@@ -108,7 +108,7 @@ export default function SalesManualForm({
       effectiveValues,
       {
         todayWitaIso,
-        allowEmptyProduced: false,
+        allowEmptyProduced: true,
       },
     );
 
@@ -370,7 +370,8 @@ export default function SalesManualForm({
               htmlFor="sale-produced"
               className="block text-label-caption font-semibold text-brand-secondary"
             >
-              Jumlah Produksi
+              Jumlah Produksi{' '}
+              <span className="font-normal text-text-muted">(Opsional)</span>
             </label>
             <div className="relative">
               <input
@@ -380,7 +381,7 @@ export default function SalesManualForm({
                 inputMode="numeric"
                 min="0"
                 step="1"
-                placeholder="0"
+                placeholder="Opsional"
                 value={values.quantity_produced}
                 onChange={(event) =>
                   handleFieldChange('quantity_produced', event.target.value)
@@ -515,7 +516,7 @@ export default function SalesManualForm({
                   ? `Dihitung dari Produksi (${formatInteger(wastePreview.produced)}) − Terjual (${formatInteger(wastePreview.sold)})`
                   : wastePreview.status === 'invalid'
                     ? 'Jumlah terjual melebihi jumlah produksi'
-                    : 'Isi jumlah produksi & terjual untuk melihat estimasi sisa'}
+                    : 'Kosongkan produksi bila tidak diketahui — sisa dihitung otomatis saat terisi'}
               </p>
             </div>
           </div>
@@ -531,7 +532,7 @@ export default function SalesManualForm({
               ? `${formatInteger(wastePreview.waste)} ${unitLabel} (${formatDecimal(wastePreview.ratePercent, 1)}% waste)`
               : wastePreview.status === 'invalid'
                 ? 'Tidak valid'
-                : `— ${unitLabel}`}
+                : '—'}
           </span>
         </div>
 

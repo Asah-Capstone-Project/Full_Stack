@@ -8,7 +8,7 @@ import {
   X,
 } from 'lucide-react';
 import { ERROR_CODES } from '../../constants/errorCodes';
-import { formatInteger } from '../../utils/formatters';
+import { formatInteger, formatShortDateWita } from '../../utils/formatters';
 
 export default function PredictionErrorBanner({
   error,
@@ -21,29 +21,41 @@ export default function PredictionErrorBanner({
 
   const code = error.code;
   const isInsufficientHistory = code === ERROR_CODES.INSUFFICIENT_HISTORY;
+  const isIncompleteHistory = code === ERROR_CODES.INCOMPLETE_HISTORY;
   const isNoActiveProducts = code === ERROR_CODES.NO_ACTIVE_PRODUCTS;
   const isTimeout =
     code === ERROR_CODES.AI_TIMEOUT || code === ERROR_CODES.PROCESSING_TIMEOUT;
   const isRateLimited = code === ERROR_CODES.RATE_LIMITED;
   const canRetry =
-    !isInsufficientHistory && !isNoActiveProducts && !isRateLimited;
+    !isInsufficientHistory &&
+    !isIncompleteHistory &&
+    !isNoActiveProducts &&
+    !isRateLimited;
 
   const insufficientList =
     isInsufficientHistory && Array.isArray(error.details) ? error.details : [];
+  const incompleteList =
+    isIncompleteHistory && Array.isArray(error.details) ? error.details : [];
+  const totalMissingPairs =
+    typeof error.missingEntriesCount === 'number'
+      ? error.missingEntriesCount
+      : typeof error.meta?.missing_entries_count === 'number'
+        ? error.meta.missing_entries_count
+        : incompleteList.length;
 
   return (
     <section
       role="alert"
       aria-label="Informasi kendala permintaan prediksi"
       className={`rounded-[22px] border p-4 md:p-5 space-y-3 ${
-        isInsufficientHistory || isRateLimited
+        isInsufficientHistory || isIncompleteHistory || isRateLimited
           ? 'border-brand-primary bg-brand-yellow-soft text-brand-secondary'
           : 'border-brand-accent/30 bg-brand-accent/8 text-brand-accent'
       }`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3 min-w-0">
-          {isInsufficientHistory ? (
+          {isInsufficientHistory || isIncompleteHistory ? (
             <AlertTriangle
               className="mt-0.5 h-5 w-5 shrink-0 text-brand-secondary"
               aria-hidden="true"
@@ -61,11 +73,13 @@ export default function PredictionErrorBanner({
             <h2 className="text-body-medium font-bold leading-5">
               {isInsufficientHistory
                 ? 'Data Penjualan Belum Mencukupi'
-                : isTimeout
-                  ? 'Layanan Prediksi Membutuhkan Waktu Lebih Lama'
-                  : isRateLimited
-                    ? 'Terlalu Banyak Permintaan'
-                    : 'Permintaan Prediksi Baru Belum Berhasil'}
+                : isIncompleteHistory
+                  ? 'Riwayat Produk Belum Lengkap'
+                  : isTimeout
+                    ? 'Layanan Prediksi Membutuhkan Waktu Lebih Lama'
+                    : isRateLimited
+                      ? 'Terlalu Banyak Permintaan'
+                      : 'Permintaan Prediksi Baru Belum Berhasil'}
             </h2>
 
             <p className="text-[13px] leading-5 opacity-95">
@@ -116,9 +130,42 @@ export default function PredictionErrorBanner({
         </div>
       )}
 
+      {/* Daftar Pasangan Produk & Tanggal Kosong (INCOMPLETE_HISTORY) */}
+      {isIncompleteHistory && incompleteList.length > 0 && (
+        <div className="space-y-2 pt-1">
+          <p className="text-[11.5px] font-semibold text-brand-secondary">
+            Total {formatInteger(totalMissingPairs)} pasangan produk &amp;
+            tanggal belum tercatat
+            {totalMissingPairs > incompleteList.length
+              ? ` (menampilkan ${formatInteger(incompleteList.length)} pertama)`
+              : ''}
+            :
+          </p>
+          <div className="max-h-40 overflow-y-auto rounded-xl border border-brand-secondary/15 bg-neutral-surface/90 p-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
+              {incompleteList.map((item, idx) => (
+                <div
+                  key={`${item.product_id || item.product_name}-${item.sale_date}-${idx}`}
+                  className="rounded-lg border border-neutral-border bg-neutral-bg px-2.5 py-1.5 flex items-center justify-between gap-2 text-[11.5px]"
+                >
+                  <span className="font-semibold text-brand-secondary truncate">
+                    {item.product_name || 'Produk'}
+                  </span>
+                  <span className="font-medium text-brand-accent shrink-0">
+                    {formatShortDateWita(item.sale_date)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Tombol Aksi Kontekstual */}
       <div className="flex flex-wrap items-center gap-2.5 pt-1">
-        {(isInsufficientHistory || isNoActiveProducts) && (
+        {(isInsufficientHistory ||
+          isIncompleteHistory ||
+          isNoActiveProducts) && (
           <Link
             to="/data-penjualan"
             className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-secondary px-4 py-2 text-label-caption font-semibold text-neutral-surface hover:opacity-95"

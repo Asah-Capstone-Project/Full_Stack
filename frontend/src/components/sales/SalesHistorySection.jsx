@@ -568,14 +568,22 @@ export default function SalesHistorySection({
                         {formatShortDateWita(sale.sale_date)}
                       </td>
                       <td className="px-4 py-3.5 font-semibold text-brand-secondary whitespace-nowrap">
-                        <span className="inline-flex items-center gap-2">
+                        <div className="inline-flex items-center gap-2">
                           <span
                             className="h-2.5 w-2.5 rounded-full shrink-0"
                             style={{ backgroundColor: dotColor }}
                             aria-hidden="true"
                           />
                           <span>{sale.product_name}</span>
-                        </span>
+                          {sale.is_inferred_zero === true && (
+                            <span
+                              title="Baris nol asumsi dari impor dataset DS (tanpa penjualan tercatat). Ubah bila perlu dikoreksi."
+                              className="rounded-full border border-neutral-border bg-neutral-bg px-2 py-0.5 text-[10px] font-semibold text-text-muted"
+                            >
+                              Nol asumsi
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="px-4 py-3.5 text-right text-text-muted whitespace-nowrap">
                         {produced !== null
@@ -654,9 +662,19 @@ export default function SalesHistorySection({
                         <h3 className="text-[15px] leading-5 font-bold text-brand-secondary truncate">
                           {sale.product_name}
                         </h3>
-                        <p className="mt-0.5 text-label-caption text-text-muted">
-                          {formatShortDateWita(sale.sale_date)}
-                        </p>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                          <p className="text-label-caption text-text-muted">
+                            {formatShortDateWita(sale.sale_date)}
+                          </p>
+                          {sale.is_inferred_zero === true && (
+                            <span
+                              title="Baris nol asumsi dari impor dataset DS (tanpa penjualan tercatat)."
+                              className="rounded-full border border-neutral-border bg-neutral-bg px-2 py-0.5 text-[10px] font-semibold text-text-muted"
+                            >
+                              Nol asumsi
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
 

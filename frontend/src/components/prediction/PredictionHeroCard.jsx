@@ -15,6 +15,7 @@ import {
   formatCompactDateRange,
   formatFullDateWita,
   formatInteger,
+  formatShortDateWita,
 } from '../../utils/formatters';
 
 function formatElapsedSeconds(totalSeconds) {
@@ -40,6 +41,24 @@ export default function PredictionHeroCard({
   const insufficientProducts = Array.isArray(readiness?.products)
     ? readiness.products.filter((item) => !item.data_ready)
     : [];
+
+  const isIncompleteHistory =
+    readiness?.blocking_code === 'INCOMPLETE_HISTORY';
+  const missingEntries = Array.isArray(readiness?.missing_entries)
+    ? readiness.missing_entries
+    : [];
+  const missingEntriesCount =
+    typeof readiness?.missing_entries_count === 'number'
+      ? readiness.missing_entries_count
+      : missingEntries.length;
+
+  const isHistoricalEvaluationOnly = Boolean(
+    readiness?.data_ready &&
+      (readiness?.operational_ready === false || readiness?.data_fresh === false),
+  );
+  const isOperationallyFresh = Boolean(
+    readiness?.data_ready && readiness?.operational_ready === true,
+  );
 
   return (
     <section
@@ -180,25 +199,39 @@ export default function PredictionHeroCard({
         {!isBusy && !readinessState.loading && readiness && (
           <div className="rounded-2xl bg-neutral-surface/95 border border-brand-secondary/10 p-4 shadow-2xs space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
+              <div className="flex items-start sm:items-center gap-2 min-w-0">
                 {readiness.data_ready ? (
                   <CheckCircle2
-                    className="h-4 w-4 shrink-0 text-brand-secondary"
+                    className="mt-0.5 sm:mt-0 h-4 w-4 shrink-0 text-brand-secondary"
                     aria-hidden="true"
                   />
                 ) : (
                   <AlertTriangle
-                    className="h-4 w-4 shrink-0 text-brand-accent"
+                    className="mt-0.5 sm:mt-0 h-4 w-4 shrink-0 text-brand-accent"
                     aria-hidden="true"
                   />
                 )}
-                <p className="text-[13px] leading-5 font-semibold text-brand-secondary">
-                  {readiness.data_ready
-                    ? `Data historis siap diprediksi (minimal ${formatInteger(readiness.required_days)} hari per produk terpenuhi)`
-                    : readiness.blocking_code === 'NO_ACTIVE_PRODUCTS'
-                      ? 'Belum ada produk aktif untuk diprediksi.'
-                      : `Data penjualan belum cukup untuk prediksi (butuh minimal ${formatInteger(readiness.required_days)} hari per produk)`}
-                </p>
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
+                  <p className="text-[13px] leading-5 font-semibold text-brand-secondary">
+                    {readiness.data_ready
+                      ? `Data historis siap diprediksi (minimal ${formatInteger(readiness.required_days)} hari per produk terpenuhi)`
+                      : readiness.blocking_code === 'NO_ACTIVE_PRODUCTS'
+                        ? 'Belum ada produk aktif untuk diprediksi.'
+                        : isIncompleteHistory
+                          ? 'Riwayat produk belum lengkap pada beberapa tanggal.'
+                          : `Data penjualan belum cukup untuk prediksi (butuh minimal ${formatInteger(readiness.required_days)} hari per produk)`}
+                  </p>
+                  {isOperationallyFresh && (
+                    <span className="rounded-full bg-brand-yellow-soft border border-brand-primary/60 px-2.5 py-0.5 text-[10.5px] font-bold text-brand-secondary shrink-0">
+                      Siap Operasional
+                    </span>
+                  )}
+                  {isHistoricalEvaluationOnly && (
+                    <span className="rounded-full bg-brand-yellow-soft border border-brand-primary px-2.5 py-0.5 text-[10.5px] font-bold text-brand-secondary shrink-0">
+                      Data Historis / Evaluasi
+                    </span>
+                  )}
+                </div>
               </div>
 
               {readiness.history_window?.start_date &&
@@ -216,33 +249,88 @@ export default function PredictionHeroCard({
                 )}
             </div>
 
-            {/* Daftar Produk Belum Memenuhi Syarat Minimum */}
-            {!readiness.data_ready && insufficientProducts.length > 0 && (
-              <div className="space-y-2.5 pt-1 border-t border-neutral-border/70">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  {insufficientProducts.map((prod) => (
-                    <div
-                      key={prod.product_id}
-                      className="rounded-xl border border-brand-accent/20 bg-brand-accent/5 px-3 py-2 flex items-center justify-between gap-2 text-[12px]"
+            {/* Daftar Produk Belum Memenuhi Syarat Minimum (INSUFFICIENT_HISTORY) */}
+            {!readiness.data_ready &&
+              !isIncompleteHistory &&
+              insufficientProducts.length > 0 && (
+                <div className="space-y-2.5 pt-1 border-t border-neutral-border/70">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {insufficientProducts.map((prod) => (
+                      <div
+                        key={prod.product_id}
+                        className="rounded-xl border border-brand-accent/20 bg-brand-accent/5 px-3 py-2 flex items-center justify-between gap-2 text-[12px]"
+                      >
+                        <span className="font-semibold text-brand-secondary truncate">
+                          {prod.product_name}
+                        </span>
+                        <span className="font-bold text-brand-accent shrink-0">
+                          {formatInteger(prod.recorded_days)}/
+                          {formatInteger(prod.required_days)} hr
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-label-caption text-text-muted">
+                      Tambahkan catatan penjualan harian agar seluruh produk
+                      aktif memenuhi batas minimum riwayat.
+                    </p>
+                    <Link
+                      to="/data-penjualan"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-brand-secondary px-3.5 py-2 text-label-caption font-semibold text-neutral-surface hover:opacity-95 shrink-0"
                     >
-                      <span className="font-semibold text-brand-secondary truncate">
-                        {prod.product_name}
-                      </span>
-                      <span className="font-bold text-brand-accent shrink-0">
-                        {formatInteger(prod.recorded_days)}/
-                        {formatInteger(prod.required_days)} hr
-                      </span>
-                    </div>
-                  ))}
+                      <Database className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Lengkapi Data Penjualan</span>
+                    </Link>
+                  </div>
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-label-caption text-text-muted">
-                    Tambahkan catatan penjualan harian agar seluruh produk aktif
-                    memenuhi batas minimum riwayat.
-                  </p>
+              )}
+
+            {/* Panel Kekosongan Tanggal/Produk (INCOMPLETE_HISTORY) */}
+            {!readiness.data_ready && isIncompleteHistory && (
+              <div className="space-y-2.5 pt-2 border-t border-neutral-border/70">
+                <p className="text-[12px] leading-5 text-text-muted">
+                  Lengkapi catatan penjualan untuk pasangan produk dan tanggal
+                  berikut; isi nol hanya jika benar-benar tidak terjual.
+                  {missingEntriesCount > 0 && (
+                    <>
+                      {' '}
+                      <strong className="font-semibold text-brand-secondary">
+                        Total {formatInteger(missingEntriesCount)} catatan belum
+                        terisi
+                      </strong>
+                      {missingEntries.length > 0 &&
+                        missingEntriesCount > missingEntries.length &&
+                        ` (menampilkan ${formatInteger(missingEntries.length)} pertama)`}
+                      .
+                    </>
+                  )}
+                </p>
+
+                {missingEntries.length > 0 && (
+                  <div className="max-h-36 overflow-y-auto rounded-xl border border-brand-accent/20 bg-brand-accent/[0.04] p-2.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
+                      {missingEntries.map((entry, idx) => (
+                        <div
+                          key={`${entry.product_id || entry.product_name}-${entry.sale_date}-${idx}`}
+                          className="rounded-lg bg-neutral-surface border border-neutral-border/80 px-2.5 py-1.5 flex items-center justify-between gap-2 text-[11.5px]"
+                        >
+                          <span className="font-semibold text-brand-secondary truncate">
+                            {entry.product_name || 'Produk'}
+                          </span>
+                          <span className="font-medium text-brand-accent shrink-0">
+                            {formatShortDateWita(entry.sale_date)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex justify-end">
                   <Link
                     to="/data-penjualan"
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-brand-secondary px-3.5 py-2 text-label-caption font-semibold text-neutral-surface hover:opacity-95 shrink-0"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-brand-secondary px-3.5 py-2 text-label-caption font-semibold text-neutral-surface hover:opacity-95"
                   >
                     <Database className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Lengkapi Data Penjualan</span>
@@ -251,11 +339,17 @@ export default function PredictionHeroCard({
               </div>
             )}
 
-            {/* Catatan Umur Data (bila data_age_days > 1 sesuai Kontrak v1.4) */}
-            {readiness.note && (
+            {/* Catatan Umur / Kesegaran Data (data_age_days > 1 atau operational_ready === false) */}
+            {(readiness.note || isHistoricalEvaluationOnly) && (
               <div className="flex items-start gap-2 rounded-xl bg-brand-yellow-soft/80 border border-brand-primary/50 px-3 py-2 text-[12px] leading-5 text-brand-secondary">
-                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>{readiness.note}</span>
+                <Info
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                  aria-hidden="true"
+                />
+                <span>
+                  {readiness.note ||
+                    'Data historis belum segar untuk keputusan produksi harian. Prediksi tetap dapat dijalankan untuk evaluasi atau demo; perbarui penjualan terbaru untuk operasional harian.'}
+                </span>
               </div>
             )}
           </div>
