@@ -210,6 +210,15 @@ test('HTTP E2E: real backend process, PostgreSQL, and mock AE server', { timeout
   await t.test('chat over HTTP, empty DS findings and all dashboard routes', async () => {
     const r = await request('/assistant/chat', { method: 'POST', body: { message: 'Bagaimana input penjualan?', intent: 'system_guide' } });
     assert.equal(r.data.intent, 'system_guide'); assert.match(r.data.answer, /^\[SIMULASI\]/);
+    for (const intent of ['sales', 'prediction']) {
+      await request('/assistant/chat', { method: 'POST', body: { message: 'Tampilkan ringkasan data yang tersedia.', intent } });
+      const sent = mock.state.requests.at(-1).body;
+      assert.equal(sent.contract_version, '1');
+      assert(sent.context.sales_summary.period);
+      assert(sent.context.latest_prediction.items.length > 0);
+      assert(sent.context.latest_prediction.model_version);
+      assert(JSON.stringify(sent.context, null, 1).length <= 3500);
+    }
     assert.equal((await request('/dashboard/insights')).data.dataset_version, null);
     for (const path of ['summary', 'sales-trend', 'waste', 'top-products', 'prediction-evaluation', 'insights', 'last-update']) await request(`/dashboard/${path}`);
   });

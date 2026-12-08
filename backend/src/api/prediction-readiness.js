@@ -26,7 +26,7 @@ export async function loadPredictionHistory(db, config, now = new Date()) {
     const history = products.length
       ? (
           await c.query(
-            `SELECT product_id,sale_date,quantity_sold,quantity_produced,waste_quantity,total_amount
+            `SELECT product_id,sale_date,quantity_sold,quantity_produced,waste_quantity,total_amount,is_inferred_zero
       FROM daily_sales WHERE data_origin='actual' AND product_id=ANY($1::uuid[]) AND sale_date BETWEEN $2 AND $3 ORDER BY sale_date,product_id`,
             [products.map((p) => p.product_id), start, end],
           )
@@ -37,6 +37,7 @@ export async function loadPredictionHistory(db, config, now = new Date()) {
       target_date: target,
       timezone: config.timezone,
       products,
+      reference_date: currentDate,
       latest_sale_date: latest ?? null,
       data_age_days: latest ? daysBetween(latest, currentDate) - 1 : null,
       history_window: { start_date: start, end_date: end, missing_dates: 'omitted' },
@@ -48,8 +49,17 @@ export async function loadPredictionHistory(db, config, now = new Date()) {
 export function assessPredictionHistory(payload, requiredDays) {
   const byProduct = new Map(payload.products.map((p) => [p.product_id, []]));
   for (const row of payload.history) byProduct.get(row.product_id)?.push(row);
+  const dates = [...new Set(payload.history.map((r) => r.sale_date))].sort();
+  const referenceDate = payload.reference_date || (payload.target_date ? addDays(payload.target_date, -1) : null);
+  const missingEntries = [];
   const products = payload.products.map((p) => {
     const rows = byProduct.get(p.product_id);
+    const recordedDates = new Set(rows.map((r) => r.sale_date));
+    const missingDates = dates.filter((date) => !recordedDates.has(date));
+    for (const sale_date of missingDates)
+      missingEntries.push({ product_id: p.product_id, product_name: p.name, sale_date });
+    const latest = rows.reduce((last, r) => (!last || r.sale_date > last ? r.sale_date : last), null);
+    const age = latest && referenceDate ? daysBetween(latest, referenceDate) - 1 : null;
     const recorded = rows.length; // daily_sales has a unique constraint on product/date.
     const productionRecorded = rows.filter(
       (r) => r.quantity_produced !== null && r.quantity_produced !== undefined,
@@ -58,25 +68,35 @@ export function assessPredictionHistory(payload, requiredDays) {
       product_id: p.product_id,
       product_name: p.name,
       unit_label: p.unit_label,
-      data_ready: recorded >= requiredDays,
+      data_ready: recorded >= requiredDays && missingDates.length === 0,
+      data_fresh: age !== null && age <= 1,
+      data_age_days: age,
+      missing_product_dates: missingDates.length,
+      observed_days: rows.filter((r) => !r.is_inferred_zero).length,
+      inferred_zero_days: rows.filter((r) => r.is_inferred_zero).length,
       recorded_days: recorded,
       required_days: requiredDays,
       missing_days: Math.max(0, requiredDays - recorded),
-      latest_sale_date: rows.reduce(
-        (latest, r) => (!latest || r.sale_date > latest ? r.sale_date : latest),
-        null,
-      ),
+      latest_sale_date: latest,
       production_recorded_days: productionRecorded,
       production_missing_days: recorded - productionRecorded,
     };
   });
   const blockingCode = !products.length
     ? 'NO_ACTIVE_PRODUCTS'
-    : products.some((p) => !p.data_ready)
+    : products.some((p) => p.recorded_days < requiredDays)
       ? 'INSUFFICIENT_HISTORY'
-      : null;
+      : missingEntries.length
+        ? 'INCOMPLETE_HISTORY'
+        : null;
+  const fresh = products.length > 0 && products.every((p) => p.data_fresh);
+  const oldestProductDate = products.map((p) => p.latest_sale_date).filter(Boolean).sort()[0];
   return {
     data_ready: blockingCode === null,
+    data_fresh: fresh,
+    operational_ready: blockingCode === null && fresh,
+    missing_entries_count: missingEntries.length,
+    missing_entries: missingEntries.slice(0, 50),
     blocking_code: blockingCode,
     target_date: payload.target_date,
     timezone: payload.timezone,
@@ -86,8 +106,8 @@ export function assessPredictionHistory(payload, requiredDays) {
     latest_sale_date: payload.latest_sale_date ?? null,
     data_age_days: payload.data_age_days ?? null,
     note:
-      payload.data_age_days > 1
-        ? `Data terakhir ${payload.latest_sale_date}; rekomendasi menggunakan riwayat lama. Tambahkan penjualan terbaru agar lebih relevan.`
+      products.some((p) => p.data_age_days > 1)
+        ? `Riwayat produk paling lama terakhir dicatat ${oldestProductDate}; rekomendasi menggunakan data lama. Tambahkan penjualan terbaru sebelum dipakai untuk keputusan produksi.`
         : null,
   };
 }

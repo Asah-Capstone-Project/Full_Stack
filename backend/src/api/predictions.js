@@ -43,6 +43,7 @@ export class PredictionsService {
       model_version: r.model_version,
       recommendation_rule_version: r.recommendation_rule_version,
       data_age_days: r.input_snapshot.data_age_days ?? null,
+      data_quality: r.input_snapshot.data_quality ?? null,
       note:
         r.input_snapshot.data_age_days > 1
           ? `Menggunakan data terakhir ${r.input_snapshot.latest_sale_date}; tambahkan penjualan terbaru agar rekomendasi lebih relevan.`
@@ -121,12 +122,16 @@ export class PredictionsService {
     const readiness = assessPredictionHistory(payload, this.config.minHistoryDays);
     if (readiness.blocking_code === 'NO_ACTIVE_PRODUCTS')
       throw new ApiError('NO_ACTIVE_PRODUCTS', 400);
+    if (readiness.blocking_code === 'INCOMPLETE_HISTORY')
+      throw new ApiError('INCOMPLETE_HISTORY', 400, readiness.missing_entries, {
+        missing_entries_count: readiness.missing_entries_count,
+      });
     if (!readiness.data_ready)
       throw new ApiError(
         'INSUFFICIENT_HISTORY',
         400,
         readiness.products
-          .filter((p) => !p.data_ready)
+          .filter((p) => p.recorded_days < p.required_days)
           .map(({ product_id, product_name, recorded_days, required_days }) => ({
             product_id,
             product_name,
@@ -134,6 +139,13 @@ export class PredictionsService {
             required_days,
           })),
       );
+    payload.data_quality = {
+      data_fresh: readiness.data_fresh,
+      operational_ready: readiness.operational_ready,
+      observed_entries: readiness.products.reduce((n, p) => n + p.observed_days, 0),
+      inferred_zero_entries: readiness.products.reduce((n, p) => n + p.inferred_zero_days, 0),
+      note: readiness.note,
+    };
     const {
       target_date: target,
       history_window: { start_date: start, end_date: end },
@@ -176,6 +188,8 @@ export class PredictionsService {
           explanation: true,
         });
         explanation = validateExplanation(result);
+        if (readiness.note)
+          explanation = validateExplanation({ explanation: `${readiness.note} ${explanation}` });
       } catch (e) {
         explanation = fallbackExplanation(payload, forecast.items);
         explanationSource = 'fallback';

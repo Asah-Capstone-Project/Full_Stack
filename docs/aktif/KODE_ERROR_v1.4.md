@@ -1,6 +1,6 @@
 # Daftar kode error v1.4
 
-Acuan bersama FE/BE. Pesan error utama tidak berubah; aturan minimum riwayat, log impor dan format DS telah disesuaikan.
+Acuan bersama FE/BE. Revisi 8 Desember 2026 menambah INCOMPLETE_HISTORY untuk mencegah riwayat manual yang belum lengkap dianggap nol oleh AE.
 
 ## Error HTTP
 
@@ -12,6 +12,7 @@ Acuan bersama FE/BE. Pesan error utama tidak berubah; aturan minimum riwayat, lo
 | IMPORT_TOO_MANY_ROWS | 400 | Baris sumber atau hasil pemetaan DS melebihi batas 10.000. | Tampilkan pesan di area unggah. |
 | NO_ACTIVE_PRODUCTS | 400 | Tidak ada produk aktif saat meminta prediksi. | Tampilkan pesan; kondisi ini seharusnya tidak terjadi setelah seed. |
 | INSUFFICIENT_HISTORY | 400 | Ada produk aktif dengan kurang dari minimum 7 tanggal dalam window 56 hari yang berakhir pada data aktual terbaru; batas dapat dikonfigurasi. | Tampilkan daftar produk dari details: hari tercatat dan hari yang dibutuhkan, plus tombol ke halaman Data Penjualan. |
+| INCOMPLETE_HISTORY | 400 | Riwayat produk/tanggal belum lengkap meskipun minimum hari terpenuhi. | Lengkapi pasangan product_id/sale_date dalam details (maksimal 50); jumlah penuh ada di meta.missing_entries_count. |
 | INVALID_CREDENTIALS | 401 | Email tidak terdaftar atau kata sandi salah (pesan sengaja sama). | Tampilkan di formulir login; jangan sebut mana yang salah. |
 | UNAUTHORIZED | 401 | Token tidak ada, tidak valid, atau kedaluwarsa. | Hapus token, arahkan ke halaman login, lalu kembali ke halaman semula setelah login. |
 | ACCOUNT_INACTIVE | 403 | Akun dinonaktifkan (users.is_active = false). | Hapus token dan tampilkan pesan di halaman login. |

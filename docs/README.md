@@ -27,6 +27,7 @@ Laporan mencatat hasil pada versi dan tanggal yang disebutkan. Pernyataan "belum
 
 | Dokumen | Cakupan |
 |---|---|
+| [Integrasi AE/DS 8 Desember](laporan/INTEGRASI_AE_DS_2026-12-08.md) | Konteks assistant, panel riwayat, konfigurasi deployment, dan hasil uji revisi backend |
 | [Ringkasan revisi v1.4](laporan/REVISI_v1.4.md) | Perubahan kontrak pada 3 Desember 2026 |
 | [Hasil implementasi v1.4](laporan/BACKEND_SEDERHANA_v1.4.md) | Hasil implementasi dan pengujian lokal pada 3 Desember 2026 |
 | [Audit awal](laporan/AUDIT_PENYEDERHANAAN_BACKEND_2026-12-02.md) | Kajian 2 Desember 2026 sebelum implementasi v1.4 |
