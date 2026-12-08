@@ -29,7 +29,7 @@ async function main() {
 main().catch(error => {
   // Never log fetch errors/response bodies: they can contain upstream credentials or data.
   const known = ['Gunakan --offline, --check, atau --live.', 'Siapkan backend/.env.ae dari ae-contract.env.example terlebih dahulu.',
-    'AE_BASE_URL wajib berupa URL HTTPS.', 'Gunakan URL HTTPS AE tanpa kredensial, query, atau fragment.', 'AE_API_KEY wajib diisi melalui .env.ae.',
+    'AE_BASE_URL wajib berupa URL HTTPS.', 'Gunakan URL HTTPS AE tanpa kredensial, query, atau fragment.', 'Gunakan root URL AE tanpa path seperti /docs atau /v1.', 'AE_API_KEY wajib diisi melalui .env.ae.',
     'AE_EXPECTED_MODEL_VERSION tidak valid.',
     ...['AI_FORECAST_TIMEOUT_MS', 'AI_FORECAST_MAX_RETRIES', 'AI_EXPLANATION_TIMEOUT_MS', 'AI_TOTAL_TIMEOUT_MS'].map((key) => `Environment ${key} tidak valid.`)];
   console.error(`FAIL ${error instanceof ApiError ? error.code : known.includes(error.message) ? error.message : 'Pemeriksaan gagal; respons atau koneksi AE tidak sesuai.'}`);

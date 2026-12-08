@@ -34,9 +34,11 @@ async function readJson(response, explanation) {
 }
 
 export class AiClient {
-  constructor(options, fetcher = fetch) {
+  constructor(options, fetcher = fetch, log = console.warn) {
     this.options = options;
     this.fetcher = fetcher;
+    // Hanya path, status, dan request id; key dan body AE tidak pernah dicatat.
+    this.log = log;
   }
   async post(
     path,
@@ -69,6 +71,7 @@ export class AiClient {
           signal: AbortSignal.timeout(budget),
         });
         if (response.ok) return await readJson(response, explanation);
+        this.log(`AE ${path} HTTP ${response.status}`, requestId || '-');
         // Status determines the error; discard its body before a retry or fallback.
         try {
           await response.body?.cancel();
@@ -86,6 +89,7 @@ export class AiClient {
       } catch (e) {
         if (e instanceof ApiError) throw e;
         const timeout = ['TimeoutError', 'AbortError'].includes(e.name);
+        this.log(`AE ${path} ${timeout ? 'timeout' : 'tidak terjangkau'}`, requestId || '-');
         last = new ApiError(
           explanation
             ? timeout

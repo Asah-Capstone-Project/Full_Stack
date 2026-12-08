@@ -86,7 +86,7 @@ for (const status of [301, 302, 307, 308]) test(`AE redirect ${status} never for
 test('live configuration requires HTTPS and separate key without exposing secrets', () => {
   const env = { AE_BASE_URL: 'https://ae.example.test/', AE_API_KEY: 'test-only-key' };
   assert.equal(validateAeEnvironment(env).baseUrl, 'https://ae.example.test');
-  for (const AE_BASE_URL of ['', 'http://localhost:8000', 'https://user:secret@ae.example.test', 'https://ae.example.test?key=secret', 'https://ae.example.test#fragment', 'https://example.invalid']) {
+  for (const AE_BASE_URL of ['', 'http://localhost:8000', 'https://user:secret@ae.example.test', 'https://ae.example.test?key=secret', 'https://ae.example.test#fragment', 'https://example.invalid', 'https://ae.example.test/docs', 'https://ae.example.test/v1']) {
     assert.throws(() => validateAeEnvironment({ ...env, AE_BASE_URL }), error => !error.message.includes('secret'));
   }
   assert.throws(() => validateAeEnvironment({ ...env, AE_API_KEY: '' }));

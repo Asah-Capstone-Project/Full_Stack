@@ -8,6 +8,8 @@ export function validateAeEnvironment(env) {
   let url;
   try { url = new URL(env.AE_BASE_URL); } catch { throw new Error('AE_BASE_URL wajib berupa URL HTTPS.'); }
   if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash || url.hostname.endsWith('.invalid') || ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) throw new Error('Gunakan URL HTTPS AE tanpa kredensial, query, atau fragment.');
+  // Backend menambahkan /v1/...; path seperti /docs menyebabkan 404.
+  if (url.pathname !== '/') throw new Error('Gunakan root URL AE tanpa path seperti /docs atau /v1.');
   if (!env.AE_API_KEY?.trim() || /[\r\n]/.test(env.AE_API_KEY)) throw new Error('AE_API_KEY wajib diisi melalui .env.ae.');
   const expectedModel = env.AE_EXPECTED_MODEL_VERSION?.trim() || null;
   if (expectedModel && !/^[a-zA-Z0-9._+-]{1,100}$/.test(expectedModel)) throw new Error('AE_EXPECTED_MODEL_VERSION tidak valid.');
