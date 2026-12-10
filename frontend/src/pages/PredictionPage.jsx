@@ -10,6 +10,7 @@ import {
   getPredictionReadiness,
 } from '../services/predictionService';
 import { addDaysIso, getTodayWitaIso } from '../utils/formatters';
+import { dispatchPredictionUpdated } from '../utils/predictionEvents';
 
 const POLL_INTERVAL_MS = 5000;
 const MAX_POLL_ATTEMPTS = 26;
@@ -169,6 +170,7 @@ export default function PredictionPage() {
           setIsFreshResult(true);
           setRequestError(null);
           setPollingRunId(null);
+          dispatchPredictionUpdated(run);
           return;
         }
 
@@ -252,6 +254,7 @@ export default function PredictionPage() {
           error: null,
         });
         setIsFreshResult(true);
+        dispatchPredictionUpdated(data);
         // Segarkan status kesiapan secara senyap
         getPredictionReadiness()
           .then((freshReadiness) => {

@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import {
+  Link,
+  NavLink,
+  Outlet,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom';
 import {
   Database,
   History,
@@ -12,6 +18,7 @@ import {
 import logoBananettes from '../../assets/logo-bananettes.svg';
 import { useAuth } from '../../context/AuthContext';
 import axiosClient from '../../services/axiosClient';
+import { PREDICTION_UPDATED_EVENT } from '../../utils/predictionEvents';
 
 const ENABLE_AI_ASSISTANT =
   import.meta.env.VITE_ENABLE_AI_ASSISTANT !== 'false';
@@ -107,30 +114,55 @@ function formatDateTimeWita(isoString) {
 export default function MainLayout({ children }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [lastUpdate, setLastUpdate] = useState(null);
 
   const displayName = user?.full_name || 'Pemilik Bananettes';
 
   useEffect(() => {
     let isCancelled = false;
+    let activeController = null;
 
     async function fetchLastUpdate() {
+      if (activeController) {
+        activeController.abort();
+      }
+      const controller = new AbortController();
+      activeController = controller;
+
       try {
-        const response = await axiosClient.get('/dashboard/last-update');
-        if (!isCancelled) {
-          setLastUpdate(response?.data?.data || null);
+        const response = await axiosClient.get('/dashboard/last-update', {
+          signal: controller.signal,
+        });
+        if (!isCancelled && !controller.signal.aborted) {
+          const nextData = response?.data?.data;
+          if (nextData !== undefined) {
+            setLastUpdate((prev) => nextData ?? prev);
+          }
         }
       } catch {
-        // Senyap bila backend belum aktif atau gagal memuat metadata footer
+        // Senyap bila dibatalkan, backend belum aktif, atau gagal memuat metadata footer
       }
     }
 
+    const handlePredictionUpdated = () => {
+      fetchLastUpdate();
+    };
+
     fetchLastUpdate();
+    window.addEventListener(PREDICTION_UPDATED_EVENT, handlePredictionUpdated);
 
     return () => {
       isCancelled = true;
+      if (activeController) {
+        activeController.abort();
+      }
+      window.removeEventListener(
+        PREDICTION_UPDATED_EVENT,
+        handlePredictionUpdated,
+      );
     };
-  }, []);
+  }, [location.pathname]);
 
   const handleLogout = () => {
     logout();
