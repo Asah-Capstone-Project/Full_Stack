@@ -167,7 +167,7 @@ test('dashboard missing dates stay null while recorded zero stays zero', async (
   const result = await new DashboardService(db, config).trend({ date_from: '2026-01-01', date_to: '2026-01-02' });
   assert.equal(result.series[0].points[0].quantity_sold, null); assert.equal(result.series[0].points[1].quantity_sold, 0);
 });
-test('DS findings require matching dates/product; missing file is empty, not fabricated insights', async () => {
+test('DS findings overlap the period or fall back to the latest with a note; missing file is empty, not fabricated insights', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'bananettes-insights-'));
   try {
     const insightsFile = join(directory, 'insights.json'); const svc = new DashboardService({}, { ...config, insightsFile });
@@ -176,6 +176,11 @@ test('DS findings require matching dates/product; missing file is empty, not fab
     const item = { id: 'finding-1', title: 'Temuan', description: 'Temuan DS.', category: 'tren', period_start: '2026-01-01', period_end: '2026-01-05', product_ids: [product.id] };
     await writeFile(insightsFile, JSON.stringify({ dataset_version: 'test', generated_at: '2026-01-06T00:00:00+08:00', items: [item] }));
     assert.equal((await svc.insights(filter)).items.length, 1); assert.equal((await svc.insights({ ...filter, product_id: ownerId })).items.length, 0);
-    assert.equal((await svc.insights({ ...filter, date_from: '2026-01-03' })).items.length, 0);
+    const overlap = await svc.insights({ ...filter, date_from: '2026-01-03' });
+    assert.equal(overlap.items.length, 1); assert.equal(overlap.note, null);
+    const later = await svc.insights({ ...filter, date_from: '2026-02-01', date_to: '2026-02-28' });
+    assert.equal(later.items.length, 1); assert.match(later.note, /2026-01-01 s\.d\. 2026-01-05/);
+    const other = await svc.insights({ ...filter, product_id: ownerId, date_from: '2026-02-01', date_to: '2026-02-28' });
+    assert.deepEqual(other.items, []); assert.match(other.note, /belum tersedia/);
   } finally { await rm(directory, { recursive: true }); }
 });

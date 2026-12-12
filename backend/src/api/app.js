@@ -5,6 +5,7 @@ import multer from 'multer';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { readFileSync } from 'node:fs';
+import { waitUntil } from '@vercel/functions';
 import { ApiError, uuid, ok, timestamp } from './core.js';
 import {
   validate,
@@ -94,6 +95,14 @@ export default function createApplication({
     res.locals.requestId = `req_${uuid()}`;
     res.locals.timezone = config.timezone;
     res.set('X-Request-Id', res.locals.requestId);
+    if (config.env === 'production') {
+      // Satu baris per request untuk melacak latensi di log Vercel; tanpa query, body, atau token.
+      const started = process.hrtime.bigint();
+      res.on('finish', () => {
+        const ms = Number((process.hrtime.bigint() - started) / 1000000n);
+        console.log(`API ${req.method} ${req.originalUrl.split('?')[0]} ${res.statusCode} ${ms}ms ${res.locals.requestId}`);
+      });
+    }
     next();
   });
   app.use(
@@ -103,10 +112,11 @@ export default function createApplication({
     }),
   );
   app.use(express.json({ limit: '1mb' }));
-  const limiter = (limit) =>
+  const limiter = (limit, options = {}) =>
     rateLimit({
       windowMs: 15 * 60000,
       limit,
+      ...options,
       standardHeaders: true,
       legacyHeaders: false,
       skip: () => !limits,
@@ -149,13 +159,17 @@ export default function createApplication({
     next();
   };
   const param = (req) => validate(idSchema, req.params).id;
+  const warmAi = () => {
+    const pending = ai.warm?.();
+    if (pending) waitUntil(pending);
+  };
   const dashboardFilter = (req) => filters(dashboardQuery, req.query, config.timezone, true);
 
   api.get('/health', (_req, res) =>
     ok(res, {
       status: 'ok',
       service: 'bananettes-api',
-      version: '1.4.0',
+      version: '1.4.1',
       time: timestamp(new Date(), config.timezone),
     }),
   );
@@ -167,7 +181,8 @@ export default function createApplication({
     }
     ok(res, { status: 'ready', database: 'ok' });
   });
-  api.post('/auth/login', limiter(5), async (req, res) => {
+  // Hanya login gagal yang dihitung agar tim dalam satu jaringan tidak terkunci.
+  api.post('/auth/login', limiter(5, { skipSuccessfulRequests: true }), async (req, res) => {
     const input = validate(loginSchema, req.body);
     if (Buffer.byteLength(input.password) > 72)
       throw new ApiError('VALIDATION_FAILED', 400, [{ field: 'password', code: 'OUT_OF_RANGE' }]);
@@ -280,6 +295,7 @@ export default function createApplication({
   });
   api.get('/predictions/readiness', async (req, res) => {
     validate(emptySchema, req.query);
+    warmAi();
     ok(res, await predictions.readiness());
   });
   api.get('/predictions/:id', async (req, res) => {
@@ -299,6 +315,7 @@ export default function createApplication({
       ok(res, await dashboard[method](dashboardFilter(req))),
     );
   api.get('/dashboard/last-update', async (_req, res) => {
+    warmAi();
     await predictions.recover();
     ok(res, await dashboard.lastUpdate());
   });

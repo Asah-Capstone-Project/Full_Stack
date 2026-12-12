@@ -14,7 +14,7 @@ test('E2E refuses remote databases and URL options that can override the host', 
 });
 
 test('HTTP E2E: real backend process, PostgreSQL, and mock AE server', { timeout: 90000 }, async (t) => {
-  const { db, mock, base, email, password, startup } = await startHarness(t);
+  const { db, mock, base, email, password, teamEmail, teamPassword, startup } = await startHarness(t);
   const businessDate = today('Asia/Makassar');
   const saleDate = addDays(businessDate, -1);
   const range = (date) => `date_from=${date}&date_to=${date}`;
@@ -48,7 +48,7 @@ test('HTTP E2E: real backend process, PostgreSQL, and mock AE server', { timeout
     const migrations = (await db.query('SELECT name FROM pgmigrations ORDER BY id')).rows;
     assert.equal(migrations.length, 8); assert.equal(migrations.at(-1).name, '1764633600007_simplify-backend');
     assert.match(startup, /v1\.4 running/);
-    assert.equal((await request('/health')).data.version, '1.4.0');
+    assert.equal((await request('/health')).data.version, '1.4.1');
     assert.equal((await request('/products', { anonymous: true }, 401)).error.code, 'UNAUTHORIZED');
     const login = await request('/auth/login', { method: 'POST', body: { email, password }, anonymous: true });
     assert.equal(login.data.expires_in, 3600); token = login.data.access_token;
@@ -57,6 +57,15 @@ test('HTTP E2E: real backend process, PostgreSQL, and mock AE server', { timeout
     assert.equal(preflight.status, 204); assert.equal(preflight.headers.get('access-control-allow-origin'), 'http://localhost:5173');
     await preflight.text();
     products = (await request('/products')).data; assert.equal(products.length, 3);
+    assert.deepEqual(products.map((p) => p.id).sort(), ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222', '33333333-3333-4333-8333-333333333333']);
+  });
+
+  await t.test('akun tim penguji dari seed dapat masuk dengan hak yang sama', async () => {
+    const team = await request('/auth/login', { method: 'POST', body: { email: teamEmail, password: teamPassword }, anonymous: true });
+    const me = await request('/auth/me', { headers: { Authorization: `Bearer ${team.data.access_token}` } });
+    assert.equal(me.data.email, teamEmail); assert.equal(me.data.is_active, true);
+    assert.equal((await request('/products', { headers: { Authorization: `Bearer ${team.data.access_token}` } })).data.length, 3);
+    assert.equal((await db.query('SELECT count(*)::int AS n FROM users')).rows[0].n, 2);
   });
 
   await t.test('manual sale keeps unknown production, decimal money and duplicate protection', async () => {

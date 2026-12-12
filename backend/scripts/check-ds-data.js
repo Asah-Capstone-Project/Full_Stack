@@ -7,7 +7,7 @@ import { normalizeName } from '../src/api/core.js';
 // Pemeriksaan tanpa database. Berkas sumber tidak diubah atau diunggah.
 const path = process.argv[2];
 if (!path || process.argv.length !== 3)
-  throw new Error('Gunakan: npm run data:check -- /path/bananettes_sales_daily_clean.csv');
+  throw new Error('Gunakan: npm run check:ds -- /path/bananettes_sales_daily_clean.csv');
 const rows = parseCsv(await readFile(path)).filter((r) => r.cells.some((c) => c.trim()));
 const header = rows.shift()?.cells.map((c) => c.trim()) ?? [];
 if (header.length !== DS_HEADERS.length || DS_HEADERS.some((h) => !header.includes(h)))

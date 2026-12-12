@@ -110,7 +110,7 @@ export async function runWriteSuite({ db, secret, runId, fetchImpl = globalThis.
   const csv = rows => [HEADERS, ...rows].map(row => row.join(',')).join('\n');
   await check('health v1.3', async () => {
     const r = await request('/health');
-    requireCheck(r.data?.service === 'bananettes-api' && r.data?.version === '1.4.0' && r.data?.status === 'ok', 'Layanan/versi API tidak sesuai.');
+    requireCheck(r.data?.service === 'bananettes-api' && r.data?.version === '1.4.1' && r.data?.status === 'ok', 'Layanan/versi API tidak sesuai.');
   });
   await check('database readiness', async () => requireCheck((await request('/health/ready')).data?.database === 'ok', 'Database API belum siap.'));
   await check('temporary account and product match the staging API', async () => {

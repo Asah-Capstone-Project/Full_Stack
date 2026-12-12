@@ -191,19 +191,27 @@ export class DashboardService {
       const ids = product_names.map((name) => names.get(normalizeName(name)));
       return ids.every(Boolean) ? [{ ...item, product_ids: ids }] : [];
     });
-    // A finding must be wholly inside the selected period, never imply it describes unseen dates.
-    const items = resolved.filter(
+    const matching = resolved.filter(
       (i) =>
         i.period_start <= i.period_end &&
-        i.period_start >= f.date_from &&
-        i.period_end <= f.date_to &&
         (!f.product_id || !i.product_ids.length || i.product_ids.includes(f.product_id)),
     );
+    // Setiap temuan membawa periodenya sendiri; FE menampilkannya di kartu.
+    const overlapping = matching.filter(
+      (i) => i.period_start <= f.date_to && i.period_end >= f.date_from,
+    );
+    const items = overlapping.length ? overlapping : matching;
+    const start = items.map((i) => i.period_start).sort()[0];
+    const end = items.map((i) => i.period_end).sort().at(-1);
     return {
       dataset_version: value.dataset_version,
       generated_at: new Date(value.generated_at),
       items,
-      note: items.length ? null : empty.note,
+      note: !items.length
+        ? empty.note
+        : overlapping.length
+          ? null
+          : `Belum ada temuan DS untuk periode ini. Ditampilkan temuan terbaru periode ${start} s.d. ${end}.`,
     };
   }
   async lastUpdate() {

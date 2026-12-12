@@ -71,15 +71,21 @@ export const ok = (res, data, meta = {}, status = 200) =>
     });
 export async function transaction(db, action) {
   const c = await db.connect();
+  let broken = false;
   try {
     await c.query('BEGIN');
     const result = await action(c);
     await c.query('COMMIT');
     return result;
   } catch (e) {
-    await c.query('ROLLBACK');
+    try {
+      await c.query('ROLLBACK');
+    } catch {
+      // Koneksi rusak tidak dikembalikan ke pool; error asli tetap dilaporkan.
+      broken = true;
+    }
     throw e;
   } finally {
-    c.release();
+    c.release(broken);
   }
 }

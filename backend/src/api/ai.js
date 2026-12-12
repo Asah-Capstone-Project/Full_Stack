@@ -33,12 +33,36 @@ async function readJson(response, explanation) {
   }
 }
 
+export const WARMUP_INTERVAL_MS = 10 * 60000;
+
 export class AiClient {
   constructor(options, fetcher = fetch, log = console.warn) {
     this.options = options;
     this.fetcher = fetcher;
     // Hanya path, status, dan request id; key dan body AE tidak pernah dicatat.
     this.log = log;
+    this.lastWarmup = -Infinity;
+  }
+  // Membangunkan AE (Render tidur 15 menit) tanpa menunggu; tidak pernah melempar error.
+  warm(now = Date.now()) {
+    if (!this.options.warmup || now - this.lastWarmup < WARMUP_INTERVAL_MS) return null;
+    this.lastWarmup = now;
+    return this.fetcher(`${this.options.baseUrl}/health`, {
+      method: 'GET',
+      redirect: 'manual',
+      signal: AbortSignal.timeout(this.options.warmupTimeout ?? 70000),
+    })
+      .then(async (response) => {
+        try {
+          await response.body?.cancel();
+        } catch {
+          /* Body /health tidak dipakai. */
+        }
+        if (!response.ok) this.log(`AE /health HTTP ${response.status}`, 'warmup');
+      })
+      .catch((e) => {
+        this.log(`AE /health ${['TimeoutError', 'AbortError'].includes(e.name) ? 'timeout' : 'tidak terjangkau'}`, 'warmup');
+      });
   }
   async post(
     path,
