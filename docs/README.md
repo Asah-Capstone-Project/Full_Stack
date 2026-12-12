@@ -8,11 +8,12 @@
 |---|---|
 | [Kontrak API v1.4](aktif/Kontrak_API_v1.4.md) | Endpoint, payload, respons, dan validasi |
 | [Postman v1.4](aktif/Bananettes_SPK_v1.4.postman_collection.json) | Koleksi request untuk mencoba API |
-| [PDM v1.4](aktif/PDM_BACKEND_v1.4.md) | Struktur lima tabel bisnis aktif |
+| [ERD](aktif/diagram/ERD_Bananettes.drawio) · [PDM](aktif/diagram/PDM_Bananettes.drawio) | Diagram draw.io Crow's Foot untuk skema v1.4.1; ekspor PNG ada di folder yang sama |
+| [PDM v1.4](aktif/PDM_BACKEND_v1.4.md) | Rincian kolom, constraint, dan index lima tabel bisnis aktif |
 | [Arsitektur v1.4](aktif/ARSITEKTUR_BACKEND_v1.4.md) | Alur runtime dan keputusan hosting |
 | [Kode error v1.4](aktif/KODE_ERROR_v1.4.md) · [JSON](aktif/kode_error.json) | Kode HTTP, detail validasi, dan error pada run |
 | [Contoh insights](aktif/contoh_insights.json) | Contoh format temuan DS; sumber runtime ada di `backend/data/insights.json` |
-| [Paket desain v1.4](desain-v1.4/README.md) | Draw.io, PNG, PDF, dan schema hasil migrasi |
+| [Paket desain v1.4](desain-v1.4/README.md) | Diagram arsitektur, alur, dan schema hasil migrasi 3 Desember; halaman ERD dan PDM-nya digantikan diagram di `aktif/diagram/` |
 
 ## Panduan
 
