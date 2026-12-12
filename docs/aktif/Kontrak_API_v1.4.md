@@ -1,8 +1,8 @@
 # Kontrak API Backend Bananettes v1.4
 
-Tim A26-CS048 | Revisi integrasi 8 Desember 2026 | Perubahan ini belum dideploy dan belum diuji dengan layanan AE publik.
+Tim A26-CS048 | Revisi integrasi 8 Desember 2026, tambahan v1.4.1 pada 12 Desember 2026 (bagian 10). Endpoint dan bentuk respons tidak berubah.
 
-Dokumen lengkap ini menggantikan v1.3 untuk integrasi. Base path tetap `/api/v1`. Semua angka/UUID contoh adalah ilustrasi format kecuali rekonsiliasi DS yang disebutkan eksplisit. Gunakan UUID dari lingkungan API yang diakses. PDM dan arsitektur: [paket desain v1.4](../desain-v1.4/README.md).
+Dokumen lengkap ini menggantikan v1.3 untuk integrasi. Base path tetap `/api/v1`. Semua angka/UUID contoh adalah ilustrasi format kecuali rekonsiliasi DS yang disebutkan eksplisit dan ID tiga produk master. Sejak v1.4.1 ID produk baku di semua lingkungan: Banana Strudel `11111111-1111-4111-8111-111111111111`, Banana Nugget `22222222-2222-4222-8222-222222222222`, Banana Cake `33333333-3333-4333-8333-333333333333`. Klien tetap disarankan mengambil daftar produk dari `GET /products`. PDM dan arsitektur: [paket desain v1.4](../desain-v1.4/README.md).
 
 ## 1. Aturan umum
 
@@ -10,7 +10,8 @@ Dokumen lengkap ini menggantikan v1.3 untuk integrasi. Base path tetap `/api/v1`
 - Semua endpoint kecuali `/health`, `/health/ready`, `/auth/login` wajib `Authorization: Bearer <token>`. Token berlaku 1 jam.
 - Nama field snake_case. Tanggal `YYYY-MM-DD` (WITA). Waktu ISO 8601 +08:00. Desimal dikirim sebagai string. Nilai kosong = `null`.
 - Pagination: `page` (mulai 1), `limit` (1 sampai 100, default 20); total di `meta`.
-- Login dibatasi 5 percobaan per 15 menit per IP; endpoint lain 300 permintaan per 15 menit per IP.
+- Login dibatasi 5 percobaan gagal per 15 menit per IP (login berhasil tidak dihitung); endpoint lain 300 permintaan per 15 menit per IP.
+- Timeout klien: 15 detik cukup untuk endpoint biasa; `POST /predictions` minimal 100 detik dan `POST /assistant/chat` mengikuti anggaran AI. `AI_TIMEOUT` hanya dikirim backend dari kedua endpoint AI itu. Timeout yang terjadi di sisi klien pada endpoint lain berarti server lambat atau tidak terjangkau, bukan layanan prediksi, dan operasi tulis mungkin sudah tersimpan; muat ulang data sebelum mencoba lagi.
 - Setiap respons membawa header `X-Request-Id` yang sama dengan `meta.request_id`.
 
 Respons berhasil:
@@ -102,7 +103,7 @@ Respons 200: Server berjalan.
   "data": {
     "status": "ok",
     "service": "bananettes-api",
-    "version": "1.4.0",
+    "version": "1.4.1",
     "time": "2026-11-21T19:00:00+08:00"
   },
   "meta": {
@@ -993,13 +994,13 @@ Nol asumsi DS (`is_inferred_zero=true`) tidak menjadi aktual MAE/MAPE. Penjualan
 
 ### GET `/api/v1/dashboard/insights`
 
-JWT. Query sama dengan dashboard: `date_from`, `date_to`, `product_id` opsional. Tanpa tanggal memakai 30 hari terakhir. Temuan hanya dikembalikan jika seluruh periode item berada dalam filter dan produk cocok.
+JWT. Query sama dengan dashboard: `date_from`, `date_to`, `product_id` opsional. Tanpa tanggal memakai 30 hari terakhir. Sejak v1.4.1 temuan dikembalikan bila periodenya beririsan dengan filter dan produknya cocok (item tanpa produk berlaku umum). Bila tidak ada yang beririsan, backend mengembalikan temuan terbaru untuk produk tersebut dan `note` menyebut periodenya. Setiap item selalu membawa `period_start` dan `period_end` sendiri; tampilkan periode itu, bukan periode filter.
 
 Respons 200: `data = {dataset_version, generated_at, items, note}`. Setiap item mempunyai `id`, `title`, `description`, `category`, `period_start`, `period_end`, `product_ids`. Category salah satu `tren`, `sisa`, `produk`, `lainnya`.
 
-File bawaan `backend/data/insights.json` berisi ringkasan DS Juni-Oktober 2026 sesuai cakupan AE: Strudel 862, Nugget 91, Cake 104, serta keterangan produksi harian belum tersedia. Gunakan `date_from=2026-06-01&date_to=2026-10-31`. Angka tersebut adalah ringkasan dataset historis, bukan angka hasil filter harian saat ini.
+File bawaan `backend/data/insights.json` berisi ringkasan DS Juni-Oktober 2026 sesuai cakupan AE: Strudel 862, Nugget 91, Cake 104, serta keterangan produksi harian belum tersedia. Filter apa pun yang beririsan dengan Juni s.d. Oktober 2026 menampilkannya tanpa note. Angka tersebut adalah ringkasan dataset historis, bukan angka hasil filter harian saat ini.
 
-`product_names` pada file dihubungkan ke UUID master; respons API tetap memakai `product_ids`. `INSIGHTS_FILE` dapat mengganti sumber. Bila sumber tidak valid/tidak ditemukan: dataset_version dan generated_at null, items kosong, note menjelaskan data belum tersedia. Bila sumber valid tetapi filter tidak cocok: metadata sumber tetap ada, items kosong, note terisi.
+`product_names` pada file dihubungkan ke UUID master; respons API tetap memakai `product_ids`. `INSIGHTS_FILE` dapat mengganti sumber. Bila sumber tidak valid/tidak ditemukan: dataset_version dan generated_at null, items kosong, note menjelaskan data belum tersedia. Bila sumber valid tetapi tidak ada temuan untuk produk yang dipilih: metadata sumber tetap ada, items kosong, note terisi.
 
 Kode error: `401 UNAUTHORIZED`, `403 ACCOUNT_INACTIVE`, `400 VALIDATION_FAILED`. Struktur file DS dijelaskan pada bagian 6.
 
@@ -1315,7 +1316,7 @@ Contoh satu temuan bawaan yang terverifikasi:
 }
 ```
 
-UUID master dapat berbeda antarlingkungan. product_names dipakai untuk file bawaan agar pemetaan tidak mengandalkan UUID contoh; API mengembalikan product_ids yang ditemukan.
+Database lama dapat masih memakai UUID acak sampai `npm run data:uji -- --reset-operasional` dijalankan. product_names dipakai untuk file bawaan agar pemetaan tidak bergantung pada UUID; API mengembalikan product_ids yang ditemukan.
 
 ## 7. Template penjelasan cadangan
 
@@ -1348,3 +1349,14 @@ Dokumen menjadi acuan kode v1.4. Status penerapan dicatat terpisah di [README ba
 Plan awal memakai Render untuk backend dan Hugging Face Spaces untuk AE. Yang digunakan tim adalah backend di Vercel dan AE di Render. Backend dipindah ke Vercel pada 25 November karena verifikasi kartu akun Render ditolak, lalu di-deploy lewat CLI. Catat ini sebagai perubahan keputusan hosting, bukan klaim Render pasti berbayar.
 
 Batas upload backend 4 MiB, dan validasi FE sudah diselaraskan ke 4 MiB.
+
+## 10. Revisi v1.4.1 (12 Desember 2026)
+
+Tindak lanjut audit akhir backend. Tidak ada endpoint, field respons, atau tabel baru, dan tidak ada migrasi.
+
+- Insights: temuan yang beririsan dengan filter, atau temuan terbaru beserta `note` bila tidak ada yang beririsan (lihat endpoint insights).
+- ID tiga produk master baku di semua lingkungan (bagian awal dokumen). Seed baru langsung memakai ID ini; database lama diseragamkan saat data operasional di-reset.
+- Login: hanya percobaan gagal yang dihitung batas 5 kali per 15 menit.
+- Akun: tabel users boleh berisi dua akun tanpa peran, yaitu pemilik dan tim penguji, dengan hak akses sama. Data yang dibuat akun tim dapat dibersihkan berdasarkan `created_by` dan `requested_by`.
+- Backend memanggil `GET /health` milik AE tanpa menunggu saat `GET /dashboard/last-update` atau `GET /predictions/readiness` dipanggil, paling sering sekali per 10 menit per instance, hanya bila `AE_BASE_URL` HTTPS. Respons kedua endpoint tidak berubah.
+- `GET /health` mengembalikan versi `1.4.1`.

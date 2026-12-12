@@ -34,7 +34,7 @@ Baca `src/api/app.js` untuk melihat endpoint, lalu buka file layanan sesuai fitu
 
 | Tabel | Isi |
 |---|---|
-| `users` | Akun owner |
+| `users` | Akun pemilik dan akun tim penguji (tanpa peran, hak akses sama) |
 | `products` | Tiga produk utama dan satuannya |
 | `daily_sales` | Satu produk per tanggal, penjualan dan produksi opsional |
 | `prediction_runs` | Satu permintaan prediksi, snapshot input, status, penjelasan |
@@ -54,7 +54,7 @@ npm ci
 cp -n .env.example .env
 ```
 
-`npm ci` memasang dependensi; `cp -n` membuat konfigurasi tanpa menimpa file lama. Isi `DATABASE_URL` dengan database pengembangan, `JWT_SECRET` minimal 32 karakter, akun `SEED_OWNER_*`, `CORS_ORIGIN`, dan alamat AE. Gunakan `TRUST_PROXY_HOPS=0` untuk lokal. Jangan commit `.env`.
+`npm ci` memasang dependensi; `cp -n` membuat konfigurasi tanpa menimpa file lama. Isi `DATABASE_URL` dengan database pengembangan, `JWT_SECRET` minimal 32 karakter, akun `SEED_OWNER_*` (dan `SEED_TEAM_*` bila perlu akun tim), `CORS_ORIGIN`, dan alamat AE. Gunakan `TRUST_PROXY_HOPS=0` untuk lokal. Jangan commit `.env`.
 
 ```sh
 npm run migrate up
@@ -62,9 +62,35 @@ npm run seed
 npm run dev
 ```
 
-Migrasi mengubah database yang ditunjuk konfigurasi. Seed membuat/memperbarui owner dan tiga produk; seed ulang mengganti password dan membatalkan token owner lama. Database yang sudah mempunyai akun tidak perlu di-seed ulang. Gunakan ID produk dari `GET /products`.
+Migrasi mengubah database yang ditunjuk konfigurasi. Seed membuat/memperbarui owner dan tiga produk; seed ulang mengganti password dan membatalkan token owner lama. Database yang sudah mempunyai akun tidak perlu di-seed ulang. Sejak v1.4.1 seed memakai ID produk baku yang sama dengan contoh kontrak.
 
-API lokal: `http://localhost:3000/api/v1`. `GET /health` mengembalikan versi `1.4.0`; `GET /health/ready` memeriksa koneksi database. Readiness tidak membuktikan kelengkapan migrasi atau ketersediaan AE.
+### Akun pemilik dan akun tim penguji
+
+Aplikasi tidak mempunyai peran admin. `users` berisi paling banyak dua akun dengan hak akses sama:
+
+| Akun | Variabel | Dipakai untuk |
+|---|---|---|
+| Pemilik | `SEED_OWNER_NAME`, `SEED_OWNER_EMAIL`, `SEED_OWNER_PASSWORD` | Uji coba pemilik, demo, dan impor data DS |
+| Tim penguji | `SEED_TEAM_NAME`, `SEED_TEAM_EMAIL`, `SEED_TEAM_PASSWORD`, `SEED_TEAM_ACTIVE` | Pengujian tim; datanya dapat dibersihkan terpisah |
+
+`SEED_TEAM_*` opsional; isi ketiganya atau kosongkan semuanya. Email tim harus berbeda dari email pemilik. `SEED_TEAM_ACTIVE=false` lalu `npm run seed` menonaktifkan akun tim, misalnya setelah penilaian; sesi lamanya langsung berakhir. Kata sandi pemilik hanya dipegang pengelola backend dan pemilik.
+
+### Memeriksa dan membersihkan data uji
+
+```sh
+npm run data:uji
+```
+
+Tanpa opsi, perintah ini hanya membaca: akun, ID produk, jumlah baris unggahan DS (harapan 390 baris dengan 181 nol asumsi), baris di luar unggahan DS beserta pembuatnya, ringkasan riwayat prediksi, dan kesiapan prediksi. Dua opsi mengubah data dan wajib `--konfirmasi=<nama database>` serta backup `.staging-backups/*.dump` yang berumur maksimal 2 jam (`--tanpa-backup` khusus database lokal):
+
+| Opsi | Dampak |
+|---|---|
+| `--hapus-data-tim` | Menghapus penjualan dan riwayat prediksi yang dibuat akun `SEED_TEAM_EMAIL`. Baris unggahan DS tetap dipertahankan |
+| `--reset-operasional` | Menghapus semua penjualan dan riwayat prediksi, lalu menyeragamkan ID produk ke ID baku. Akun dan produk tetap. Lanjutkan dengan impor ulang CSV DS memakai akun pemilik |
+
+Untuk staging, jalankan dengan `env -u DATABASE_URL DOTENV_CONFIG_PATH=.env.staging npm run data:uji` agar memakai koneksi langsung staging.
+
+API lokal: `http://localhost:3000/api/v1`. `GET /health` mengembalikan versi `1.4.1`; `GET /health/ready` memeriksa koneksi database. Readiness tidak membuktikan kelengkapan migrasi atau ketersediaan AE.
 
 Untuk upgrade v1.3, simpan backup lalu jalankan migrasi baru sebelum menyalakan kode v1.4. Data penjualan dan prediksi dipertahankan. Jangan mengedit/mengulang SQL baseline lama secara manual. Database v0.1 mengikuti [panduan upgrade](../docs/panduan/UPGRADE_v1.2.md). Migrasi v1.4 tidak menyediakan rollback otomatis karena impor baru tidak mempunyai log model lama.
 
@@ -100,13 +126,13 @@ Dataset tim menghasilkan 390 baris dari 487 baris sumber: 209 rekap teramati dan
 - Data sintetis dari `seed:sample` tidak tampil pada dashboard/prediksi operasional.
 - Produksi/waste yang belum lengkap tetap `null`. `production_completeness_percent` menjelaskan kelengkapan produksi; `observed_entries` dan `inferred_zero_entries` membedakan observasi dan nol asumsi.
 - Evaluasi baru ada ketika prediksi historis dapat dipasangkan dengan penjualan aktual yang teramati. Tidak ada angka akurasi tetap dari mockup.
-- `data/insights.json` berisi ringkasan historis yang dihitung dari DS sesuai cakupan AE. Temuan tampil hanya jika periode penuh dan produknya cocok. `INSIGHTS_FILE` dapat mengganti file bawaan; file pengganti yang tidak valid menghasilkan daftar kosong.
+- `data/insights.json` berisi ringkasan historis yang dihitung dari DS sesuai cakupan AE. Temuan tampil bila periodenya beririsan dengan filter dan produknya cocok. Bila tidak ada yang beririsan, temuan terbaru tetap tampil dengan periode aslinya dan `note` menjelaskannya. `INSIGHTS_FILE` dapat mengganti file bawaan; file pengganti yang tidak valid menghasilkan daftar kosong.
 
 ## Prediksi dan AE
 
 `GET /predictions/readiness` memeriksa minimum **7 tanggal per produk aktif** dalam 56 hari kalender yang berakhir pada data terbaru. Default mengikuti UI dan baseline AE; konfigurasi lama `PREDICTION_MIN_HISTORY_DAYS=14` harus diganti jika ingin memakai tujuh hari. `data_age_days` dan `note` menunjukkan jika data sudah lama. Tanggal sumber tidak digeser; target prediksi tetap besok dalam WITA. Readiness juga memeriksa kelengkapan panel produk/tanggal. Panel tidak lengkap ditolak dengan INCOMPLETE_HISTORY sebelum AE dipanggil. `data_fresh` memeriksa umur maksimal satu hari per produk; `operational_ready` menggabungkan kesiapan teknis dan kesegaran. Riwayat lama yang lengkap tetap bisa dipakai untuk demo/evaluasi, disertai peringatan tanggal di respons dan teks penjelasan. Kualitas input bukan jaminan akurasi model.
 
-`POST /predictions` memanggil `/v1/forecast`, lalu `/v1/explanations`. Respons forecast divalidasi sebelum disimpan. Forecast gagal menghasilkan status/error yang jelas. Explanation gagal tetap menyimpan rekomendasi dengan teks cadangan. `Idempotency-Key` mencegah permintaan ulang membuat hasil ganda. Timeout dan retry terbatas tetap dipertahankan.
+`POST /predictions` memanggil `/v1/forecast`, lalu `/v1/explanations`. Respons forecast divalidasi sebelum disimpan. Forecast gagal menghasilkan status/error yang jelas. Explanation gagal tetap menyimpan rekomendasi dengan teks cadangan. `Idempotency-Key` mencegah permintaan ulang membuat hasil ganda. Timeout dan retry terbatas tetap dipertahankan. Bila `AE_BASE_URL` memakai HTTPS, `GET /dashboard/last-update` dan `GET /predictions/readiness` sekaligus memanggil `GET /health` milik AE tanpa menunggu, paling sering sekali per 10 menit per instance, agar layanan Render yang tidur sudah bangun saat pemilik menekan Minta Prediksi.
 
 Untuk mencoba alur lokal, jalankan `npm run mock:ai` di terminal lain dan isi `AE_BASE_URL=http://127.0.0.1:8000`. Mock bukan model produksi. Backend di Vercel memerlukan alamat AE publik; localhost laptop tidak dapat dipakai. Paket AE yang diperiksa pada 8 Desember sudah mempunyai forecast LightGBM dengan baseline cadangan, explanation, dan assistant. Backend menyuplai konteks dari database. URL AE di Render dan API key dari tim AE sudah terpasang di staging; hasil uji live ada di [laporan 8 Desember](../docs/laporan/UJI_AE_LIVE_DAN_AUDIT_2026-12-08.md).
 
@@ -115,7 +141,7 @@ Untuk mencoba alur lokal, jalankan `npm run mock:ai` di terminal lain dan isi `A
 | Perintah | Dampak |
 |---|---|
 | `npm run lint` | Memeriksa kode |
-| `npm test` | Tes logika/kontrak; dua suite PostgreSQL dilewati tanpa URL tes |
+| `npm test` | Tes logika/kontrak; tiga suite PostgreSQL dilewati tanpa URL tes |
 | `npm run test:ae:contract` | Sembilan pemeriksaan offline: forecast, explanation, dan assistant |
 | `npm run test:e2e` | Membuat database lokal sementara, menjalankan HTTP backend/AE tiruan, lalu membersihkan fixture |
 | `npm run test:staging:write -- --check` | Memeriksa konfigurasi staging tanpa koneksi/tulis |
@@ -156,3 +182,9 @@ Diagram dan PDM yang sesuai migrasi terbaru: [paket desain v1.4](../docs/desain-
 Rincian perubahan dan keterbatasan pengujian: [catatan integrasi AE/DS](../docs/laporan/INTEGRASI_AE_DS_2026-12-08.md). Revisi ini tidak memerlukan migrasi, seed ulang, atau impor ulang DS. Hanya backend dan dokumentasinya yang berubah.
 
 Uji AE live, deploy staging, audit tes lokal, dan pembaruan dependensi (joi, multer, serta turunan express) pada hari yang sama: [laporan uji AE live dan audit](../docs/laporan/UJI_AE_LIVE_DAN_AUDIT_2026-12-08.md).
+
+## Revisi audit akhir 12 Desember 2026 (v1.4.1)
+
+Tindak lanjut audit akhir: insights beririsan dengan periode, ID produk baku, akun tim penguji, alat `data:uji`, batas login hanya untuk percobaan gagal, pemanasan AE, serta koneksi database untuk Vercel Fluid compute (`attachDatabasePool`, idle 5 detik, `query_timeout` 12 detik). Tidak ada migrasi. Dependensi baru `@vercel/functions`, jadi jalankan `npm ci` setelah pull.
+
+Pada `NODE_ENV=production`, log Vercel memuat satu baris per request dengan format `API <method> <path> <status> <ms> <request_id>`, tanpa query, body, atau token. Cocokkan `request_id` dengan header `X-Request-Id` di browser untuk melacak request yang lambat. Rincian temuan dan urutan penerapan: [laporan audit akhir](../docs/laporan/AUDIT_AKHIR_BACKEND_2026-12-12.md).
