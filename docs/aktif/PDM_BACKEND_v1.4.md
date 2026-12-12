@@ -1,8 +1,10 @@
 # PDM Backend Bananettes v1.4
 
-3 Desember 2026. Struktur diambil dari delapan migrasi pada database PostgreSQL lokal sementara; database tersebut dibersihkan setelah ekspor. Lima tabel berikut adalah tabel bisnis aktif.
+3 Desember 2026, diperbarui 12 Desember 2026 untuk v1.4.1. Struktur diambil dari delapan migrasi pada database PostgreSQL lokal sementara. Lima tabel berikut adalah tabel bisnis aktif; v1.4.1 tidak mengubah tabel.
 
-![PDM lengkap](../desain-v1.4/diagram/png/04_pdm_lengkap.png)
+![PDM](diagram/PDM_Bananettes.png)
+
+Sumber diagram yang dapat diedit: [ERD](diagram/ERD_Bananettes.drawio) dan [PDM](diagram/PDM_Bananettes.drawio). Sejak v1.4.1, `users` berisi akun pemilik dan akun tim penguji tanpa peran, dan tiga produk memakai ID baku.
 
 PK = primary key; FK = foreign key. Semua FK aktif memakai ON DELETE RESTRICT. import_id merupakan ID kelompok, bukan FK ke tabel log.
 

@@ -1,6 +1,6 @@
 # Paket desain backend Bananettes v1.4
 
-A26-CS048 | 3 Desember 2026. Mengganti paket rancangan v1.2 sebagai acuan kode backend terbaru. Dokumen menjelaskan implementasi lokal v1.4; bukan klaim deployment operasional sudah diperbarui.
+A26-CS048 | 3 Desember 2026. Halaman 03 dan 04 di PDF diagram serta gambar di PDF PDM sudah memakai diagram v1.4.1 dari [aktif/diagram](../aktif/diagram/); PNG lama 03 dan 04 serta halaman draw.io paket ini tetap versi 3 Desember. Mengganti paket rancangan v1.2 sebagai acuan kode backend terbaru. Dokumen menjelaskan implementasi lokal v1.4; bukan klaim deployment operasional sudah diperbarui.
 
 Paket ini merupakan ekspor desain bertanggal 3 Desember 2026. Keterangan deployment pada PDF/diagram mengikuti waktu ekspor; baca [catatan staging backend](../../backend/README.md#staging-dan-deployment) untuk pembaruan penerapan. Sumber kontrak aktif tersedia melalui [indeks dokumentasi](../README.md).
 
