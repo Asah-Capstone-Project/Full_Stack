@@ -85,6 +85,7 @@ export async function startHarness(t) {
   const port = reservation.address().port;
   await new Promise((resolve) => reservation.close(resolve));
   const email = 'owner@e2e.example.test', password = randomUUID();
+  const teamEmail = 'tim@e2e.example.test', teamPassword = randomUUID();
   // Whitelist process basics only. Local .env, real AE, and credentials are not inherited.
   const env = Object.fromEntries(['PATH', 'HOME', 'TMPDIR', 'SYSTEMROOT'].filter((k) => process.env[k]).map((k) => [k, process.env[k]]));
   Object.assign(env, {
@@ -95,6 +96,7 @@ export async function startHarness(t) {
     AI_FORECAST_TIMEOUT_MS: '500', AI_EXPLANATION_TIMEOUT_MS: '500', AI_TOTAL_TIMEOUT_MS: '5000', AI_FORECAST_MAX_RETRIES: '1',
     PREDICTION_HISTORY_WINDOW_DAYS: '56', PREDICTION_MIN_HISTORY_DAYS: '14', UPLOAD_MAX_BYTES: '4194304', UPLOAD_MAX_ROWS: '10000',
     INSIGHTS_FILE: join(directory, 'missing-insights.json'), SEED_OWNER_NAME: 'E2E Test Owner', SEED_OWNER_EMAIL: email, SEED_OWNER_PASSWORD: password,
+    SEED_TEAM_NAME: 'E2E Tim Penguji', SEED_TEAM_EMAIL: teamEmail, SEED_TEAM_PASSWORD: teamPassword,
   });
   seed = spawn(process.execPath, ['scripts/seed.js'], { cwd: root, env, stdio: 'ignore' });
   const seedTimeout = setTimeout(() => seed.kill('SIGKILL'), 15000);
@@ -118,5 +120,5 @@ export async function startHarness(t) {
     await delay(100);
   }
   if (!ready) throw new Error('Backend E2E tidak siap dalam batas waktu.');
-  return { db, mock, base, email, password, startup, jwtSecret: env.JWT_SECRET };
+  return { db, mock, base, email, password, teamEmail, teamPassword, startup, jwtSecret: env.JWT_SECRET };
 }

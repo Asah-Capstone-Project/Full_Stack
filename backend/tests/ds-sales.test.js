@@ -157,8 +157,16 @@ test('bundled DS findings resolve real product IDs and respect product/date filt
     selected.items.map((i) => i.id),
     ['ds-nugget-2026', 'ds-production-2026'],
   );
-  assert.equal(
-    (await svc.insights({ date_from: '2026-12-01', date_to: '2026-12-02' })).items.length,
-    0,
+  const october = await svc.insights({ date_from: '2026-10-01', date_to: '2026-10-31' });
+  assert.equal(october.items.length, 4);
+  assert.equal(october.note, null);
+  // Periode tanpa temuan tetap menampilkan temuan terbaru beserta periodenya sendiri.
+  const december = await svc.insights({ date_from: '2026-12-01', date_to: '2026-12-02' });
+  assert.equal(december.items.length, 4);
+  assert.match(december.note, /2026-06-01 s\.d\. 2026-10-31/);
+  assert.ok(december.items.every((i) => i.period_start === '2026-06-01' && i.period_end === '2026-10-31'));
+  assert.deepEqual(
+    (await svc.insights({ date_from: '2026-12-01', date_to: '2026-12-02', product_id: products[2].id })).items.map((i) => i.id),
+    ['ds-cake-2026', 'ds-production-2026'],
   );
 });

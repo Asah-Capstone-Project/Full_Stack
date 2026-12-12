@@ -24,6 +24,8 @@ const config = {
     baseUrl: (process.env.AE_BASE_URL || 'http://localhost:8000').replace(/\/+$/, ''),
     apiKey: process.env.AE_API_KEY || '',
     ...readAiTimeouts(process.env),
+    // Pemanasan hanya untuk AE yang dideploy (HTTPS); lokal dan tes tidak memanggil /health.
+    warmup: /^https:\/\//.test(process.env.AE_BASE_URL || ''),
   },
   historyDays: integer('PREDICTION_HISTORY_WINDOW_DAYS', 56, 1, 366),
   minHistoryDays: integer('PREDICTION_MIN_HISTORY_DAYS', 7, 1, 366),

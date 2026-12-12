@@ -27,6 +27,7 @@ Laporan mencatat hasil pada versi dan tanggal yang disebutkan. Pernyataan "belum
 
 | Dokumen | Cakupan |
 |---|---|
+| [Audit akhir backend 12 Desember](laporan/AUDIT_AKHIR_BACKEND_2026-12-12.md) | Laporan uji FE, temuan audit, revisi v1.4.1, dan urutan penerapan di staging |
 | [Uji AE live dan audit 8 Desember](laporan/UJI_AE_LIVE_DAN_AUDIT_2026-12-08.md) | Uji kontrak AE live, deploy staging `--require-ae`, audit tes lokal, dan pembaruan dependensi |
 | [Integrasi AE/DS 8 Desember](laporan/INTEGRASI_AE_DS_2026-12-08.md) | Konteks assistant, panel riwayat, konfigurasi deployment, dan hasil uji revisi backend |
 | [Ringkasan revisi v1.4](laporan/REVISI_v1.4.md) | Perubahan kontrak pada 3 Desember 2026 |
