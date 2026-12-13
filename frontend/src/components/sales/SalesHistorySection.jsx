@@ -37,6 +37,7 @@ function getWasteBadgeStyle(wasteQty, producedQty) {
       text: '—',
       mobileText: 'Sisa: —',
       className: 'bg-neutral-bg text-text-muted',
+      dotClass: 'bg-text-muted/50',
       isCriticalRow: false,
     };
   }
@@ -54,12 +55,59 @@ function getWasteBadgeStyle(wasteQty, producedQty) {
       ? 'bg-brand-yellow-soft/75 text-brand-secondary'
       : 'bg-brand-primary/30 text-brand-secondary';
 
+  const dotClass = isCritical
+    ? 'bg-brand-accent'
+    : isLow
+      ? 'bg-brand-secondary/60'
+      : 'bg-brand-secondary';
+
   return {
     text: `${formatInteger(wasteQty)} pcs (${formatDecimal(rate, 1)}%)`,
     mobileText: `Sisa: ${formatInteger(wasteQty)} pcs`,
     className: badgeClass,
+    dotClass,
     isCriticalRow: rate >= 20,
   };
+}
+
+/* ------------------------------------------------------------------ */
+/* Tombol aksi baris                                                   */
+/* ------------------------------------------------------------------ */
+
+const ACTION_BASE =
+  'inline-flex items-center justify-center gap-1.5 font-semibold transition-all duration-150 cursor-pointer ' +
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 active:scale-[0.97] ' +
+  'motion-reduce:transition-none motion-reduce:active:scale-100';
+
+const ACTION_TONES = {
+  edit:
+    'bg-neutral-bg text-brand-secondary hover:bg-brand-yellow-soft ' +
+    'focus-visible:ring-brand-secondary',
+  delete:
+    'bg-brand-accent/8 text-brand-accent hover:bg-brand-accent hover:text-neutral-surface ' +
+    'focus-visible:ring-brand-accent',
+};
+
+function RowActionButton({ tone, icon: Icon, label, ariaLabel, onClick, size }) {
+  const sizeClass =
+    size === 'lg'
+      ? 'min-h-11 rounded-xl px-4 text-[13px]'
+      : 'h-8 rounded-full px-3 text-[12px]';
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={ariaLabel}
+      className={`${ACTION_BASE} ${ACTION_TONES[tone]} ${sizeClass}`}
+    >
+      <Icon
+        className={size === 'lg' ? 'h-4 w-4' : 'h-3.5 w-3.5'}
+        aria-hidden="true"
+      />
+      <span>{label}</span>
+    </button>
+  );
 }
 
 function DesktopRowSkeleton() {
@@ -84,7 +132,7 @@ function DesktopRowSkeleton() {
         <div className="h-4 w-24 rounded bg-neutral-border ml-auto" />
       </td>
       <td className="px-4 py-3.5">
-        <div className="h-4 w-20 rounded bg-neutral-border/70 ml-auto" />
+        <div className="h-8 w-32 rounded-full bg-neutral-border/70 ml-auto" />
       </td>
     </tr>
   );
@@ -102,8 +150,8 @@ function MobileCardSkeleton() {
       </div>
       <div className="h-14 w-full rounded-2xl bg-neutral-bg" />
       <div className="grid grid-cols-2 gap-2.5">
-        <div className="h-10 rounded-xl bg-neutral-bg" />
-        <div className="h-10 rounded-xl bg-neutral-bg" />
+        <div className="h-11 rounded-xl bg-neutral-bg" />
+        <div className="h-11 rounded-xl bg-neutral-bg" />
       </div>
     </div>
   );
@@ -189,7 +237,7 @@ export default function SalesHistorySection({
   return (
     <section
       aria-label="Riwayat data penjualan tercatat"
-      className="space-y-4 md:rounded-[24px] md:border md:border-neutral-border md:bg-neutral-surface md:p-6 md:shadow-2xs"
+      className="space-y-4 md:rounded-[28px] md:border md:border-neutral-border md:bg-neutral-surface md:p-6 md:shadow-2xs"
     >
       {/* Header & Filter Desktop (md+) */}
       <div className="hidden md:flex md:flex-wrap md:items-center md:justify-between gap-3">
@@ -204,7 +252,6 @@ export default function SalesHistorySection({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          {/* Pill Produk (1:1 Mockup Desktop) */}
           <div
             role="group"
             aria-label="Filter riwayat berdasarkan produk"
@@ -213,7 +260,7 @@ export default function SalesHistorySection({
             <button
               type="button"
               onClick={() => onSelectProduct('')}
-              className={`rounded-full px-3.5 py-1.5 text-[12px] leading-4 transition-colors cursor-pointer ${
+              className={`rounded-full px-3.5 py-1.5 text-[12px] leading-4 transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secondary ${
                 selectedProductId === ''
                   ? 'bg-brand-secondary text-neutral-surface font-semibold shadow-2xs'
                   : 'text-text-muted font-medium hover:text-brand-secondary'
@@ -229,7 +276,7 @@ export default function SalesHistorySection({
                   key={product.id}
                   type="button"
                   onClick={() => onSelectProduct(product.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] leading-4 transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] leading-4 transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secondary ${
                     isActive
                       ? 'bg-brand-secondary text-neutral-surface font-semibold shadow-2xs'
                       : 'text-text-muted font-medium hover:text-brand-secondary'
@@ -246,7 +293,6 @@ export default function SalesHistorySection({
             })}
           </div>
 
-          {/* Filter Rentang Tanggal */}
           <div className="relative">
             <label htmlFor="desktop-sales-period" className="sr-only">
               Filter Periode Tanggal
@@ -275,13 +321,13 @@ export default function SalesHistorySection({
         </div>
       </div>
 
-      {/* Header & Filter Mobile (< md, 1:1 Mockup Mobile) */}
+      {/* Header & Filter Mobile (< md) */}
       <div className="space-y-3 md:hidden">
         <div className="flex items-baseline justify-between gap-2">
           <h2 className="text-heading-3 text-brand-secondary">
             Riwayat Data Penjualan
           </h2>
-          <span className="text-label-caption text-text-muted">
+          <span className="rounded-full bg-neutral-bg px-2.5 py-1 text-label-caption font-medium text-text-muted">
             {formatInteger(total)} catatan
           </span>
         </div>
@@ -423,7 +469,7 @@ export default function SalesHistorySection({
         </form>
       )}
 
-      {/* Info Rentang Aktif di Desktop bila tidak semua tanggal */}
+      {/* Info Rentang Aktif di Desktop */}
       {periodKey !== 'all' && dateFrom && dateTo && (
         <div className="hidden md:flex items-center justify-between text-[11.5px] text-text-muted border-b border-neutral-border/60 pb-2">
           <span>
@@ -473,25 +519,25 @@ export default function SalesHistorySection({
         </div>
       ) : salesState.loading ? (
         <>
-          <div className="hidden md:block overflow-x-auto">
+          <div className="hidden md:block overflow-x-auto rounded-2xl border border-neutral-border">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-neutral-border text-[10.5px] uppercase tracking-wider text-text-muted">
-                  <th className="px-4 py-3 font-bold">Tanggal Transaksi</th>
-                  <th className="px-4 py-3 font-bold">Nama Produk</th>
-                  <th className="px-4 py-3 font-bold text-right">
+                <tr className="bg-neutral-bg/70 text-[11.5px] text-text-muted">
+                  <th className="px-4 py-3 font-semibold">Tanggal Transaksi</th>
+                  <th className="px-4 py-3 font-semibold">Nama Produk</th>
+                  <th className="px-4 py-3 font-semibold text-right">
                     Jumlah Produksi
                   </th>
-                  <th className="px-4 py-3 font-bold text-right">
+                  <th className="px-4 py-3 font-semibold text-right">
                     Jumlah Terjual
                   </th>
-                  <th className="px-4 py-3 font-bold text-center">
+                  <th className="px-4 py-3 font-semibold text-center">
                     Sisa (Waste)
                   </th>
-                  <th className="px-4 py-3 font-bold text-right">
+                  <th className="px-4 py-3 font-semibold text-right">
                     Total Harga (Rp)
                   </th>
-                  <th className="px-4 py-3 font-bold text-right">Aksi</th>
+                  <th className="px-4 py-3 font-semibold text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-border/60">
@@ -524,35 +570,35 @@ export default function SalesHistorySection({
         </div>
       ) : (
         <>
-          {/* Tabel Desktop (md+, 1:1 Mockup Desktop) */}
-          <div className="hidden md:block overflow-x-auto">
+          {/* Tabel Desktop (md+) */}
+          <div className="hidden md:block overflow-x-auto rounded-2xl border border-neutral-border">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-neutral-border text-[10.5px] uppercase tracking-wider text-text-muted">
-                  <th className="px-4 py-3 font-bold whitespace-nowrap">
+                <tr className="bg-neutral-bg/70 text-[11.5px] text-text-muted">
+                  <th className="px-4 py-3 font-semibold whitespace-nowrap">
                     Tanggal Transaksi
                   </th>
-                  <th className="px-4 py-3 font-bold whitespace-nowrap">
+                  <th className="px-4 py-3 font-semibold whitespace-nowrap">
                     Nama Produk
                   </th>
-                  <th className="px-4 py-3 font-bold text-right whitespace-nowrap">
+                  <th className="px-4 py-3 font-semibold text-right whitespace-nowrap">
                     Jumlah Produksi
                   </th>
-                  <th className="px-4 py-3 font-bold text-right whitespace-nowrap">
+                  <th className="px-4 py-3 font-semibold text-right whitespace-nowrap">
                     Jumlah Terjual
                   </th>
-                  <th className="px-4 py-3 font-bold text-center whitespace-nowrap">
+                  <th className="px-4 py-3 font-semibold text-center whitespace-nowrap">
                     Sisa (Waste)
                   </th>
-                  <th className="px-4 py-3 font-bold text-right whitespace-nowrap">
+                  <th className="px-4 py-3 font-semibold text-right whitespace-nowrap">
                     Total Harga (Rp)
                   </th>
-                  <th className="px-4 py-3 font-bold text-right whitespace-nowrap">
+                  <th className="px-4 py-3 font-semibold text-right whitespace-nowrap">
                     Aksi
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-border/70 text-[13px]">
+              <tbody className="divide-y divide-neutral-border/60 text-[13px]">
                 {items.map((sale) => {
                   const metaProduct = getProductMeta(
                     sale.product_name || sale.product_id,
@@ -563,6 +609,7 @@ export default function SalesHistorySection({
                   const sold = toSafeNumber(sale.quantity_sold);
                   const waste = toSafeNumber(sale.waste_quantity);
                   const wasteStyle = getWasteBadgeStyle(waste, produced);
+                  const rowLabel = `${sale.product_name}, ${formatShortDateWita(sale.sale_date)}`;
 
                   return (
                     <tr
@@ -592,46 +639,44 @@ export default function SalesHistorySection({
                           )}
                         </div>
                       </td>
-                      <td className="px-4 py-3.5 text-right text-text-muted whitespace-nowrap">
+                      <td className="px-4 py-3.5 text-right text-text-muted whitespace-nowrap tabular-nums">
                         {produced !== null
                           ? `${formatInteger(produced)} ${unit}`
                           : '—'}
                       </td>
-                      <td className="px-4 py-3.5 text-right font-semibold text-brand-secondary whitespace-nowrap">
+                      <td className="px-4 py-3.5 text-right font-semibold text-brand-secondary whitespace-nowrap tabular-nums">
                         {sold !== null ? `${formatInteger(sold)} ${unit}` : '—'}
                       </td>
                       <td className="px-4 py-3.5 text-center whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center rounded-full px-3 py-1 text-[11.5px] font-semibold ${wasteStyle.className}`}
+                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold ${wasteStyle.className}`}
                         >
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${wasteStyle.dotClass}`}
+                            aria-hidden="true"
+                          />
                           {wasteStyle.text}
                         </span>
                       </td>
-                      <td className="px-4 py-3.5 text-right font-semibold text-brand-secondary whitespace-nowrap">
+                      <td className="px-4 py-3.5 text-right font-semibold text-brand-secondary whitespace-nowrap tabular-nums">
                         {formatRupiah(sale.total_amount)}
                       </td>
                       <td className="px-4 py-3.5 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-2 text-[12.5px]">
-                          <button
-                            type="button"
+                        <div className="inline-flex items-center gap-1.5">
+                          <RowActionButton
+                            tone="edit"
+                            icon={Pencil}
+                            label="Ubah"
+                            ariaLabel={`Ubah penjualan ${rowLabel}`}
                             onClick={() => onEditSale(sale)}
-                            className="font-semibold text-brand-secondary hover:underline cursor-pointer"
-                          >
-                            Ubah
-                          </button>
-                          <span
-                            className="text-neutral-border"
-                            aria-hidden="true"
-                          >
-                            |
-                          </span>
-                          <button
-                            type="button"
+                          />
+                          <RowActionButton
+                            tone="delete"
+                            icon={Trash2}
+                            label="Hapus"
+                            ariaLabel={`Hapus penjualan ${rowLabel}`}
                             onClick={() => onDeleteSale(sale)}
-                            className="font-semibold text-brand-accent hover:underline cursor-pointer"
-                          >
-                            Hapus
-                          </button>
+                          />
                         </div>
                       </td>
                     </tr>
@@ -641,7 +686,7 @@ export default function SalesHistorySection({
             </table>
           </div>
 
-          {/* Kartu Riwayat Mobile (< md, 1:1 Mockup Mobile) */}
+          {/* Kartu Riwayat Mobile (< md) */}
           <div className="space-y-3 md:hidden">
             {items.map((sale) => {
               const dotColor = getProductColor(sale.product_name);
@@ -649,11 +694,16 @@ export default function SalesHistorySection({
               const sold = toSafeNumber(sale.quantity_sold);
               const waste = toSafeNumber(sale.waste_quantity);
               const wasteStyle = getWasteBadgeStyle(waste, produced);
+              const rowLabel = `${sale.product_name}, ${formatShortDateWita(sale.sale_date)}`;
+              const soldPct =
+                produced !== null && produced > 0 && sold !== null
+                  ? Math.min(100, Math.max(0, (sold / produced) * 100))
+                  : null;
 
               return (
                 <article
                   key={sale.id}
-                  className="rounded-[22px] border border-neutral-border bg-neutral-surface p-4 shadow-2xs space-y-3"
+                  className="rounded-[22px] border border-neutral-border bg-neutral-surface p-4 shadow-2xs space-y-3.5"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-2.5 min-w-0">
@@ -683,52 +733,73 @@ export default function SalesHistorySection({
                     </div>
 
                     <span
-                      className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${wasteStyle.className}`}
+                      className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${wasteStyle.className}`}
                     >
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${wasteStyle.dotClass}`}
+                        aria-hidden="true"
+                      />
                       {wasteStyle.mobileText}
                     </span>
                   </div>
 
-                  {/* Ringkasan 3 Metrik */}
-                  <div className="rounded-2xl bg-neutral-bg px-3 py-2.5 grid grid-cols-3 gap-2 text-center">
-                    <div className="min-w-0">
-                      <p className="text-[10.5px] text-text-muted">Produksi</p>
-                      <p className="text-[13.5px] font-bold text-brand-secondary truncate">
-                        {produced !== null ? formatInteger(produced) : '—'}
-                      </p>
+                  {/* Ringkasan 3 Metrik + bar terjual */}
+                  <div className="rounded-2xl bg-neutral-bg px-3 py-3 space-y-2.5">
+                    <div className="grid grid-cols-3 gap-2 text-center">
+                      <div className="min-w-0">
+                        <p className="text-[10.5px] text-text-muted">Produksi</p>
+                        <p className="text-[13.5px] font-bold text-brand-secondary truncate tabular-nums">
+                          {produced !== null ? formatInteger(produced) : '—'}
+                        </p>
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[10.5px] text-text-muted">Terjual</p>
+                        <p className="text-[13.5px] font-bold text-brand-secondary truncate tabular-nums">
+                          {sold !== null ? formatInteger(sold) : '—'}
+                        </p>
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[10.5px] text-text-muted">Total</p>
+                        <p className="text-[12.5px] font-bold text-brand-secondary truncate tabular-nums">
+                          {formatRupiah(sale.total_amount)}
+                        </p>
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <p className="text-[10.5px] text-text-muted">Terjual</p>
-                      <p className="text-[13.5px] font-bold text-brand-secondary truncate">
-                        {sold !== null ? formatInteger(sold) : '—'}
-                      </p>
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-[10.5px] text-text-muted">Total</p>
-                      <p className="text-[12.5px] font-bold text-brand-secondary truncate">
-                        {formatRupiah(sale.total_amount)}
-                      </p>
-                    </div>
+                    {soldPct !== null && (
+                      <div
+                        className="h-1.5 w-full overflow-hidden rounded-full bg-neutral-border/70"
+                        role="img"
+                        aria-label={`${formatDecimal(soldPct, 0)}% dari produksi terjual`}
+                      >
+                        <div
+                          className="h-full rounded-full"
+                          style={{
+                            width: `${soldPct}%`,
+                            backgroundColor: dotColor,
+                          }}
+                        />
+                      </div>
+                    )}
                   </div>
 
                   {/* Aksi Ubah & Hapus */}
                   <div className="grid grid-cols-2 gap-2.5">
-                    <button
-                      type="button"
+                    <RowActionButton
+                      tone="edit"
+                      size="lg"
+                      icon={Pencil}
+                      label="Ubah"
+                      ariaLabel={`Ubah penjualan ${rowLabel}`}
                       onClick={() => onEditSale(sale)}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-neutral-bg py-2.5 text-[12.5px] font-semibold text-brand-secondary hover:bg-brand-yellow-soft transition-colors cursor-pointer"
-                    >
-                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Ubah</span>
-                    </button>
-                    <button
-                      type="button"
+                    />
+                    <RowActionButton
+                      tone="delete"
+                      size="lg"
+                      icon={Trash2}
+                      label="Hapus"
+                      ariaLabel={`Hapus penjualan ${rowLabel}`}
                       onClick={() => onDeleteSale(sale)}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-accent/10 py-2.5 text-[12.5px] font-semibold text-brand-accent hover:bg-brand-accent/15 transition-colors cursor-pointer"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Hapus</span>
-                    </button>
+                    />
                   </div>
                 </article>
               );
@@ -736,14 +807,14 @@ export default function SalesHistorySection({
           </div>
 
           {/* Pagination Bar */}
-          <div className="pt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-neutral-border/70">
+          <div className="pt-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <p className="text-label-caption text-text-muted">
               Menampilkan{' '}
-              <strong className="font-semibold text-brand-secondary">
+              <strong className="font-semibold text-brand-secondary tabular-nums">
                 {formatInteger(startRow)} – {formatInteger(endRow)}
               </strong>{' '}
               dari{' '}
-              <strong className="font-semibold text-brand-secondary">
+              <strong className="font-semibold text-brand-secondary tabular-nums">
                 {formatInteger(total)}
               </strong>{' '}
               catatan penjualan
@@ -754,19 +825,19 @@ export default function SalesHistorySection({
                 type="button"
                 onClick={() => onPageChange(page - 1)}
                 disabled={page <= 1}
-                className="inline-flex items-center gap-1 rounded-xl border border-neutral-border bg-neutral-surface px-3.5 py-2 text-[12px] font-semibold text-brand-secondary hover:bg-neutral-bg transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex h-9 items-center gap-1 rounded-full border border-neutral-border bg-neutral-surface pl-2.5 pr-3.5 text-[12px] font-semibold text-brand-secondary transition-all hover:bg-neutral-bg active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secondary disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100"
               >
                 <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Sebelumnya</span>
               </button>
-              <span className="text-label-caption text-text-muted px-1">
+              <span className="rounded-full bg-neutral-bg px-3 py-1.5 text-label-caption font-medium text-text-muted tabular-nums">
                 {page} / {totalPages}
               </span>
               <button
                 type="button"
                 onClick={() => onPageChange(page + 1)}
                 disabled={page >= totalPages}
-                className="inline-flex items-center gap-1 rounded-xl border border-neutral-border bg-neutral-surface px-3.5 py-2 text-[12px] font-semibold text-brand-secondary hover:bg-neutral-bg transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex h-9 items-center gap-1 rounded-full border border-neutral-border bg-neutral-surface pl-3.5 pr-2.5 text-[12px] font-semibold text-brand-secondary transition-all hover:bg-neutral-bg active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secondary disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100"
               >
                 <span>Selanjutnya</span>
                 <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
