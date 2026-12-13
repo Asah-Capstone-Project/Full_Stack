@@ -1,6 +1,6 @@
 # Frontend Bananettes
 
-[Kembali ke panduan proyek](../README.md) · [Panduan backend](../backend/README.md) · [Kontrak API v1.3](../docs/Kontrak_API_v1.3.md)
+[Kembali ke panduan proyek](../README.md) · [Panduan backend](../backend/README.md) · [Kontrak API](../docs/Kontrak_API.md)
 
 Antarmuka pemilik untuk sistem pendukung keputusan produksi Bananettes. Dependensi proyek mencakup React, Vite, Tailwind CSS, React Router, Axios, Lucide React, dan Recharts.
 
@@ -71,7 +71,7 @@ Respons JSON memakai `success`, `data`/`error`, dan `meta`. Gunakan `error.code`
 
 Produksi yang tidak diketahui tetap `null`. Pada PATCH, field produksi yang tidak dikirim mempertahankan nilai lama; `null` mengosongkannya. Tampilkan produksi/sisa yang belum diketahui sebagai **“Belum tersedia”**, bukan nol.
 
-Impor memakai `FormData` dengan field `file`; lima header template tetap wajib meskipun isi produksi kosong. Detail payload, filter, pagination, dan error ada di [kontrak API](../docs/Kontrak_API_v1.3.md).
+Impor memakai `FormData` dengan field `file`; lima header template tetap wajib meskipun isi produksi kosong. Detail payload, filter, pagination, dan error ada di [kontrak API](../docs/Kontrak_API.md).
 
 ## Deployment dan koordinasi
 

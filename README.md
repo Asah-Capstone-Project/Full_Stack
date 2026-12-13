@@ -1,78 +1,59 @@
-# Bananettes — Sistem Pendukung Keputusan Produksi
+# Bananettes: Sistem Pendukung Keputusan Produksi
 
-Proyek capstone ASAH 2026, tim **A26-CS048**. Aplikasi membantu pemilik Bananettes mencatat penjualan, melihat ringkasan usaha, dan menggunakan prediksi permintaan sebagai bahan pertimbangan produksi.
+Proyek capstone Asah 2026, tim **A26-CS048**. Aplikasi membantu pemilik Bananettes mencatat penjualan, melihat ringkasan usaha, dan memakai prediksi permintaan sebagai bahan pertimbangan jumlah produksi.
 
-Repository ini berisi frontend dan backend. Model serta layanan AI dikoordinasikan dengan tim AE; persiapan dataset dan temuan analisis dikoordinasikan dengan tim DS.
+Repository ini berisi frontend dan backend. Model dan layanan AI dikelola tim AI Engineer; dataset dan temuan analisis dikelola tim Data Science.
 
 ## Mulai dari sini
 
 | Kebutuhan | Dokumen |
 |---|---|
-| Menjalankan backend, database, pengujian, atau deploy API | [README backend](backend/README.md) |
-| Menjalankan frontend dan menyiapkan integrasi API | [README frontend](frontend/README.md) |
-| Melihat endpoint, payload, respons, dan validasi | [Kontrak API v1.4](docs/aktif/Kontrak_API_v1.4.md) |
-| Mencoba API lewat Postman | [Koleksi Postman v1.4](docs/aktif/Bananettes_SPK_v1.4.postman_collection.json) |
-| Memahami perubahan backend v1.4 | [Catatan revisi v1.4](docs/laporan/REVISI_v1.4.md) |
-| Melihat hasil implementasi dan pengujian v1.4 | [Laporan backend v1.4](docs/laporan/BACKEND_SEDERHANA_v1.4.md) |
-| Mencari panduan, laporan terdahulu, atau arsip | [Indeks dokumentasi backend](docs/README.md) |
-
-**Gunakan kontrak v1.4 untuk integrasi backend.** Dokumen v1.2/v1.3 berada di [arsip](docs/arsip/README.md); [pintu masuk kontrak](docs/kontrak-api.md) mengarah ke versi aktif. Status penerapan backend yang terakhir dicatat tersedia di [README backend](backend/README.md#staging-dan-deployment).
-
-## Riwayat status per 29 November 2026
-
-Bagian ini dipertahankan sebagai catatan historis v1.3 dan tidak menunjukkan keadaan checkout atau deployment saat ini. Untuk acuan backend v1.4 dan laporan yang lebih baru, gunakan indeks di atas.
-
-| Bagian | Status yang sudah diketahui |
-|---|---|
-| Backend | API v1.3 tersedia: autentikasi, produk, penjualan, impor, dashboard, serta adapter prediksi dan chat. |
-| Staging | Deploy Vercel berhasil; **21 pemeriksaan baca lulus**, disusul **16 pemeriksaan tulis dan cleanup lulus**, berdasarkan output terminal pengelola. |
-| Database staging | Migrasi dan seed owner serta tiga produk sudah dijalankan; readiness dan login lulus. |
-| Frontend pada checkout ini | Masih kerangka: `App.jsx` belum merender halaman, client API dan auth context belum diisi. Integrasi FE–BE belum terverifikasi. |
-| AE | Integrasi layanan/model asli belum terverifikasi. Pengujian otomatis memakai AE tiruan. |
-| DS | Pemetaan dataset, satuan produk, dan temuan analisis masih perlu dikonfirmasi bersama tim. |
-
-Tes staging mencakup login, pembacaan data, POST/PATCH/DELETE penjualan, impor CSV/XLSX, dan total dashboard. Akun, produk, penjualan, serta log impor sementara telah dibersihkan. E2E lokal pada tanggal tersebut mencatat **23 hasil lulus, 0 gagal, 0 dilewati**, termasuk pemulihan cleanup setelah koneksi ditutup. Alur browser FE–BE dan AI asli masih perlu diuji. CORS yang sudah diuji adalah `http://localhost:5173`. Riwayat pemeriksaannya ada di [laporan HTTP v1.3](docs/laporan/PENGUJIAN_HTTP_E2E.md); petunjuk operasional terbaru ada di [README backend](backend/README.md#staging-dan-deployment).
+| Mencoba atau menjalankan backend | [README backend](backend/README.md) |
+| Menjalankan frontend | [README frontend](frontend/README.md) |
+| Memahami backend secara lengkap, termasuk ERD dan PDM | [Dokumentasi backend (PDF)](docs/Dokumentasi_Backend_Bananettes.pdf) |
+| Melihat endpoint, payload, dan respons | [Kontrak API](docs/Kontrak_API.md) |
+| Mencoba API lewat Postman | [Koleksi Postman](docs/Bananettes_SPK.postman_collection.json) |
+| Daftar isi folder dokumentasi | [docs/README.md](docs/README.md) |
 
 ## Struktur dan teknologi
 
 | Lokasi | Isi | Teknologi |
 |---|---|---|
-| `frontend/` | Antarmuka pemilik dan integrasi HTTP ke backend | React, Vite, Tailwind CSS, React Router, Axios, Recharts |
-| `backend/` | REST API, autentikasi, validasi, database, adapter AE | Node.js, Express, PostgreSQL, JWT |
-| `docs/` | Kontrak, koleksi Postman, catatan revisi dan pengujian | Markdown, JSON |
-| `.github/workflows/` | Konfigurasi pemeriksaan backend dan frontend | GitHub Actions |
+| `frontend/` | Antarmuka pemilik usaha | React, Vite, Tailwind CSS, React Router, Axios, Recharts |
+| `backend/` | REST API, autentikasi, validasi, database, penghubung layanan AI | Node.js 22, Express 5, PostgreSQL, JWT |
+| `docs/` | Dokumentasi backend, kontrak API, Postman, diagram | PDF, Markdown, draw.io |
+| `.github/workflows/` | Pemeriksaan otomatis backend dan frontend | GitHub Actions |
 
-Frontend memanggil backend; backend mengakses PostgreSQL dan layanan AE. Kredensial database, JWT secret, dan API key AE hanya berada di backend.
+Frontend memanggil backend. Backend mengakses PostgreSQL dan layanan AI. Kredensial database, JWT secret, dan kunci API layanan AI hanya tersimpan di backend.
 
 ## Menjalankan proyek
 
-Gunakan **Node.js 22.13+** dan npm. Untuk backend lokal, siapkan PostgreSQL 15+ dengan database khusus pengembangan. Dependensi dipasang terpisah di `backend/` dan `frontend/`; tidak ada perintah npm gabungan di root.
+Gunakan Node.js 22.13 atau lebih baru. Dependensi dipasang terpisah di `backend/` dan `frontend/`.
 
-1. Clone repository tim, lalu buka folder root repository ini.
-2. Ikuti [setup backend](backend/README.md#menjalankan-secara-lokal), atau gunakan staging bila hanya mengerjakan integrasi frontend.
+1. Clone repository ini.
+2. Ikuti [langkah mencoba backend](backend/README.md#mencoba-backend-di-laptop), atau pakai backend staging bila hanya mengerjakan frontend.
 3. Ikuti [setup frontend](frontend/README.md#menjalankan-frontend-lokal) di terminal lain.
-4. Gunakan alamat API yang sesuai dan samakan origin frontend dengan `CORS_ORIGIN` backend.
+4. Samakan alamat frontend dengan `CORS_ORIGIN` di backend.
 
 | Tujuan | Alamat |
 |---|---|
-| Backend lokal, port default | `http://localhost:3000/api/v1` |
-| Backend staging | [https://bananettes-spk-api-staging.vercel.app/api/v1](https://bananettes-spk-api-staging.vercel.app/api/v1) |
-| Health staging | [GET /api/v1/health](https://bananettes-spk-api-staging.vercel.app/api/v1/health) |
-| Frontend lokal, port default Vite | `http://localhost:5173` |
+| Backend lokal | `http://localhost:3000/api/v1` |
+| Backend staging | `https://bananettes-spk-api-staging.vercel.app/api/v1` |
+| Cek backend staging | [GET /api/v1/health](https://bananettes-spk-api-staging.vercel.app/api/v1/health) |
+| Frontend lokal | `http://localhost:5173` |
+| Frontend staging | `https://bananettes-spk.vercel.app` |
 
-Base URL adalah awalan endpoint, bukan halaman website. Untuk memeriksa API dari browser gunakan link health. Akun staging diperoleh melalui kanal internal tim; tidak ada kredensial login di repository.
+Base URL adalah awalan endpoint, bukan halaman website. Akun staging dibagikan lewat kanal internal tim; repository tidak menyimpan kredensial.
 
 ## Aturan data untuk seluruh tim
 
-- Satu catatan penjualan mewakili **satu produk per tanggal**, memakai tanggal usaha WITA.
-- Produksi yang belum diketahui tetap `null`; angka `0` berarti produksi benar-benar tercatat nol.
-- Nilai produksi/sisa yang belum tersedia ditampilkan sebagai **“Belum tersedia”** di frontend.
-- `waste_quantity` saat ini adalah sisa sederhana: produksi dikurangi terjual. Field ini belum mewakili seluruh produk dibuang, retur, atau stok bawaan.
-- Data dummy dipakai pada lingkungan uji terpisah. Data `synthetic` dari `seed:sample` tidak masuk dashboard/prediksi operasional.
-- Ambil UUID produk melalui API; jangan menyalin ID contoh dari dokumen.
+- Satu catatan penjualan mewakili satu produk pada satu tanggal, memakai zona waktu WITA.
+- Produksi yang belum diketahui tetap `null`. Angka `0` berarti produksi benar-benar nol.
+- `waste_quantity` adalah produksi dikurangi terjual, dan hanya terisi bila produksi diketahui.
+- Tiga produk memakai ID tetap, tetapi aplikasi tetap mengambil daftar produk dari `GET /products`.
 
 ## Berkolaborasi
 
-Kerjakan perubahan pada branch masing-masing dan jelaskan bagian yang berubah saat membuat pull request. Perubahan endpoint atau bentuk data perlu diperbarui di kontrak API dan dikoordinasikan dengan FE, BE, AE, serta DS yang terdampak.
+Kerjakan perubahan di branch masing-masing dan jelaskan perubahannya di pull request. Perubahan endpoint atau bentuk data perlu diperbarui di Kontrak API dan dibicarakan dengan tim yang terdampak.
 
-Sebelum PR, jalankan pemeriksaan yang relevan pada [backend](backend/README.md#pengujian) atau [frontend](frontend/README.md#perintah-pengembangan). Konfigurasi CI tersedia; periksa hasil workflow pada PR terkait. Jangan commit `.env`, `.env.staging`, password, token, atau hasil ekspor Postman yang berisi kredensial.
+Sebelum membuat PR, jalankan pemeriksaan [backend](backend/README.md#pengujian) atau [frontend](frontend/README.md#perintah-pengembangan) yang relevan. Jangan commit `.env`, `.env.staging`, kata sandi, token, atau ekspor Postman yang berisi kredensial.

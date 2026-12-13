@@ -1,0 +1,22 @@
+tanggal_transaksi,nama_produk,jumlah_terjual,total_harga,jumlah_produksi
+2026-12-01,Banana Strudel,12,840000,15
+2026-12-01,Banana Nugget,20,700000,25
+2026-12-01,Banana Cake,6,360000,8
+2026-12-02,Banana Strudel,15,1050000,18
+2026-12-02,Banana Nugget,18,630000,22
+2026-12-02,Banana Cake,8,480000,10
+2026-12-03,Banana Strudel,11,770000,15
+2026-12-03,Banana Nugget,24,840000,25
+2026-12-03,Banana Cake,5,300000,8
+2026-12-04,Banana Strudel,18,1260000,20
+2026-12-04,Banana Nugget,22,770000,25
+2026-12-04,Banana Cake,9,540000,10
+2026-12-05,Banana Strudel,20,1400000,22
+2026-12-05,Banana Nugget,26,910000,30
+2026-12-05,Banana Cake,10,600000,12
+2026-12-06,Banana Strudel,25,1750000,28
+2026-12-06,Banana Nugget,30,1050000,32
+2026-12-06,Banana Cake,12,720000,14
+2026-12-07,Banana Strudel,22,1540000,25
+2026-12-07,Banana Nugget,28,980000,30
+2026-12-07,Banana Cake,11,660000,12
