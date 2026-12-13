@@ -200,7 +200,7 @@ npm run test:e2e
 
 Tiga suite di `npm test` butuh database khusus tes lewat `TEST_DATABASE_URL` (nama database berakhiran `_test`) dan `TEST_UPGRADE_DATABASE_URL` (database kosong berakhiran `_upgrade_test`). Tanpa variabel itu, suite tersebut dilewati. Tes end-to-end butuh PostgreSQL lokal dengan izin `CREATEDB`; atur koneksinya lewat `E2E_ADMIN_DATABASE_URL` bila perlu. Jangan memakai database operasional untuk tes.
 
-GitHub Actions menjalankan lint, migrasi, unit test, dan tes end-to-end setiap ada push atau pull request.
+GitHub Actions menjalankan lint, migrasi, unit test, dan tes end-to-end pada setiap pull request ke `main` dan push ke `main` yang mengubah folder `backend`.
 
 ## Akun
 
