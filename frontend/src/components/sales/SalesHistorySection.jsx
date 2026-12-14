@@ -5,7 +5,9 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Pencil,
   RefreshCw,
+  Trash2,
 } from 'lucide-react';
 import { getProductColor } from '../../constants/productColors';
 import { getProductMeta } from '../../constants/products';
@@ -71,7 +73,7 @@ function getWasteBadgeStyle(wasteQty, producedQty) {
 /* ------------------------------------------------------------------ */
 
 const ACTION_BASE =
-  'inline-flex items-center justify-center whitespace-nowrap font-semibold border transition-all duration-150 cursor-pointer ' +
+  'inline-flex items-center justify-center gap-1.5 whitespace-nowrap font-semibold border transition-all duration-150 cursor-pointer ' +
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 active:scale-[0.97] ' +
   'motion-reduce:transition-none motion-reduce:active:scale-100';
 
@@ -84,7 +86,13 @@ const ACTION_TONES = {
     'focus-visible:ring-brand-accent',
 };
 
+const ACTION_ICONS = {
+  edit: Pencil,
+  delete: Trash2,
+};
+
 function RowActionButton({ tone, label, ariaLabel, onClick, size }) {
+  const Icon = ACTION_ICONS[tone];
   const sizeClass =
     size === 'lg'
       ? 'min-h-11 rounded-full px-4 py-2 text-[13px]'
@@ -97,6 +105,7 @@ function RowActionButton({ tone, label, ariaLabel, onClick, size }) {
       aria-label={ariaLabel}
       className={`${ACTION_BASE} ${ACTION_TONES[tone]} ${sizeClass}`}
     >
+      {Icon && <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
       <span>{label}</span>
     </button>
   );
