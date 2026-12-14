@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import createApplication, { ROUTES } from '../src/api/app.js';
-import { ApiError, addDays, today, decimal, ratio, timestamp } from '../src/api/core.js';
+import { ApiError, addDays, today, decimal, ratio, timestamp, formatTanggal } from '../src/api/core.js';
 import { validateSale, validate, patchSchema, loginSchema, emptySchema, filters, dashboardQuery, validateForecast } from '../src/api/validation.js';
 import { parseCsv, HEADERS, makeTemplate } from '../src/api/imports.js';
 import { workbookRows, makeWorkbook, readZip, writeZip } from '../src/api/xlsx.js';
@@ -161,4 +161,9 @@ test('independent openpyxl fixture: numeric dates, decimals, zeros and formula r
   assert.deepEqual(rows[1].cells, ['2026-01-01', 'Banana Strudel', '3', '1000.05', '5']);
   assert.deepEqual(rows[2].cells.slice(2), ['0', '0', '0']);
   assert.equal(rows[3].cells[2], '#INVALID_CELL');
+});
+test('formatTanggal shows Indonesian short dates', () => {
+  assert.equal(formatTanggal('2026-10-31'), '31 Okt 2026');
+  assert.equal(formatTanggal('2026-01-05'), '5 Jan 2026');
+  assert.equal(formatTanggal('2026-05-09'), '9 Mei 2026');
 });
