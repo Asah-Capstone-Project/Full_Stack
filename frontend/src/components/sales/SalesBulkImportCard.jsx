@@ -236,6 +236,11 @@ export default function SalesBulkImportCard({ onImported }) {
           </button>
         </div>
 
+        <p className="text-[11.5px] leading-4 text-text-muted">
+          Gunakan template Excel agar pengisian data lebih mudah.
+          Tersedia pilihan jenis pesanan dan petunjuk pengisian.
+        </p>
+
         {templateError && (
           <p className="text-label-caption text-brand-accent [overflow-wrap:anywhere]">
             {templateError}
@@ -289,11 +294,7 @@ export default function SalesBulkImportCard({ onImported }) {
 
       {/* Catatan Kompatibilitas Format Lama */}
       <p className="text-[11.5px] leading-4 text-text-muted">
-        File format lama (dengan kolom{' '}
-        <code className="font-mono text-[11px] text-brand-secondary">
-          jumlah_produksi
-        </code>
-        ) tetap diterima saat unggah.
+        File dari format sebelumnya juga masih dapat diunggah.
       </p>
 
       {/* File Terpilih & Tombol Unggah */}
@@ -360,8 +361,8 @@ export default function SalesBulkImportCard({ onImported }) {
             {importResult.format && (
               <span className="shrink-0 rounded-full bg-brand-secondary px-2.5 py-0.5 text-[10.5px] font-semibold text-brand-yellow-soft">
                 {importResult.format === 'ds'
-                  ? 'Format Dataset DS'
-                  : 'Format Template'}
+                ? 'Data Penjualan'
+                : 'Template Bananettes'}
               </span>
             )}
           </div>
@@ -391,11 +392,11 @@ export default function SalesBulkImportCard({ onImported }) {
           {typeof importResult.inferred_zero_rows === 'number' &&
             importResult.inferred_zero_rows > 0 && (
               <p className="text-[11.5px] text-brand-secondary/85">
-                Termasuk{' '}
+                Sistem juga mencatat{' '}
                 <strong>{formatInteger(importResult.inferred_zero_rows)}</strong>{' '}
-                baris nol asumsi DS.
+                hari tanpa transaksi sebagai hari dengan penjualan nol.
               </p>
-            )}
+          )}
 
           {importResult.note && (
             <p className="text-[11.5px] leading-4 text-brand-secondary/80 border-t border-brand-primary/40 pt-1.5 [overflow-wrap:anywhere]">
@@ -444,7 +445,7 @@ export default function SalesBulkImportCard({ onImported }) {
             />
             <div className="space-y-1 min-w-0 flex-1">
               <p className="text-[13px] leading-5 font-bold">
-                Peringatan Validasi File Rekap
+                File belum dapat diunggah
               </p>
               <p className="text-[12px] leading-5 text-brand-accent/90 [overflow-wrap:anywhere]">
                 {importError.message}
