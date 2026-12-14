@@ -323,7 +323,7 @@ export default function SalesDataPage() {
                 onClick={handleQuickDownloadXlsx}
                 className="font-semibold text-brand-secondary underline underline-offset-2 cursor-pointer"
               >
-                Unduh Template 5 Kolom
+                Unduh Template Excel (.xlsx)
               </button>
               <span>atau</span>
               <button

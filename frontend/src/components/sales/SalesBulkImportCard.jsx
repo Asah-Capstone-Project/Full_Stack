@@ -22,11 +22,11 @@ const MAX_UPLOAD_BYTES = 4 * 1024 * 1024; // 4 MiB (4.194.304 byte) sesuai Kontr
 const ALLOWED_EXTENSIONS = ['.csv', '.xlsx'];
 
 const TEMPLATE_COLUMNS = [
-  'Tanggal Transaksi',
-  'Nama Produk',
-  'Jumlah Produksi',
-  'Jumlah Terjual',
-  'Total Harga',
+  'tanggal_transaksi',
+  'nama_produk',
+  'kategori_order',
+  'jumlah_terjual',
+  'total_harga',
 ];
 
 function formatFileSize(bytes) {
@@ -192,58 +192,62 @@ export default function SalesBulkImportCard({ onImported }) {
       {/* Daftar 5 Kolom Standar */}
       <div className="space-y-2">
         <p className="text-label-caption text-text-muted">
-          Format 5 kolom standar (juga mendukung format DS dengan kolom{' '}
-          <code className="font-mono text-[11px] text-brand-secondary">
-            kategori_order
-          </code>
-          ):
+          Kolom template resmi:
         </p>
         <div className="flex flex-wrap gap-1.5">
           {TEMPLATE_COLUMNS.map((col) => (
-            <span
+            <code
               key={col}
-              className="rounded-lg border border-neutral-border bg-neutral-bg px-2.5 py-1 text-[11px] leading-4 font-semibold text-brand-secondary"
+              className="rounded-lg border border-neutral-border bg-neutral-bg px-2.5 py-1 font-mono text-[11px] leading-4 font-semibold text-brand-secondary"
             >
               {col}
-            </span>
+            </code>
           ))}
         </div>
       </div>
 
-      {/* Tombol Unduh Template CSV & XLSX */}
-      <div className="space-y-1.5">
-        <div className="grid grid-cols-2 gap-2.5">
-          <button
-            type="button"
-            onClick={() => handleDownloadTemplate('csv')}
-            disabled={Boolean(downloadingFormat)}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-surface px-3 py-2.5 text-[12px] font-semibold text-brand-secondary hover:bg-brand-yellow-soft transition-colors cursor-pointer disabled:opacity-60"
-          >
-            {downloadingFormat === 'csv' ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" aria-hidden="true" />
-            ) : (
-              <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            )}
-            <span>Template CSV</span>
-          </button>
-
+      {/* Tombol Unduh Template (XLSX Utama, CSV Sekunder) */}
+      <div className="space-y-2">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
           <button
             type="button"
             onClick={() => handleDownloadTemplate('xlsx')}
             disabled={Boolean(downloadingFormat)}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-surface px-3 py-2.5 text-[12px] font-semibold text-brand-secondary hover:bg-brand-yellow-soft transition-colors cursor-pointer disabled:opacity-60"
+            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-primary px-4 py-2.5 text-[12.5px] font-bold text-brand-secondary shadow-2xs hover:opacity-95 transition-opacity cursor-pointer disabled:opacity-60"
           >
             {downloadingFormat === 'xlsx' ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" aria-hidden="true" />
             ) : (
               <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             )}
-            <span>Template XLSX</span>
+            <span>Unduh Template Excel (.xlsx)</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleDownloadTemplate('csv')}
+            disabled={Boolean(downloadingFormat)}
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-surface px-3.5 py-2.5 text-[12px] font-medium text-text-muted hover:text-brand-secondary hover:bg-neutral-bg transition-colors cursor-pointer disabled:opacity-60 shrink-0"
+          >
+            {downloadingFormat === 'csv' && (
+              <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" aria-hidden="true" />
+            )}
+            <span>Format CSV</span>
           </button>
         </div>
 
+        <p className="text-[11.5px] leading-4 text-text-muted">
+          Disarankan pakai Excel (.xlsx) karena kolom terpisah, ada dropdown{' '}
+          <code className="font-mono text-[11px] text-brand-secondary">
+            kategori_order
+          </code>
+          , dan sheet Petunjuk.
+        </p>
+
         {templateError && (
-          <p className="text-label-caption text-brand-accent">{templateError}</p>
+          <p className="text-label-caption text-brand-accent [overflow-wrap:anywhere]">
+            {templateError}
+          </p>
         )}
       </div>
 
@@ -290,6 +294,15 @@ export default function SalesBulkImportCard({ onImported }) {
           Maks. 4 MiB (Format: .csv, .xlsx)
         </p>
       </div>
+
+      {/* Catatan Kompatibilitas Format Lama */}
+      <p className="text-[11.5px] leading-4 text-text-muted">
+        File format lama (dengan kolom{' '}
+        <code className="font-mono text-[11px] text-brand-secondary">
+          jumlah_produksi
+        </code>
+        ) tetap diterima saat unggah.
+      </p>
 
       {/* File Terpilih & Tombol Unggah */}
       {selectedFile && (

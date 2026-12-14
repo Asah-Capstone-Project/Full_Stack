@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   Link,
   NavLink,
@@ -19,6 +19,7 @@ import logoBananettes from '../../assets/logo-bananettes.svg';
 import { useAuth } from '../../context/AuthContext';
 import axiosClient from '../../services/axiosClient';
 import { PREDICTION_UPDATED_EVENT } from '../../utils/predictionEvents';
+import LogoutConfirmModal from './LogoutConfirmModal';
 
 const ENABLE_AI_ASSISTANT =
   import.meta.env.VITE_ENABLE_AI_ASSISTANT !== 'false';
@@ -116,6 +117,8 @@ export default function MainLayout({ children }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [lastUpdate, setLastUpdate] = useState(null);
+  const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const displayName = user?.full_name || 'Pemilik Bananettes';
 
@@ -164,10 +167,30 @@ export default function MainLayout({ children }) {
     };
   }, [location.pathname]);
 
-  const handleLogout = () => {
-    logout();
-    navigate('/login', { replace: true });
+  const handleOpenLogoutModal = () => {
+    setIsLogoutModalOpen(true);
   };
+
+  const handleCancelLogout = useCallback(() => {
+    if (!isLoggingOut) {
+      setIsLogoutModalOpen(false);
+    }
+  }, [isLoggingOut]);
+
+  const handleConfirmLogout = useCallback(async () => {
+    if (isLoggingOut) {
+      return;
+    }
+
+    setIsLoggingOut(true);
+    try {
+      await Promise.resolve(logout());
+      setIsLogoutModalOpen(false);
+      navigate('/login', { replace: true });
+    } finally {
+      setIsLoggingOut(false);
+    }
+  }, [isLoggingOut, logout, navigate]);
 
   const formattedSaleDate = formatSaleDateWita(lastUpdate?.last_sale_date);
   const formattedPredictionTime = formatDateTimeWita(
@@ -238,7 +261,7 @@ export default function MainLayout({ children }) {
 
             <button
               type="button"
-              onClick={handleLogout}
+              onClick={handleOpenLogoutModal}
               aria-label="Keluar"
               title="Keluar"
               className="inline-flex h-9 w-9 items-center justify-center rounded-full text-brand-accent hover:bg-brand-accent/10 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent/40"
@@ -282,7 +305,7 @@ export default function MainLayout({ children }) {
 
             <button
               type="button"
-              onClick={handleLogout}
+              onClick={handleOpenLogoutModal}
               aria-label="Keluar"
               title="Keluar"
               className="inline-flex h-9 w-9 items-center justify-center rounded-full text-brand-accent hover:bg-brand-accent/10 transition-colors cursor-pointer shrink-0"
@@ -382,6 +405,14 @@ export default function MainLayout({ children }) {
           })}
         </div>
       </nav>
+
+      {/* Modal Konfirmasi Keluar (tetap ter-render agar transisi enter/exit mulus) */}
+      <LogoutConfirmModal
+        isOpen={isLogoutModalOpen}
+        isLoggingOut={isLoggingOut}
+        onCancel={handleCancelLogout}
+        onConfirm={handleConfirmLogout}
+      />
     </div>
   );
 }
