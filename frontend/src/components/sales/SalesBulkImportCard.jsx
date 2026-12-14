@@ -186,7 +186,7 @@ export default function SalesBulkImportCard({ onImported }) {
     >
       {/* Header Kartu */}
       <h2 className="text-heading-3 md:text-heading-2 text-brand-secondary">
-        Unggah Rekap Massal (CSV / XLSX)
+        Unggah Rekap Penjualan (CSV / XLSX)
       </h2>
 
       {/* Daftar 5 Kolom Standar */}
@@ -235,14 +235,6 @@ export default function SalesBulkImportCard({ onImported }) {
             <span>Format CSV</span>
           </button>
         </div>
-
-        <p className="text-[11.5px] leading-4 text-text-muted">
-          Disarankan pakai Excel (.xlsx) karena kolom terpisah, ada dropdown{' '}
-          <code className="font-mono text-[11px] text-brand-secondary">
-            kategori_order
-          </code>
-          , dan sheet Petunjuk.
-        </p>
 
         {templateError && (
           <p className="text-label-caption text-brand-accent [overflow-wrap:anywhere]">
