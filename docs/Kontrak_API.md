@@ -70,7 +70,7 @@ Front-end bercabang berdasarkan `error.code`; daftar lengkap ada di `data/kode_e
 | GET | `/api/v1/sales/{id}` | JWT | M2 | Detail satu catatan penjualan. |
 | PATCH | `/api/v1/sales/{id}` | JWT | M2 | Koreksi sebagian kolom; seluruh aturan divalidasi ulang pada data gabungan. |
 | DELETE | `/api/v1/sales/{id}` | JWT | M2 | Hapus catatan yang salah input, setelah konfirmasi di UI. |
-| GET | `/api/v1/sales/template` | JWT | M2 | Unduh template lima kolom. |
+| GET | `/api/v1/sales/template` | JWT | M2 | Unduh template lima kolom berformat DS. |
 | POST | `/api/v1/sales/imports` | JWT | M2 | Unggah CSV/XLSX; seluruh baris disimpan atau tidak ada sama sekali. |
 | POST | `/api/v1/predictions` | JWT | M3 | Minta prediksi untuk besok (WITA) bagi semua produk aktif. |
 | GET | `/api/v1/predictions/readiness` | JWT | M3 | Periksa kecukupan riwayat per produk aktif; hanya membaca database, tanpa memanggil AE. |
@@ -454,7 +454,7 @@ Kode error: `401 UNAUTHORIZED`, `403 ACCOUNT_INACTIVE`, `404 NOT_FOUND`
 
 ### GET `/api/v1/sales/template`
 
-Unduh template lima kolom. Akses: JWT. Prioritas: M2.
+Unduh template lima kolom berformat DS. Akses: JWT. Prioritas: M2.
 
 Query:
 
@@ -465,15 +465,17 @@ Query:
 Respons 200: File dengan Content-Disposition: attachment; filename="template_penjualan_bananettes.csv".
 
 ```csv
-tanggal_transaksi,nama_produk,jumlah_terjual,total_harga,jumlah_produksi
+tanggal_transaksi,nama_produk,kategori_order,jumlah_terjual,total_harga
 ```
 
 Kode error: `401 UNAUTHORIZED`, `403 ACCOUNT_INACTIVE`, `400 VALIDATION_FAILED`
 
 - Front-end mengunduh lewat Axios dengan responseType blob karena butuh header Authorization.
-- CSV hanya berisi header. XLSX berisi header dan sheet Petunjuk berisi daftar nama produk dan aturan kolom.
-- Kelima header tetap wajib ada. Isi jumlah_produksi boleh kosong. CSV tetap menyertakan pemisah kolom, misalnya `2026-10-01,Banana Strudel,3,180000.00,`. XLSX boleh membiarkan sel produksi kosong.
-- Teks `null`, tanda `-`, atau angka rekaan tidak dipakai sebagai pengganti nilai yang belum diketahui.
+- CSV hanya berisi header dengan pemisah koma. XLSX berisi sheet Penjualan (judul kolom dibekukan, format tanggal dan angka, pilihan kategori dan nama produk) dan sheet Petunjuk berisi cara mengisi serta contoh. Saat unggah, hanya sheet Penjualan yang dibaca.
+- `nama_produk` boleh berupa nama varian yang diawali nama produk master, misalnya `Banana Strudel Choco Cheese`. Huruf besar dan kecil tidak dibedakan.
+- `kategori_order` bernilai `Reguler` atau `Promo/Hampers`. Hanya `Reguler` yang disimpan.
+- Template tidak memuat jumlah produksi. Produksi diisi lewat `POST /sales` atau `PATCH /sales/{id}` setelah impor.
+- Unggahan memakai aturan format DS di bagian impor, termasuk nol asumsi untuk produk yang tidak ditulis pada tanggal yang tercatat.
 
 ### POST `/api/v1/sales/imports`
 
@@ -481,14 +483,14 @@ Unggah CSV/XLSX melalui multipart field `file`. Akses JWT. Semua hasil valid dis
 
 | Format | Header wajib |
 |---|---|
-| Template operasional | tanggal_transaksi,nama_produk,jumlah_terjual,total_harga,jumlah_produksi |
-| Dataset bersih DS | tanggal_transaksi,nama_produk,kategori_order,jumlah_terjual,total_harga |
+| Template (format DS) | tanggal_transaksi,nama_produk,kategori_order,jumlah_terjual,total_harga |
+| Format lama dengan produksi | tanggal_transaksi,nama_produk,jumlah_terjual,total_harga,jumlah_produksi |
 
-CSV UTF-8 mendukung pemisah koma/titik koma. XLSX tidak menerima formula/enkripsi. Batas 4 MiB (4.194.304 byte), 10.000 baris sumber dan maksimal 10.000 baris hasil pemetaan. Angka uang memakai titik desimal, tanpa pemisah ribuan. Template biasa mewajibkan kelima header; nilai produksi boleh kosong.
+CSV UTF-8 mendukung pemisah koma/titik koma. XLSX tidak menerima formula/enkripsi. Batas 4 MiB (4.194.304 byte), 10.000 baris sumber dan maksimal 10.000 baris hasil pemetaan. Angka uang memakai titik desimal, tanpa pemisah ribuan. Format lama dengan produksi tetap diterima; kelima header wajib ada dan nilai produksi boleh kosong.
 
-Format DS dikenali lewat `kategori_order`. Aturan mengikuti baseline AE: kategori `Reguler`, keluarga Strudel/Nugget/Cake; Banana Cake Pcs, pudding, promo/hampers dikecualikan. Nilai kategori yang diterima: `Reguler` atau `Promo/Hampers`. Semua baris sumber tetap divalidasi sebelum penyaringan.
+Format DS dikenali lewat `kategori_order`. Aturan mengikuti baseline AE: kategori `Reguler`, keluarga Strudel/Nugget/Cake dicocokkan dari awal nama tanpa membedakan huruf besar dan kecil; Banana Cake Pcs, pudding, promo/hampers dikecualikan. Nilai kategori yang diterima: `Reguler` atau `Promo/Hampers`. Semua baris sumber tetap divalidasi sebelum penyaringan.
 
-Varian berbeda boleh digabung per keluarga/tanggal. Duplikat sumber tanggal + nama + kategori ditolak. Kombinasi produk/tanggal hasil yang sudah ada di database juga ditolak. Khusus dataset DS lengkap, tiga keluarga dibentuk untuk setiap tanggal yang tercatat di seluruh dataset. Produk tanpa catatan diberi nol asumsi dengan `is_inferred_zero=true`, produksi tetap `null`. Tidak dibuat tanggal baru. Template biasa tidak memakai asumsi tersebut.
+Varian berbeda boleh digabung per keluarga/tanggal. Duplikat sumber tanggal + nama + kategori ditolak. Kombinasi produk/tanggal hasil yang sudah ada di database juga ditolak. Pada format DS, tiga keluarga dibentuk untuk setiap tanggal yang tercatat di file. Produk tanpa catatan diberi nol asumsi dengan `is_inferred_zero=true`, produksi tetap `null`. Tidak dibuat tanggal baru. Karena nol asumsi ikut disimpan, produk lain pada tanggal yang sama tidak bisa ditambah lewat impor atau formulir berikutnya; ubah barisnya dengan `PATCH /sales/{id}`. Format lama dengan produksi tidak memakai asumsi tersebut.
 
 Respons 201 berikut berasal dari rekonsiliasi dataset DS Juni-Oktober (ID unggahan contoh):
 
@@ -521,7 +523,7 @@ Respons 201 berikut berasal dari rekonsiliasi dataset DS Juni-Oktober (ID unggah
 }
 ```
 
-Pada contoh, `excluded_products` disingkat; respons nyata berisi seluruh produk yang dikecualikan dengan `product_name`, `rows`, `quantity_sold`. `note` berisi keterangan pemetaan dan satuan. `total_rows` menghitung sumber; `inserted_rows` menghitung hasil agregasi/panel sehingga tidak harus sama. Respons template memuat field umum, `format: "template"`, `source_rows`, `inferred_zero_rows: 0`; tidak memuat ringkasan pengecualian DS.
+Pada contoh, `excluded_products` disingkat; respons nyata berisi seluruh produk yang dikecualikan dengan `product_name`, `rows`, `quantity_sold`. `note` berisi keterangan pemetaan dan satuan. `total_rows` menghitung sumber; `inserted_rows` menghitung hasil agregasi/panel sehingga tidak harus sama. Respons format lama memuat field umum, `format: "template"`, `source_rows`, `inferred_zero_rows: 0`; tidak memuat ringkasan pengecualian DS.
 
 Tidak ada tabel log impor aktif. `import_id` adalah UUID kelompok unggahan; log lama berada di schema `backend_archive`. Kegagalan setelah file diterima memuat `meta.import_id`, tetapi error transport/berkas belum diterima tidak menjaminnya. Detail menunjuk baris fisik dan kolom; header = baris 1. Konflik pada nol yang diturunkan tanpa baris sumber menggunakan baris 1 dan `existing_id`.
 

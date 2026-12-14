@@ -159,19 +159,21 @@ View `v_prediction_evaluation` memasangkan prediksi dengan penjualan aktual untu
 
 ## Format file penjualan
 
-Unduh template dari `GET /sales/template?format=csv` atau `format=xlsx`. Header template:
+Unduh template dari `GET /sales/template?format=xlsx` atau `format=csv`. Untuk Excel, pakai versi XLSX: kolomnya sudah terpisah, tanggal dan angka sudah berformat, kategori dan nama produk punya pilihan, dan sheet Petunjuk berisi contoh. Versi CSV memakai pemisah koma, sehingga di Excel berbahasa Indonesia isinya bisa tampil dalam satu kolom. Header template mengikuti format dataset tim DS:
 
 ```text
-tanggal_transaksi,nama_produk,jumlah_terjual,total_harga,jumlah_produksi
+tanggal_transaksi,nama_produk,kategori_order,jumlah_terjual,total_harga
 ```
 
 - Tanggal memakai format `YYYY-MM-DD` dan tidak boleh melewati hari ini.
+- `nama_produk` boleh nama varian, misalnya `Banana Strudel Choco Cheese`. Backend menjumlahkan semua varian Banana Strudel, Banana Nugget, dan Banana Cake per tanggal.
+- `kategori_order` diisi `Reguler` atau `Promo/Hampers`. Baris Promo/Hampers, Banana Cake Pcs, dan produk di luar tiga keluarga itu tidak disimpan, tetapi tercantum di ringkasan respons.
 - Total harga ditulis tanpa titik ribuan, misalnya `660000`.
-- Kolom `jumlah_produksi` wajib ada di header, tetapi nilainya boleh kosong.
-- Satu produk hanya boleh muncul sekali per tanggal.
+- Produk yang tidak ditulis pada tanggal yang ada di file disimpan sebagai 0 terjual (nol asumsi). Setelah itu, produk tersebut pada tanggal itu hanya bisa diubah lewat Ubah data, bukan ditambah lagi.
+- Template tidak memuat jumlah produksi. Isi produksi lewat formulir atau Ubah data agar sisa produksi bisa dihitung.
 - File maksimal 4 MiB dan 10.000 baris. Satu baris salah membatalkan seluruh file.
 
-Backend juga menerima format dataset tim DS (`tanggal_transaksi, nama_produk, kategori_order, jumlah_terjual, total_harga`). Periksa file DS tanpa menyentuh database dengan `npm run check:ds -- path/ke/file.csv`.
+Format lama dengan kolom produksi (`tanggal_transaksi, nama_produk, jumlah_terjual, total_harga, jumlah_produksi`) tetap diterima. Backend mengenali format DS dari kolom `kategori_order`. Periksa file DS tanpa menyentuh database dengan `npm run check:ds -- path/ke/file.csv`.
 
 ## Perintah npm
 

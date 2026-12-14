@@ -170,3 +170,13 @@ test('bundled DS findings resolve real product IDs and respect product/date filt
     ['ds-cake-2026', 'ds-production-2026'],
   );
 });
+
+test('DS names match product families without case sensitivity', () => {
+  const { valid, summary } = prepare([
+    '2026-06-03,banana strudel choco,Reguler,2,120000',
+    '2026-06-03,BANANA NUGGET,Reguler,1,30000',
+    '2026-06-03,banana cake pcs,Reguler,40,140000',
+  ]);
+  assert.deepEqual(valid.map((s) => s.quantity_sold), [2, 1, 0]);
+  assert.equal(summary.excluded_source_rows, 1);
+});

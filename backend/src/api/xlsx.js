@@ -247,14 +247,80 @@ export function writeZip(entries) {
   end.writeUInt32LE(offset, 16);
   return Buffer.concat([...chunks, cd, end]);
 }
+// Gaya sel template: 0 biasa, 1 judul kolom, 2 tanggal, 3 bilangan bulat, 4 uang, 5 teks, 6 teks terbungkus, 7 tebal.
+const STYLE = { header: 1, date: 2, integer: 3, money: 4, text: 5, wrap: 6, bold: 7 };
+const STYLES_XML =
+  '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+  '<numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy\\-mm\\-dd"/></numFmts>' +
+  '<fonts count="2"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><name val="Calibri"/><family val="2"/></font></fonts>' +
+  '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
+  '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color auto="1"/></bottom><diagonal/></border></borders>' +
+  '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+  '<cellXfs count="8">' +
+  '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+  '<xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1"/>' +
+  '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="left"/></xf>' +
+  '<xf numFmtId="1" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
+  '<xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
+  '<xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
+  '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>' +
+  '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+  '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+
+const columnName = (index) => {
+  let name = '';
+  for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26))
+    name = String.fromCharCode(65 + ((n - 1) % 26)) + name;
+  return name;
+};
+
+function sheetXml(sheet, ns) {
+  const views = sheet.freezeHeader
+    ? '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A2" sqref="A2"/></sheetView></sheetViews>'
+    : '';
+  const cols = sheet.columns?.length
+    ? `<cols>${sheet.columns
+        .map((c, i) => {
+          const style = c.style ? ` style="${STYLE[c.style]}"` : '';
+          return `<col min="${i + 1}" max="${i + 1}" width="${c.width}" customWidth="1"${style}/>`;
+        })
+        .join('')}</cols>`
+    : '';
+  const rows = sheet.rows
+    .map((r, j) => {
+      const cells = r
+        .map((cell, k) => {
+          if (cell === null || cell === undefined || cell === '') return '';
+          const { v, s } = typeof cell === 'object' ? cell : { v: cell };
+          const style = s ? ` s="${STYLE[s]}"` : '';
+          return `<c r="${columnName(k)}${j + 1}"${style} t="inlineStr"><is><t xml:space="preserve">${escapeXml(v)}</t></is></c>`;
+        })
+        .join('');
+      return `<row r="${j + 1}">${cells}</row>`;
+    })
+    .join('');
+  const checks = sheet.validations?.length
+    ? `<dataValidations count="${sheet.validations.length}">${sheet.validations
+        .map((d) => {
+          const error = d.strict
+            ? `showErrorMessage="1" errorTitle="${escapeXml(d.errorTitle)}" error="${escapeXml(d.error)}"`
+            : 'showErrorMessage="0"';
+          return `<dataValidation type="list" allowBlank="1" ${error} sqref="${d.range}"><formula1>"${escapeXml(d.list.join(','))}"</formula1></dataValidation>`;
+        })
+        .join('')}</dataValidations>`
+    : '';
+  return `<worksheet xmlns="${ns}">${views}${cols}<sheetData>${rows}</sheetData>${checks}</worksheet>`;
+}
+
 export function makeWorkbook(sheets) {
   const ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
   const rel = 'http://schemas.openxmlformats.org/package/2006/relationships';
   const office = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const styles = sheets.length + 1;
   return writeZip([
     [
       '[Content_Types].xml',
-      `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`,
+      `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`,
     ],
     [
       '_rels/.rels',
@@ -266,11 +332,9 @@ export function makeWorkbook(sheets) {
     ],
     [
       'xl/_rels/workbook.xml.rels',
-      `<Relationships xmlns="${rel}">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${office}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}</Relationships>`,
+      `<Relationships xmlns="${rel}">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${office}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${styles}" Type="${office}/styles" Target="styles.xml"/></Relationships>`,
     ],
-    ...sheets.map((s, i) => [
-      `xl/worksheets/sheet${i + 1}.xml`,
-      `<worksheet xmlns="${ns}"><sheetData>${s.rows.map((r, j) => `<row r="${j + 1}">${r.map((v, k) => `<c r="${String.fromCharCode(65 + k)}${j + 1}" t="inlineStr"><is><t xml:space="preserve">${escapeXml(v)}</t></is></c>`).join('')}</row>`).join('')}</sheetData></worksheet>`,
-    ]),
+    ['xl/styles.xml', STYLES_XML],
+    ...sheets.map((s, i) => [`xl/worksheets/sheet${i + 1}.xml`, sheetXml(s, ns)]),
   ]);
 }

@@ -8,6 +8,7 @@ import { ApiError, addDays, today, decimal, ratio, timestamp } from '../src/api/
 import { validateSale, validate, patchSchema, loginSchema, emptySchema, filters, dashboardQuery, validateForecast } from '../src/api/validation.js';
 import { parseCsv, HEADERS, makeTemplate } from '../src/api/imports.js';
 import { workbookRows, makeWorkbook, readZip, writeZip } from '../src/api/xlsx.js';
+import { DS_HEADERS } from '../src/api/ds-sales.js';
 import { AiClient } from '../src/api/ai.js';
 import { config, product, ownerId, inject } from './helpers.js';
 const sale = { product_id: product.id, sale_date: '2026-01-01', quantity_sold: 3, quantity_produced: 5, total_amount: '1234.50' };
@@ -61,10 +62,14 @@ test('CSV comma/semicolon, BOM, quoted commas and physical multiline row numbers
   assert.throws(() => parseCsv(Buffer.from('a,b\n"bad,3')), errorCode('IMPORT_VALIDATION_FAILED'));
   assert.throws(() => parseCsv(Buffer.from([255, 254, 0])), errorCode('UNSUPPORTED_FILE_TYPE'));
 });
-test('CSV and XLSX templates have exactly five headers and no sample sales', async () => {
-  assert.equal((await makeTemplate('csv', [product])).toString(), `${HEADERS.join(',')}\n`);
-  const file = await makeTemplate('xlsx', [product]); assert.deepEqual(workbookRows(file, 10000), [{ row: 1, cells: HEADERS }]);
+test('CSV and XLSX templates use the five DS headers and no sample sales', async () => {
+  assert.equal((await makeTemplate('csv', [product])).toString(), `${DS_HEADERS.join(',')}\n`);
+  const file = await makeTemplate('xlsx', [product]); assert.deepEqual(workbookRows(file, 10000), [{ row: 1, cells: DS_HEADERS }]);
   assert.match(readZip(file).get('xl/workbook.xml').toString(), /Petunjuk/);
+  const sheet = readZip(file).get('xl/worksheets/sheet1.xml').toString();
+  assert.match(sheet, /state="frozen"/);
+  assert.match(sheet, /sqref="C2:C10001"><formula1>"Reguler,Promo\/Hampers"/);
+  assert.match(readZip(file).get('xl/styles.xml').toString(), /yyyy\\-mm\\-dd/);
 });
 test('XLSX roundtrip preserves decimals and rejects forged ZIP lengths and CRC', () => {
   const file = makeWorkbook([{ name: 'Penjualan', rows: [HEADERS, ['2026-01-01', 'Banana Strudel', '4', '1000.05', '6']] }]);
