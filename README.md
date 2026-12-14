@@ -73,7 +73,7 @@ Isi `.env` sebelum menjalankan `npm run dev`:
 | `VITE_API_BASE_URL` | `http://localhost:3000/api/v1` untuk backend lokal, atau alamat backend staging |
 | `VITE_ENABLE_AI_ASSISTANT` | `true` untuk menampilkan halaman Asisten AI, `false` untuk menyembunyikannya |
 
-`.env.example` masih berisi port 5000, sedangkan backend lokal memakai port 3000. Ganti nilainya di `.env`. Restart `npm run dev` setiap kali `.env` berubah. Bila frontend berjalan di port lain, tambahkan alamatnya ke `CORS_ORIGIN` di backend.
+Restart `npm run dev` setiap kali `.env` berubah. Bila frontend berjalan di port lain, tambahkan alamatnya ke `CORS_ORIGIN` di backend.
 
 Perintah frontend lain: `npm run lint` untuk memeriksa kode, `npm run build` untuk membuat bundle produksi, dan `npm run preview` untuk melihat hasil build.
 

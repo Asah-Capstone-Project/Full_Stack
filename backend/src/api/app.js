@@ -169,7 +169,7 @@ export default function createApplication({
     ok(res, {
       status: 'ok',
       service: 'bananettes-api',
-      version: '1.4.1',
+      version: '1.4.2',
       time: timestamp(new Date(), config.timezone),
     }),
   );

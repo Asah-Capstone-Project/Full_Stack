@@ -90,7 +90,7 @@ Terminal kedua:
 npm run dev
 ```
 
-Buka `http://localhost:3000/api/v1/health` di browser. Respons berisi `"status":"ok"` dan versi `1.4.1`.
+Buka `http://localhost:3000/api/v1/health` di browser. Respons berisi `"status":"ok"` dan versi `1.4.2`.
 
 ### 6. Coba alur utama dengan curl
 

@@ -1,6 +1,6 @@
 # Kontrak API Backend Bananettes
 
-Tim A26-CS048. Acuan integrasi frontend, backend, dan layanan AI untuk backend versi 1.4.1. Base path `/api/v1`. Angka dan UUID pada contoh hanya ilustrasi format, kecuali ID tiga produk master yang baku di semua lingkungan: Banana Strudel `11111111-1111-4111-8111-111111111111`, Banana Nugget `22222222-2222-4222-8222-222222222222`, Banana Cake `33333333-3333-4333-8333-333333333333`. Klien tetap mengambil daftar produk dari `GET /products`. Penjelasan lengkap dan diagram ada di [Dokumentasi_Backend_Bananettes.pdf](Dokumentasi_Backend_Bananettes.pdf).
+Tim A26-CS048. Acuan integrasi frontend, backend, dan layanan AI untuk backend versi 1.4.2. Base path `/api/v1`. Angka dan UUID pada contoh hanya ilustrasi format, kecuali ID tiga produk master yang baku di semua lingkungan: Banana Strudel `11111111-1111-4111-8111-111111111111`, Banana Nugget `22222222-2222-4222-8222-222222222222`, Banana Cake `33333333-3333-4333-8333-333333333333`. Klien tetap mengambil daftar produk dari `GET /products`. Penjelasan lengkap dan diagram ada di [Dokumentasi_Backend_Bananettes.pdf](Dokumentasi_Backend_Bananettes.pdf).
 
 ## 1. Aturan umum
 
@@ -101,7 +101,7 @@ Respons 200: Server berjalan.
   "data": {
     "status": "ok",
     "service": "bananettes-api",
-    "version": "1.4.1",
+    "version": "1.4.2",
     "time": "2026-11-21T19:00:00+08:00"
   },
   "meta": {

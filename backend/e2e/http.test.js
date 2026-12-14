@@ -48,7 +48,7 @@ test('HTTP E2E: real backend process, PostgreSQL, and mock AE server', { timeout
     const migrations = (await db.query('SELECT name FROM pgmigrations ORDER BY id')).rows;
     assert.equal(migrations.length, 8); assert.equal(migrations.at(-1).name, '1764633600007_simplify-backend');
     assert.match(startup, /v1\.4 running/);
-    assert.equal((await request('/health')).data.version, '1.4.1');
+    assert.equal((await request('/health')).data.version, '1.4.2');
     assert.equal((await request('/products', { anonymous: true }, 401)).error.code, 'UNAUTHORIZED');
     const login = await request('/auth/login', { method: 'POST', body: { email, password }, anonymous: true });
     assert.equal(login.data.expires_in, 3600); token = login.data.access_token;
