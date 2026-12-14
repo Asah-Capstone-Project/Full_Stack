@@ -2,11 +2,12 @@ import { Link } from 'react-router-dom';
 import { AlertCircle, ArrowRight, RefreshCw } from 'lucide-react';
 import { getProductColor } from '../../constants/productColors';
 import {
+  formatDateTimeWita,
   formatFullDateWita,
   formatInteger,
   formatPercent,
   formatRupiah,
-  formatTimeWita,
+  formatShortDateWita,
   toSafeNumber,
 } from '../../utils/formatters';
 
@@ -72,9 +73,19 @@ export default function DashboardHero({
   lastUpdate,
   onRetrySummary,
 }) {
-  const lastSyncTime =
-    formatTimeWita(lastUpdate?.last_prediction?.completed_at) ||
-    formatTimeWita(lastUpdate?.last_sale_recorded_at);
+  const rawSyncTimestamp =
+    lastUpdate?.last_prediction?.completed_at ||
+    lastUpdate?.last_sale_recorded_at ||
+    null;
+  const formattedSyncDateTime = rawSyncTimestamp
+    ? formatDateTimeWita(rawSyncTimestamp)
+    : null;
+  const lastUpdatedLabel =
+    formattedSyncDateTime && formattedSyncDateTime !== '—'
+      ? `Data terakhir: ${formattedSyncDateTime}`
+      : lastUpdate?.last_sale_date
+        ? `Data terakhir: ${formatShortDateWita(lastUpdate.last_sale_date)}`
+        : null;
 
   const summary = summaryState.data;
   const topProduct = topProductsState.data?.[0] ?? null;
@@ -124,7 +135,7 @@ export default function DashboardHero({
           </h1>
           <p className="text-[13px] leading-[19px] md:text-body-regular text-brand-secondary/85">
             {formatFullDateWita()}
-            {lastSyncTime && ` • Sinkron ${lastSyncTime}`}
+            {lastUpdatedLabel && ` • ${lastUpdatedLabel}`}
           </p>
         </div>
 
