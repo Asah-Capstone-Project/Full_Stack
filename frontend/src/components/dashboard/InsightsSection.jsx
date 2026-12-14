@@ -1,6 +1,5 @@
 import {
   AlertCircle,
-  AlertTriangle,
   Award,
   Info,
   Lightbulb,
