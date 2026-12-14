@@ -4,7 +4,7 @@ REST API untuk aplikasi Sistem Pendukung Keputusan Produksi Bananettes. Backend 
 
 Dokumen pendukung:
 
-- [Dokumentasi backend (PDF)](../docs/Dokumentasi_Backend_Bananettes.pdf): penjelasan lengkap dengan 5W1H, diagram, ERD, dan PDM.
+- [Dokumentasi backend (PDF)](../docs/Dokumentasi_Backend_Bananettes.pdf): penjelasan lengkap fitur, diagram, ERD, PDM, dan kamus data.
 - [Kontrak API](../docs/Kontrak_API.md): request dan respons setiap endpoint.
 - [Koleksi Postman](../docs/Bananettes_SPK.postman_collection.json): siap diimpor ke Postman.
 
@@ -155,7 +155,7 @@ Bila lebih suka Postman, impor koleksi di folder `docs`, isi variabel `base_url`
 | `prediction_runs` | Satu permintaan prediksi beserta status, data input, dan penjelasan |
 | `prediction_items` | Hasil prediksi per produk |
 
-View `v_prediction_evaluation` memasangkan prediksi dengan penjualan aktual untuk dashboard. Penjelasan 5W1H setiap tabel ada di PDF dokumentasi.
+View `v_prediction_evaluation` memasangkan prediksi dengan penjualan aktual untuk dashboard. Penjelasan setiap tabel ada di PDF dokumentasi.
 
 ## Format file penjualan
 

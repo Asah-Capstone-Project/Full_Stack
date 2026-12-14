@@ -2,8 +2,7 @@
 
 | File | Isi |
 |---|---|
-| [Dokumentasi_Backend_Bananettes.pdf](Dokumentasi_Backend_Bananettes.pdf) | Penjelasan lengkap backend: 5W1H, arsitektur, keamanan, ERD, PDM, kamus data, endpoint, kode error, integrasi, pengujian, operasional |
-| [Dokumentasi_Backend_Bananettes.docx](Dokumentasi_Backend_Bananettes.docx) | Versi Word dari PDF, untuk diedit |
+| [Dokumentasi_Backend_Bananettes.pdf](Dokumentasi_Backend_Bananettes.pdf) | Penjelasan lengkap backend: fitur, arsitektur, keamanan, ERD, PDM, kamus data, endpoint, kode error, integrasi, pengujian, operasional |
 | [Kontrak_API.md](Kontrak_API.md) | Detail request dan respons setiap endpoint |
 | [Bananettes_SPK.postman_collection.json](Bananettes_SPK.postman_collection.json) | Koleksi Postman |
 | [data/kode_error.json](data/kode_error.json) | Daftar kode error dan pesan untuk pengguna |

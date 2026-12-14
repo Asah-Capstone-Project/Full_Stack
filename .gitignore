@@ -2,3 +2,5 @@
 .DS_Store
 # Cadangan otomatis draw.io
 *.drawio.bkp
+# Lockfile tanpa package.json di root
+/package-lock.json
