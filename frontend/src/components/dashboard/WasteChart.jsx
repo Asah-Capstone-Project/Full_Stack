@@ -10,7 +10,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { AlertCircle, CheckCircle2, RefreshCw, Trash2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2, RefreshCw } from 'lucide-react';
 import {
   formatChartAxisDate,
   formatDecimal,
@@ -153,7 +153,7 @@ export default function WasteChart({ wasteState, onRetry }) {
   return (
     <section
       aria-label="Grafik sisa produk atau waste harian"
-      className="rounded-[24px] border border-neutral-border bg-neutral-surface p-5 md:p-6 shadow-2xs flex flex-col justify-between gap-4"
+      className="min-w-0 rounded-[24px] border border-neutral-border bg-neutral-surface p-5 md:p-6 shadow-2xs flex flex-col justify-between gap-4"
     >
       {/* Header Kartu */}
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -162,7 +162,7 @@ export default function WasteChart({ wasteState, onRetry }) {
             Sisa Produk (Waste) Harian
           </h2>
           <p className="text-label-caption text-text-muted">
-            Jumlah produk tidak terjual per hari (target rasio ≤ 5%)
+            Produk tidak terjual per hari (target ≤ 5%).
           </p>
         </div>
 
@@ -207,15 +207,11 @@ export default function WasteChart({ wasteState, onRetry }) {
         <div className="h-[230px] w-full rounded-2xl bg-neutral-bg animate-pulse" />
       ) : !hasAnyWasteData ? (
         <div className="rounded-2xl border border-dashed border-neutral-border bg-neutral-bg/60 py-10 px-4 text-center space-y-2">
-          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-brand-yellow-soft text-brand-secondary">
-            <Trash2 className="h-5 w-5" aria-hidden="true" />
-          </div>
           <p className="text-body-medium font-semibold text-brand-secondary">
             Data sisa produksi belum tersedia
           </p>
           <p className="text-label-caption text-text-muted max-w-sm mx-auto">
-            Sisa produk harian dihitung otomatis bila jumlah produksi dicatat
-            lengkap pada data penjualan harian.
+            Sisa harian terhitung otomatis saat jumlah produksi dicatat.
           </p>
         </div>
       ) : (

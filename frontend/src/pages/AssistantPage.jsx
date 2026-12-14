@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Loader2, RotateCcw, Sparkles } from 'lucide-react';
+import { Loader2, RotateCcw } from 'lucide-react';
 import AssistantComposer from '../components/assistant/AssistantComposer';
 import AssistantMessageBubble from '../components/assistant/AssistantMessageBubble';
 import AssistantQuickPrompts from '../components/assistant/AssistantQuickPrompts';
@@ -241,8 +241,7 @@ export default function AssistantPage() {
             Asisten AI Bananettes
           </h1>
           <p className="text-body-regular text-text-muted">
-            Tanyakan ringkasan penjualan, rekomendasi produksi besok, atau
-            panduan penggunaan sistem secara cepat.
+            Tanyakan ringkasan penjualan, prediksi besok, atau panduan sistem.
           </p>
         </div>
 
@@ -269,21 +268,14 @@ export default function AssistantPage() {
           {messages.length === 0 ? (
             <div className="mx-auto max-w-2xl py-4 sm:py-6 space-y-6">
               {/* Kartu Sapaan Awal */}
-              <div className="rounded-[22px] border border-brand-primary/50 bg-brand-yellow-soft/55 p-5 sm:p-6 text-center sm:text-left flex flex-col sm:flex-row items-center sm:items-start gap-4">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand-primary text-brand-secondary shadow-2xs">
-                  <Sparkles className="h-6 w-6" aria-hidden="true" />
-                </div>
-                <div className="space-y-1.5 min-w-0">
-                  <h2 className="text-heading-2 text-brand-secondary">
-                    Halo, {displayName}
-                  </h2>
-                  <p className="text-body-regular text-brand-secondary/85">
-                    Saya dapat membantu membaca rekomendasi produksi terakhir,
-                    meringkas tren penjualan 30 hari terakhir, dan memandu cara
-                    penggunaan Bananettes SPK. Pilih pertanyaan di bawah atau
-                    ketik langsung pertanyaan Anda.
-                  </p>
-                </div>
+              <div className="rounded-[22px] border border-brand-primary/50 bg-brand-yellow-soft/55 p-5 sm:p-6 space-y-1.5">
+                <h2 className="text-heading-2 text-brand-secondary">
+                  Halo, {displayName}
+                </h2>
+                <p className="text-body-regular text-brand-secondary/85">
+                  Tanyakan rekomendasi produksi, ringkasan penjualan 30 hari
+                  terakhir, atau cara penggunaan Bananettes SPK.
+                </p>
               </div>
 
               {/* Saran Pertanyaan Siap Klik */}
@@ -308,20 +300,14 @@ export default function AssistantPage() {
                 <div
                   role="status"
                   aria-live="polite"
-                  className="flex justify-start gap-2.5 items-start"
+                  className="flex justify-start items-start"
                 >
-                  <span
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-primary text-brand-secondary shadow-2xs mt-0.5"
-                    aria-hidden="true"
-                  >
-                    <Sparkles className="h-4 w-4" />
-                  </span>
                   <div className="rounded-[20px] rounded-bl-md border border-neutral-border bg-neutral-surface px-4 py-3 shadow-2xs inline-flex items-center gap-2 text-[13px] text-text-muted">
                     <Loader2
                       className="h-4 w-4 animate-spin text-brand-secondary shrink-0"
                       aria-hidden="true"
                     />
-                    <span>Asisten sedang menyiapkan jawaban...</span>
+                    <span>Menyiapkan jawaban...</span>
                   </div>
                 </div>
               )}

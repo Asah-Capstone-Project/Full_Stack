@@ -1,10 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  Calendar,
-  ChevronDown,
-  RotateCcw,
-  SlidersHorizontal,
-} from 'lucide-react';
+import { Calendar, ChevronDown, RotateCcw } from 'lucide-react';
 import HistoryListSection from '../components/history/HistoryListSection';
 import HistorySummaryCards from '../components/history/HistorySummaryCards';
 import { ERROR_CODES, ERROR_MESSAGES } from '../constants/errorCodes';
@@ -298,8 +293,8 @@ export default function HistoryPage() {
               Riwayat Prediksi Produksi
             </h1>
             <p className="text-body-regular text-text-muted">
-              Tinjau angka rekomendasi dan penjelasan AI sebelumnya kapan saja
-              tanpa menghitung ulang.
+              Tinjau rekomendasi dan penjelasan sebelumnya tanpa menghitung
+              ulang.
             </p>
           </div>
 
@@ -338,15 +333,11 @@ export default function HistoryPage() {
                 <label htmlFor="history-status-select" className="sr-only">
                   Filter Status Prediksi
                 </label>
-                <SlidersHorizontal
-                  className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted"
-                  aria-hidden="true"
-                />
                 <select
                   id="history-status-select"
                   value={status}
                   onChange={(event) => handleSelectStatus(event.target.value)}
-                  className="w-full sm:w-auto appearance-none rounded-full border border-neutral-border bg-neutral-surface pl-8 pr-8 py-2 text-[12px] font-semibold text-brand-secondary shadow-2xs outline-none focus:border-brand-secondary cursor-pointer"
+                  className="w-full sm:w-auto appearance-none rounded-full border border-neutral-border bg-neutral-surface pl-3.5 pr-8 py-2 text-[12px] font-semibold text-brand-secondary shadow-2xs outline-none focus:border-brand-secondary cursor-pointer"
                 >
                   {STATUS_OPTIONS.map((opt) => (
                     <option key={opt.value || 'all'} value={opt.value}>

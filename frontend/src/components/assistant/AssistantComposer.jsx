@@ -52,7 +52,7 @@ export default function AssistantComposer({
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={handleKeyDown}
           disabled={isSending}
-          placeholder="Tanyakan penjualan, rekomendasi produksi besok, atau panduan sistem..."
+          placeholder="Tulis pertanyaan tentang penjualan, prediksi, atau panduan..."
           aria-invalid={Boolean(validationError || isOverLimit)}
           className="max-h-32 min-h-[40px] flex-1 resize-none bg-transparent px-2.5 py-2 text-[13.5px] leading-5 text-text-primary placeholder:text-text-muted/75 outline-none disabled:opacity-60"
         />
@@ -82,9 +82,8 @@ export default function AssistantComposer({
           </p>
         ) : (
           <p className="text-[11px] leading-4 text-text-muted">
-            Tekan <strong className="font-semibold">Enter</strong> untuk kirim
-            • <strong className="font-semibold">Shift+Enter</strong> untuk baris
-            baru
+            <strong className="font-semibold">Enter</strong> kirim •{' '}
+            <strong className="font-semibold">Shift+Enter</strong> baris baru
           </p>
         )}
 

@@ -9,7 +9,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { AlertCircle, RefreshCw, TrendingUp } from 'lucide-react';
+import { AlertCircle, RefreshCw } from 'lucide-react';
 import {
   getProductColor,
   sortProductsByDisplayOrder,
@@ -201,8 +201,7 @@ export default function SalesTrendChart({
             </span>
           </h2>
           <p className="text-label-caption text-text-muted">
-            Pantau dinamika harian untuk produk unggulan Bananettes (celah garis
-            menandakan tanggal tanpa catatan)
+            Penjualan harian per produk (celah menandakan tanggal tanpa catatan).
           </p>
         </div>
 
@@ -259,21 +258,17 @@ export default function SalesTrendChart({
         <div className="h-[260px] md:h-[290px] w-full rounded-2xl bg-neutral-bg animate-pulse" />
       ) : !hasAnyPoint ? (
         <div className="rounded-2xl border border-dashed border-neutral-border bg-neutral-bg/60 py-10 px-5 text-center space-y-2.5">
-          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-brand-yellow-soft text-brand-secondary">
-            <TrendingUp className="h-5 w-5" aria-hidden="true" />
-          </div>
           <p className="text-body-medium font-semibold text-brand-secondary">
-            Belum ada catatan penjualan pada periode terpilih
+            Belum ada catatan penjualan pada periode ini
           </p>
           <p className="text-label-caption text-text-muted max-w-md mx-auto">
-            Tambahkan data penjualan harian agar grafik tren penjualan per
-            produk dapat ditampilkan.
+            Tambahkan data penjualan harian untuk melihat grafik tren.
           </p>
           <Link
             to="/data-penjualan"
             className="inline-flex items-center justify-center rounded-xl bg-brand-secondary px-4 py-2 text-label-caption font-semibold text-neutral-surface hover:opacity-95"
           >
-            Ke Halaman Data Penjualan
+            Ke Data Penjualan
           </Link>
         </div>
       ) : (
@@ -337,37 +332,32 @@ export default function SalesTrendChart({
             </ResponsiveContainer>
           </div>
 
-          {/* Footer Ringkasan Rata-rata & Hari Puncak (sesuai mockup Desktop) */}
-          <div className="rounded-xl border border-neutral-border/70 bg-neutral-bg px-4 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 text-[12px] text-text-muted">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span
-                className="h-2 w-2 rounded-full bg-brand-secondary shrink-0"
-                aria-hidden="true"
-              />
-              <span>
-                Rata-rata penjualan harian:{' '}
-                <strong className="font-semibold text-brand-secondary">
-                  {stats.averageDaily !== null
-                    ? `${formatInteger(stats.averageDaily)} pcs`
-                    : '—'}
-                </strong>
-              </span>
-              {stats.peakDay && (
-                <>
-                  <span aria-hidden="true">•</span>
-                  <span>
-                    Hari penjualan tertinggi:{' '}
-                    <strong className="font-semibold text-brand-secondary">
-                      {stats.peakDay.label} ({formatInteger(stats.peakDay.total)}{' '}
-                      pcs)
-                    </strong>
-                  </span>
-                </>
-              )}
-            </div>
-            <span className="text-[11px] shrink-0">
-              Berdasarkan data penjualan tercatat
+          {/* Footer Ringkasan Rata-rata & Hari Puncak */}
+          <div className="rounded-xl border border-neutral-border/70 bg-neutral-bg px-4 py-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-text-muted">
+            <span
+              className="h-2 w-2 rounded-full bg-brand-secondary shrink-0"
+              aria-hidden="true"
+            />
+            <span>
+              Rata-rata harian:{' '}
+              <strong className="font-semibold text-brand-secondary">
+                {stats.averageDaily !== null
+                  ? `${formatInteger(stats.averageDaily)} pcs`
+                  : '—'}
+              </strong>
             </span>
+            {stats.peakDay && (
+              <>
+                <span aria-hidden="true">•</span>
+                <span>
+                  Tertinggi:{' '}
+                  <strong className="font-semibold text-brand-secondary">
+                    {stats.peakDay.label} ({formatInteger(stats.peakDay.total)}{' '}
+                    pcs)
+                  </strong>
+                </span>
+              </>
+            )}
           </div>
         </>
       )}

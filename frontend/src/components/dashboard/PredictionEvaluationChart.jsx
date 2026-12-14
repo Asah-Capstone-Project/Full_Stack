@@ -9,7 +9,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { AlertCircle, BarChart3, RefreshCw } from 'lucide-react';
+import { AlertCircle, RefreshCw } from 'lucide-react';
 import {
   formatChartAxisDate,
   formatDecimal,
@@ -234,7 +234,7 @@ export default function PredictionEvaluationChart({
   return (
     <section
       aria-label="Evaluasi prediksi versus penjualan aktual"
-      className="rounded-[24px] border border-neutral-border bg-neutral-surface p-5 md:p-6 shadow-2xs flex flex-col justify-between gap-4"
+      className="min-w-0 rounded-[24px] border border-neutral-border bg-neutral-surface p-5 md:p-6 shadow-2xs flex flex-col justify-between gap-4"
     >
       {/* Header Kartu */}
       <div className="space-y-3">
@@ -244,7 +244,7 @@ export default function PredictionEvaluationChart({
               Prediksi vs Penjualan Aktual
             </h2>
             <p className="text-label-caption text-text-muted">
-              Kesesuaian rekomendasi SPK dengan data penjualan tercatat
+              Perbandingan rekomendasi SPK dan penjualan aktual.
             </p>
           </div>
 
@@ -318,16 +318,11 @@ export default function PredictionEvaluationChart({
         <div className="h-[230px] w-full rounded-2xl bg-neutral-bg animate-pulse" />
       ) : !hasRows || !hasMetrics ? (
         <div className="rounded-2xl border border-dashed border-neutral-border bg-neutral-bg/60 py-8 px-4 text-center space-y-2.5">
-          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-brand-yellow-soft text-brand-secondary">
-            <BarChart3 className="h-5 w-5" aria-hidden="true" />
-          </div>
           <p className="text-body-medium font-semibold text-brand-secondary">
             Belum ada data evaluasi prediksi
           </p>
           <p className="text-label-caption text-text-muted max-w-sm mx-auto">
-            Evaluasi akurasi (MAE &amp; MAPE) akan muncul otomatis setelah ada
-            prediksi yang selesai dan penjualan aktual pada tanggal target
-            tersebut telah dicatat.
+            Muncul setelah prediksi selesai dan penjualan aktualnya dicatat.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
             <Link
@@ -396,19 +391,19 @@ export default function PredictionEvaluationChart({
             </ResponsiveContainer>
           </div>
 
-          {/* Catatan Evaluasi (sesuai mockup Desktop) */}
+          {/* Catatan Evaluasi */}
           <div className="rounded-xl border border-neutral-border/70 bg-neutral-bg px-4 py-3 text-[12px] leading-[18px] text-text-muted">
             <strong className="font-semibold text-brand-secondary">
-              Catatan Evaluasi:{' '}
+              Evaluasi:{' '}
             </strong>
             {metrics.mae !== null
-              ? `Deviasi rata-rata (MAE) sebesar ±${formatDecimal(metrics.mae, 1)} pcs dari ${formatInteger(metrics.maeSampleCount)} sampel`
-              : `Evaluasi dihitung dari ${formatInteger(metrics.maeSampleCount)} sampel`}
+              ? `MAE ±${formatDecimal(metrics.mae, 1)} pcs (${formatInteger(metrics.maeSampleCount)} sampel)`
+              : `${formatInteger(metrics.maeSampleCount)} sampel`}
             {metrics.mapePercent !== null
-              ? ` dengan MAPE ${formatPercent(metrics.mapePercent)} (akurasi ${formatDecimal(accuracyPercent, 1)}%).`
+              ? `, MAPE ${formatPercent(metrics.mapePercent)} (akurasi ${formatDecimal(accuracyPercent, 1)}%).`
               : '.'}
             {metrics.zeroActualCount > 0 &&
-              ` Terdapat ${formatInteger(metrics.zeroActualCount)} hari dengan penjualan aktual 0 pcs yang dikecualikan dari perhitungan MAPE.`}
+              ` ${formatInteger(metrics.zeroActualCount)} hari aktual 0 pcs tidak dihitung dalam MAPE.`}
           </div>
         </>
       )}

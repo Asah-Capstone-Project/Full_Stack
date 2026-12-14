@@ -4,12 +4,7 @@ import {
   ArrowRight,
   Calendar,
   CheckCircle2,
-  Clock,
-  Database,
-  History,
-  Info,
   Loader2,
-  Sparkles,
 } from 'lucide-react';
 import {
   getProductColor,
@@ -85,12 +80,8 @@ export default function PredictionHeroCard({
         {/* Baris Atas: Judul & Tombol Aksi */}
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="space-y-2 min-w-0 max-w-2xl">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-brand-secondary px-3 py-1 text-[11px] leading-4 font-semibold text-brand-yellow-soft">
-              <Sparkles
-                className="h-3.5 w-3.5 text-brand-primary shrink-0"
-                aria-hidden="true"
-              />
-              <span>Rekomendasi Produksi AI • Otomatis Besok (WITA)</span>
+            <div className="inline-flex items-center rounded-full bg-brand-secondary px-3 py-1 text-[11px] leading-4 font-semibold text-brand-yellow-soft">
+              <span>Prediksi Otomatis Besok (WITA)</span>
             </div>
 
             <h1 className="font-display text-[26px] leading-[32px] md:text-[32px] md:leading-[38px] lg:text-[36px] lg:leading-[42px] font-bold tracking-tight text-brand-secondary">
@@ -98,12 +89,11 @@ export default function PredictionHeroCard({
             </h1>
 
             <p className="text-[13.5px] leading-[20px] md:text-body-regular text-brand-secondary/85">
-              Target produksi untuk{' '}
+              Target produksi{' '}
               <strong className="font-bold text-brand-secondary">
                 {targetDateText}
               </strong>{' '}
-              bagi seluruh produk aktif Bananettes berdasarkan riwayat penjualan
-              tercatat.
+              berdasarkan riwayat penjualan tercatat.
             </p>
           </div>
 
@@ -129,10 +119,6 @@ export default function PredictionHeroCard({
                 </>
               ) : (
                 <>
-                  <Sparkles
-                    className="h-4 w-4 text-brand-primary shrink-0"
-                    aria-hidden="true"
-                  />
                   <span>
                     {hasLatestForTarget
                       ? 'Perbarui Prediksi Besok'
@@ -146,17 +132,15 @@ export default function PredictionHeroCard({
             <div className="flex flex-wrap items-center gap-2">
               <Link
                 to="/riwayat"
-                className="inline-flex flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-xl bg-neutral-surface/90 px-3.5 py-2 text-[12px] font-semibold text-brand-secondary hover:bg-neutral-surface transition-colors shadow-2xs"
+                className="inline-flex flex-1 sm:flex-none items-center justify-center rounded-xl bg-neutral-surface/90 px-3.5 py-2 text-[12px] font-semibold text-brand-secondary hover:bg-neutral-surface transition-colors shadow-2xs"
               >
-                <History className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>Riwayat Prediksi</span>
+                Riwayat Prediksi
               </Link>
               <Link
                 to="/data-penjualan"
-                className="inline-flex flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-xl bg-neutral-surface/90 px-3.5 py-2 text-[12px] font-semibold text-brand-secondary hover:bg-neutral-surface transition-colors shadow-2xs"
+                className="inline-flex flex-1 sm:flex-none items-center justify-center rounded-xl bg-neutral-surface/90 px-3.5 py-2 text-[12px] font-semibold text-brand-secondary hover:bg-neutral-surface transition-colors shadow-2xs"
               >
-                <Database className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>Data Penjualan</span>
+                Data Penjualan
               </Link>
             </div>
           </div>
@@ -181,15 +165,14 @@ export default function PredictionHeroCard({
                     : 'Menghubungi layanan AI untuk menghitung rekomendasi besok'}
                 </span>
               </div>
-              <span className="inline-flex items-center gap-1 rounded-full bg-brand-yellow-soft px-2.5 py-1 text-[11.5px] font-bold text-brand-secondary font-mono">
-                <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
-                <span>{formatElapsedSeconds(elapsedSeconds)}</span>
+              <span className="inline-flex items-center rounded-full bg-brand-yellow-soft px-2.5 py-1 text-[11.5px] font-bold text-brand-secondary font-mono">
+                {formatElapsedSeconds(elapsedSeconds)}
               </span>
             </div>
             <p className="text-label-caption text-text-muted leading-5">
               {isPolling
-                ? 'Sistem otomatis memeriksa status setiap 5 detik hingga hasil selesai disimpan. Mohon tunggu sebentar dan jangan tutup halaman.'
-                : 'Proses forecast dan penyusunan ringkasan AI dapat memakan waktu hingga 90 detik (terutama bila layanan sedang menyala). Rekomendasi terakhir di bawah tetap aman.'}
+                ? 'Memeriksa status otomatis setiap 5 detik. Mohon tunggu.'
+                : 'Proses prediksi dapat memakan waktu hingga 90 detik.'}
             </p>
           </div>
         )}
@@ -220,12 +203,12 @@ export default function PredictionHeroCard({
                 <div className="flex flex-wrap items-center gap-2 min-w-0">
                   <p className="text-[13px] leading-5 font-semibold text-brand-secondary">
                     {readiness.data_ready
-                      ? `Data historis siap diprediksi (minimal ${formatInteger(readiness.required_days)} hari per produk terpenuhi)`
+                      ? `Data historis siap diprediksi (min. ${formatInteger(readiness.required_days)} hari terpenuhi).`
                       : readiness.blocking_code === 'NO_ACTIVE_PRODUCTS'
-                        ? 'Belum ada produk aktif untuk diprediksi.'
+                        ? 'Belum ada produk aktif.'
                         : isIncompleteHistory
                           ? 'Riwayat produk belum lengkap pada beberapa tanggal.'
-                          : `Data penjualan belum cukup untuk prediksi (butuh minimal ${formatInteger(readiness.required_days)} hari per produk)`}
+                          : `Data penjualan belum cukup (min. ${formatInteger(readiness.required_days)} hari per produk).`}
                   </p>
                   {isOperationallyFresh && (
                     <span className="rounded-full bg-brand-yellow-soft border border-brand-primary/60 px-2.5 py-0.5 text-[10.5px] font-bold text-brand-secondary shrink-0">
@@ -287,15 +270,13 @@ export default function PredictionHeroCard({
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-label-caption text-text-muted">
-                      Tambahkan catatan penjualan harian agar seluruh produk
-                      aktif memenuhi batas minimum riwayat.
+                      Lengkapi catatan penjualan harian untuk produk di atas.
                     </p>
                     <Link
                       to="/data-penjualan"
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-brand-secondary px-3.5 py-2 text-label-caption font-semibold text-neutral-surface hover:opacity-95 shrink-0"
+                      className="inline-flex items-center rounded-xl bg-brand-secondary px-3.5 py-2 text-label-caption font-semibold text-neutral-surface hover:opacity-95 shrink-0"
                     >
-                      <Database className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Lengkapi Data Penjualan</span>
+                      Lengkapi Data Penjualan
                     </Link>
                   </div>
                 </div>
@@ -305,18 +286,17 @@ export default function PredictionHeroCard({
             {!readiness.data_ready && isIncompleteHistory && (
               <div className="space-y-2.5 pt-2 border-t border-neutral-border/70">
                 <p className="text-[12px] leading-5 text-text-muted">
-                  Lengkapi catatan penjualan untuk pasangan produk dan tanggal
-                  berikut; isi nol hanya jika benar-benar tidak terjual.
+                  Lengkapi tanggal berikut (isi 0 hanya jika benar-benar tidak
+                  terjual).
                   {missingEntriesCount > 0 && (
                     <>
                       {' '}
                       <strong className="font-semibold text-brand-secondary">
-                        Total {formatInteger(missingEntriesCount)} catatan belum
-                        terisi
+                        Total {formatInteger(missingEntriesCount)} belum terisi
                       </strong>
                       {missingEntries.length > 0 &&
                         missingEntriesCount > missingEntries.length &&
-                        ` (menampilkan ${formatInteger(missingEntries.length)} pertama)`}
+                        ` (${formatInteger(missingEntries.length)} pertama)`}
                       .
                     </>
                   )}
@@ -356,10 +336,9 @@ export default function PredictionHeroCard({
                 <div className="flex justify-end">
                   <Link
                     to="/data-penjualan"
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-brand-secondary px-3.5 py-2 text-label-caption font-semibold text-neutral-surface hover:opacity-95"
+                    className="inline-flex items-center rounded-xl bg-brand-secondary px-3.5 py-2 text-label-caption font-semibold text-neutral-surface hover:opacity-95"
                   >
-                    <Database className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Lengkapi Data Penjualan</span>
+                    Lengkapi Data Penjualan
                   </Link>
                 </div>
               </div>
@@ -367,16 +346,10 @@ export default function PredictionHeroCard({
 
             {/* Catatan Umur / Kesegaran Data (data_age_days > 1 atau operational_ready === false) */}
             {(readiness.note || isHistoricalEvaluationOnly) && (
-              <div className="flex items-start gap-2 rounded-xl bg-brand-yellow-soft/80 border border-brand-primary/50 px-3 py-2 text-[12px] leading-5 text-brand-secondary">
-                <Info
-                  className="mt-0.5 h-3.5 w-3.5 shrink-0"
-                  aria-hidden="true"
-                />
-                <span>
-                  {readiness.note ||
-                    'Data historis belum segar untuk keputusan produksi harian. Prediksi tetap dapat dijalankan untuk evaluasi atau demo; perbarui penjualan terbaru untuk operasional harian.'}
-                </span>
-              </div>
+              <p className="rounded-xl bg-brand-yellow-soft/80 border border-brand-primary/50 px-3 py-2 text-[12px] leading-5 text-brand-secondary [overflow-wrap:anywhere]">
+                {readiness.note ||
+                  'Data historis belum segar; prediksi tetap bisa dijalankan untuk evaluasi.'}
+              </p>
             )}
           </div>
         )}

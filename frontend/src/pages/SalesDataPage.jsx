@@ -1,11 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  ArrowRight,
-  CheckCircle2,
-  FileSpreadsheet,
-  FileText,
-  SlidersHorizontal,
-} from 'lucide-react';
+import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import DeleteSaleModal from '../components/sales/DeleteSaleModal';
 import EditSaleModal from '../components/sales/EditSaleModal';
 import SalesBulkImportCard from '../components/sales/SalesBulkImportCard';
@@ -235,8 +229,7 @@ export default function SalesDataPage() {
             Pencatatan Data Penjualan
           </h1>
           <p className="text-body-regular text-text-muted">
-            Catat hasil produksi dan penjualan harian secara manual atau unggah
-            rekap file.
+            Catat penjualan harian secara manual atau unggah file CSV/XLSX.
           </p>
         </div>
 
@@ -262,13 +255,12 @@ export default function SalesDataPage() {
               role="tab"
               aria-selected={mobileTab === 'manual'}
               onClick={() => setMobileTab('manual')}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-full py-2.5 text-[12.5px] leading-4 transition-all cursor-pointer ${
+              className={`inline-flex items-center justify-center rounded-full py-2.5 text-[12.5px] leading-4 transition-all cursor-pointer ${
                 mobileTab === 'manual'
                   ? 'bg-brand-secondary text-neutral-surface font-semibold shadow-xs'
                   : 'text-brand-secondary/80 font-medium'
               }`}
             >
-              <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Input Manual</span>
             </button>
             <button
@@ -276,13 +268,12 @@ export default function SalesDataPage() {
               role="tab"
               aria-selected={mobileTab === 'import'}
               onClick={() => setMobileTab('import')}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-full py-2.5 text-[12.5px] leading-4 transition-all cursor-pointer ${
+              className={`inline-flex items-center justify-center rounded-full py-2.5 text-[12.5px] leading-4 transition-all cursor-pointer ${
                 mobileTab === 'import'
                   ? 'bg-brand-secondary text-neutral-surface font-semibold shadow-xs'
                   : 'text-brand-secondary/80 font-medium'
               }`}
             >
-              <FileText className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Unggah CSV/XLSX</span>
             </button>
           </div>
@@ -312,7 +303,7 @@ export default function SalesDataPage() {
       {/* Grid 2 Kolom Desktop (Manual Form 7 cols | Bulk Import 5 cols) & Tab Mobile */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div
-          className={`lg:col-span-7 ${
+          className={`min-w-0 lg:col-span-7 ${
             mobileTab === 'manual' ? 'block' : 'hidden lg:block'
           }`}
         >
@@ -348,7 +339,7 @@ export default function SalesDataPage() {
         </div>
 
         <div
-          className={`lg:col-span-5 ${
+          className={`min-w-0 lg:col-span-5 ${
             mobileTab === 'import' ? 'block' : 'hidden lg:block'
           }`}
         >
@@ -356,10 +347,7 @@ export default function SalesDataPage() {
 
           {/* Pintas Kembali ke Input Manual di Mobile */}
           <div className="mt-4 lg:hidden rounded-2xl border border-neutral-border bg-neutral-surface/70 p-3.5 flex items-center justify-between gap-2 text-[12px] text-text-muted">
-            <span className="inline-flex items-center gap-1.5">
-              <FileSpreadsheet className="h-4 w-4 text-brand-secondary" aria-hidden="true" />
-              <span>Ingin catat satu transaksi harian?</span>
-            </span>
+            <span>Catat satu transaksi harian?</span>
             <button
               type="button"
               onClick={() => setMobileTab('manual')}

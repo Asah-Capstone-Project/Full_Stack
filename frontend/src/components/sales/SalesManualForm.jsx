@@ -2,12 +2,8 @@ import { useMemo, useState } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
-  BarChart2,
-  Check,
   CheckCircle2,
-  ClipboardList,
   Loader2,
-  Store,
 } from 'lucide-react';
 import { ERROR_CODES, ERROR_MESSAGES } from '../../constants/errorCodes';
 import { getProductColor } from '../../constants/productColors';
@@ -179,7 +175,7 @@ export default function SalesManualForm({
         setFormError({
           code,
           message:
-            'Data untuk produk dan tanggal tersebut sudah tercatat. Silakan ubah baris terkait pada tabel riwayat di bawah bila perlu dikoreksi.',
+            'Data untuk produk dan tanggal ini sudah ada. Ubah baris terkait di tabel riwayat.',
           existingId,
         });
       } else {
@@ -204,21 +200,12 @@ export default function SalesManualForm({
     >
       {/* Header Kartu */}
       <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full md:rounded-xl bg-brand-primary md:bg-brand-yellow-soft text-brand-secondary">
-            <Store className="h-4 w-4 md:hidden" aria-hidden="true" />
-            <ClipboardList
-              className="hidden h-4 w-4 md:block"
-              aria-hidden="true"
-            />
-          </div>
-          <h2 className="text-heading-3 md:text-heading-2 text-brand-secondary truncate">
-            <span className="md:hidden">Input Penjualan Harian</span>
-            <span className="hidden md:inline">
-              Formulir Harian Produksi &amp; Penjualan
-            </span>
-          </h2>
-        </div>
+        <h2 className="text-heading-3 md:text-heading-2 text-brand-secondary truncate">
+          <span className="md:hidden">Input Penjualan Harian</span>
+          <span className="hidden md:inline">
+            Formulir Harian Produksi &amp; Penjualan
+          </span>
+        </h2>
 
         <span className="hidden md:inline-flex shrink-0 rounded-full bg-brand-primary px-3 py-1 text-[10.5px] leading-4 font-bold uppercase tracking-wider text-brand-secondary">
           MODE CEPAT
@@ -460,7 +447,7 @@ export default function SalesManualForm({
               name="total_amount"
               type="text"
               inputMode="decimal"
-              placeholder="Contoh: 660000 atau 660000.50"
+              placeholder="Contoh: 660000"
               value={values.total_amount}
               onChange={(event) =>
                 handleFieldChange('total_amount', event.target.value)
@@ -480,8 +467,7 @@ export default function SalesManualForm({
             </p>
           ) : (
             <p className="text-[11px] leading-4 text-text-muted">
-              Masukkan angka tanpa titik ribuan; gunakan titik untuk desimal
-              (maks. 2 angka desimal).
+              Tanpa titik ribuan; gunakan titik untuk desimal (maks. 2 angka).
             </p>
           )}
         </div>
@@ -494,29 +480,17 @@ export default function SalesManualForm({
               : 'border-brand-primary/65 bg-brand-yellow-soft'
           }`}
         >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span
-              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
-                wastePreview.status === 'invalid'
-                  ? 'bg-brand-accent text-neutral-surface'
-                  : 'bg-brand-primary text-brand-secondary'
-              }`}
-              aria-hidden="true"
-            >
-              <BarChart2 className="h-4 w-4" />
-            </span>
-            <div className="min-w-0">
-              <p className="text-[12.5px] leading-4 font-bold text-brand-secondary">
-                Perkiraan Sisa Produk (Otomatis)
-              </p>
-              <p className="text-[11px] leading-4 text-text-muted truncate">
-                {wastePreview.status === 'valid'
-                  ? `Dihitung dari Produksi (${formatInteger(wastePreview.produced)}) − Terjual (${formatInteger(wastePreview.sold)})`
-                  : wastePreview.status === 'invalid'
-                    ? 'Jumlah terjual melebihi jumlah produksi'
-                    : 'Kosongkan produksi bila tidak diketahui — sisa dihitung otomatis saat terisi'}
-              </p>
-            </div>
+          <div className="min-w-0">
+            <p className="text-[12.5px] leading-4 font-bold text-brand-secondary">
+              Perkiraan Sisa Produk
+            </p>
+            <p className="text-[11px] leading-4 text-text-muted">
+              {wastePreview.status === 'valid'
+                ? `Produksi (${formatInteger(wastePreview.produced)}) − Terjual (${formatInteger(wastePreview.sold)})`
+                : wastePreview.status === 'invalid'
+                  ? 'Jumlah terjual melebihi jumlah produksi'
+                  : 'Otomatis dihitung saat jumlah produksi diisi.'}
+            </p>
           </div>
 
           <span
@@ -546,10 +520,7 @@ export default function SalesManualForm({
               <span>Menyimpan Data...</span>
             </>
           ) : (
-            <>
-              <span>Simpan Data Penjualan</span>
-              <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
-            </>
+            <span>Simpan Data Penjualan</span>
           )}
         </button>
       </form>

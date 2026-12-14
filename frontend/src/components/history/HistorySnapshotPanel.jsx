@@ -1,12 +1,5 @@
 import { Link } from 'react-router-dom';
-import {
-  AlertCircle,
-  Database,
-  Info,
-  Loader2,
-  RefreshCw,
-  Sparkles,
-} from 'lucide-react';
+import { AlertCircle, Loader2, RefreshCw } from 'lucide-react';
 import { ERROR_CODES, ERROR_MESSAGES } from '../../constants/errorCodes';
 import {
   getProductColor,
@@ -69,17 +62,14 @@ export default function HistorySnapshotPanel({
 
   return (
     <div
-      className="rounded-[20px] border border-neutral-border/80 p-4 md:p-5 space-y-4"
+      className="min-w-0 overflow-hidden rounded-[20px] border border-neutral-border/80 p-4 md:p-5 space-y-4"
       style={{ backgroundColor: '#F5F2EC' }}
     >
       {/* Header Panel Snapshot */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="inline-flex items-center gap-2 text-brand-secondary">
-          <Database className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <h3 className="font-display text-[14px] md:text-[15px] leading-5 font-bold">
-            Snapshot Arsip Basis Data
-          </h3>
-        </div>
+        <h3 className="font-display text-[14px] md:text-[15px] leading-5 font-bold text-brand-secondary">
+          Snapshot Arsip Basis Data
+        </h3>
 
         <div className="flex flex-wrap items-center gap-2">
           {activeRun?.model_version && (
@@ -216,54 +206,39 @@ export default function HistorySnapshotPanel({
             </div>
 
             {/* Footer Info Historis & Aturan */}
-            <div className="pt-2.5 border-t border-neutral-border/70 flex flex-wrap items-start gap-1.5 text-[11px] leading-4 text-text-muted">
-              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>
-                Data historis:{' '}
-                <strong className="font-semibold text-brand-secondary">
-                  {activeRun?.history_start_date && activeRun?.history_end_date
-                    ? formatCompactDateRange(
-                        activeRun.history_start_date,
-                        activeRun.history_end_date,
-                      )
-                    : '—'}
-                </strong>
-                {activeRun?.recommendation_rule_version &&
-                  ` • Aturan: ${activeRun.recommendation_rule_version}`}
-              </span>
-            </div>
+            <p className="pt-2.5 border-t border-neutral-border/70 text-[11px] leading-4 text-text-muted [overflow-wrap:anywhere]">
+              Data historis:{' '}
+              <strong className="font-semibold text-brand-secondary">
+                {activeRun?.history_start_date && activeRun?.history_end_date
+                  ? formatCompactDateRange(
+                      activeRun.history_start_date,
+                      activeRun.history_end_date,
+                    )
+                  : '—'}
+              </strong>
+              {activeRun?.recommendation_rule_version &&
+                ` • Aturan: ${activeRun.recommendation_rule_version}`}
+            </p>
           </div>
 
           {/* Kartu Kanan: Penjelasan Tersimpan (AI / Template Cadangan) atau Info Gagal/Proses */}
-          <div className="lg:col-span-7 rounded-2xl border border-neutral-border/75 bg-neutral-surface p-4 md:p-5 flex flex-col justify-between gap-3.5">
+          <div className="min-w-0 lg:col-span-7 rounded-2xl border border-neutral-border/75 bg-neutral-surface p-4 md:p-5 flex flex-col justify-between gap-3.5">
             {activeRun?.status === 'succeeded' ? (
               <>
-                <div className="space-y-3">
+                <div className="space-y-3 min-w-0">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="inline-flex items-center gap-2">
-                      <span
-                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-yellow-soft text-brand-secondary"
-                        aria-hidden="true"
-                      >
-                        {isFallback ? (
-                          <Info className="h-3.5 w-3.5" />
-                        ) : (
-                          <Sparkles className="h-3.5 w-3.5" />
-                        )}
-                      </span>
-                      <h4 className="font-display text-[13.5px] font-bold text-brand-secondary">
-                        {isFallback
-                          ? 'Penjelasan Tersimpan (Template Cadangan)'
-                          : 'Penjelasan Tersimpan (AI)'}
-                      </h4>
-                    </div>
+                    <h4 className="font-display text-[13.5px] font-bold text-brand-secondary">
+                      {isFallback
+                        ? 'Penjelasan Tersimpan (Template Cadangan)'
+                        : 'Penjelasan Tersimpan (AI)'}
+                    </h4>
 
-                    <span className="rounded-full border border-neutral-border bg-neutral-bg px-2.5 py-0.5 text-[10.5px] font-semibold text-text-muted">
+                    <span className="shrink-0 rounded-full border border-neutral-border bg-neutral-bg px-2.5 py-0.5 text-[10.5px] font-semibold text-text-muted">
                       Snapshot Permanen
                     </span>
                   </div>
 
-                  <p className="text-[13.5px] leading-[22px] text-text-primary whitespace-pre-line">
+                  <p className="text-[13.5px] leading-[22px] text-text-primary whitespace-pre-line [overflow-wrap:anywhere]">
                     {explanationText}
                   </p>
                 </div>
@@ -271,7 +246,7 @@ export default function HistorySnapshotPanel({
                 {/* Metadata Kualitas Data Riil (Halus di Baris Bawah Kartu) */}
                 {(qualityMetaParts.length > 0 || showQualityNote) && (
                   <div
-                    className="pt-3 border-t border-neutral-border/70 space-y-1 text-[11px] leading-4 text-text-muted"
+                    className="pt-3 border-t border-neutral-border/70 space-y-1 text-[11px] leading-4 text-text-muted [overflow-wrap:anywhere]"
                     title={
                       inferredZeroEntries > 0 && observedEntries !== null
                         ? `Observasi aktual: ${formatInteger(observedEntries)}, nol asumsi DS: ${formatInteger(inferredZeroEntries)}`
@@ -290,7 +265,7 @@ export default function HistorySnapshotPanel({
             ) : activeRun?.status === 'failed' ? (
               <div className="flex flex-col justify-between gap-4 h-full">
                 <div className="rounded-xl border border-brand-accent/25 bg-brand-accent/8 p-4 space-y-2 text-brand-accent">
-                  <div className="flex items-start gap-2.5">
+                  <div className="flex items-start gap-2.5 min-w-0">
                     <AlertCircle
                       className="mt-0.5 h-4 w-4 shrink-0"
                       aria-hidden="true"
@@ -299,14 +274,14 @@ export default function HistorySnapshotPanel({
                       <p className="text-[13px] font-bold">
                         Alasan Kegagalan Prediksi
                       </p>
-                      <p className="text-[12.5px] leading-5 opacity-95">
+                      <p className="text-[12.5px] leading-5 opacity-95 [overflow-wrap:anywhere]">
                         {activeRun.error_code
                           ? ERROR_MESSAGES[activeRun.error_code] ||
                             'Proses prediksi tidak dapat diselesaikan.'
                           : 'Proses prediksi tidak dapat diselesaikan.'}
                       </p>
                       {activeRun.error_code && (
-                        <span className="inline-block rounded-lg bg-neutral-surface border border-brand-accent/25 px-2.5 py-0.5 font-mono text-[11px] font-semibold">
+                        <span className="inline-block max-w-full rounded-lg bg-neutral-surface border border-brand-accent/25 px-2.5 py-0.5 font-mono text-[11px] font-semibold break-all">
                           Kode: {activeRun.error_code}
                         </span>
                       )}
@@ -317,13 +292,9 @@ export default function HistorySnapshotPanel({
                 <div>
                   <Link
                     to="/prediksi"
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-brand-secondary px-4 py-2 text-[12px] font-semibold text-neutral-surface hover:opacity-95"
+                    className="inline-flex items-center rounded-xl bg-brand-secondary px-4 py-2 text-[12px] font-semibold text-neutral-surface hover:opacity-95"
                   >
-                    <Sparkles
-                      className="h-3.5 w-3.5 text-brand-primary"
-                      aria-hidden="true"
-                    />
-                    <span>Buat Prediksi Baru</span>
+                    Buat Prediksi Baru
                   </Link>
                 </div>
               </div>
