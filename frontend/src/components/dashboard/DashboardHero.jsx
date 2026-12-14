@@ -113,89 +113,93 @@ export default function DashboardHero({
       aria-label="Ringkasan utama dashboard"
       className="rounded-[24px] lg:rounded-[28px] bg-brand-primary p-5 md:p-7 lg:p-8"
     >
-      <div className="space-y-5">
-        {/* Sapaan & CTA */}
-        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-          <div className="space-y-1.5 min-w-0">
-            <h1 className="font-display text-[26px] leading-[32px] md:text-[32px] md:leading-[38px] lg:text-[36px] lg:leading-[42px] font-bold tracking-tight text-brand-secondary break-words">
-              Halo, {displayName}
-            </h1>
-            <p className="text-[13px] leading-[19px] md:text-body-regular text-brand-secondary/85">
-              {formatFullDateWita()}
-              {lastSyncTime && ` • Sinkron ${lastSyncTime}`}
-            </p>
-          </div>
-
-          <Link
-            to="/prediksi"
-            className="inline-flex w-full md:w-auto items-center justify-center gap-2 rounded-xl bg-brand-secondary px-5 py-3 text-body-medium font-semibold text-neutral-surface transition-opacity hover:opacity-95 shrink-0"
-          >
-            <span>Minta Prediksi Besok</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
+      {/*
+        Mobile : sapaan -> produk terlaris -> tombol prediksi -> KPI
+        Desktop: sapaan (kiri) + tombol (kanan) -> KPI -> produk terlaris
+      */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_auto] md:gap-5">
+        <div className="space-y-1.5 min-w-0 md:col-start-1 md:row-start-1">
+          <h1 className="font-display text-[26px] leading-[32px] md:text-[32px] md:leading-[38px] lg:text-[36px] lg:leading-[42px] font-bold tracking-tight text-brand-secondary break-words">
+            Halo, {displayName}
+          </h1>
+          <p className="text-[13px] leading-[19px] md:text-body-regular text-brand-secondary/85">
+            {formatFullDateWita()}
+            {lastSyncTime && ` • Sinkron ${lastSyncTime}`}
+          </p>
         </div>
 
-        {/* KPI */}
-        {summaryState.error ? (
-          <div
-            role="alert"
-            className="rounded-2xl bg-neutral-surface p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
-          >
-            <div className="flex items-start gap-2.5 text-brand-accent">
-              <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
-              <div className="space-y-0.5">
-                <p className="text-body-medium font-semibold">Gagal memuat ringkasan</p>
-                <p className="text-label-caption text-text-muted">
-                  {summaryState.error.message}
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={onRetrySummary}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-secondary px-3.5 py-2 text-label-caption font-semibold text-neutral-surface hover:opacity-90 cursor-pointer shrink-0"
-            >
-              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Coba Lagi</span>
-            </button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 md:gap-3">
-            {summaryState.loading ? (
-              [0, 1, 2, 3].map((i) => <KpiSkeleton key={i} />)
-            ) : (
-              <>
-                <KpiCard
-                  label="Total terjual"
-                  value={formatInteger(totalSold)}
-                  unit="pcs"
-                  note={topProduct ? `${topProduct.product_name} memimpin` : periodLabel}
-                />
-                <KpiCard
-                  label="Sisa produk"
-                  value={totalWaste !== null ? formatInteger(totalWaste) : '—'}
-                  unit={totalWaste !== null ? 'pcs' : null}
-                  badge={wasteBadge}
-                  note={wasteNote}
-                />
-                <KpiCard
-                  label="Total pendapatan"
-                  value={formatRupiah(totalRevenue)}
-                  note={periodLabel}
-                />
-                <KpiCard
-                  label="Kelengkapan data"
-                  value={completeness !== null ? formatPercent(completeness) : '—'}
-                  note={`${formatInteger(recorded)} / ${formatInteger(expected)} catatan`}
-                />
-              </>
-            )}
-          </div>
-        )}
-
         {/* Produk terlaris */}
-        <div className="flex items-center justify-center md:justify-start rounded-xl bg-neutral-surface/90 px-3.5 py-2 text-[12px] leading-4 text-brand-secondary w-fit max-w-full mx-auto md:mx-0">
+        <div className="w-fit max-w-full rounded-xl bg-neutral-surface/90 px-3.5 py-2 text-[12px] leading-4 text-brand-secondary md:col-span-2 md:row-start-3">
           <TopProduct product={topProduct} loading={topProductsState.loading} />
+        </div>
+
+        {/* Tombol prediksi */}
+        <Link
+          to="/prediksi"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-secondary px-5 py-3 text-body-medium font-semibold text-neutral-surface transition-opacity hover:opacity-95 md:w-auto md:col-start-2 md:row-start-1 md:self-start"
+        >
+          <span>Minta Prediksi Besok</span>
+          <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+        </Link>
+
+        {/* KPI */}
+        <div className="md:col-span-2 md:row-start-2">
+          {summaryState.error ? (
+            <div
+              role="alert"
+              className="rounded-2xl bg-neutral-surface p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+            >
+              <div className="flex items-start gap-2.5 text-brand-accent">
+                <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
+                <div className="space-y-0.5">
+                  <p className="text-body-medium font-semibold">Gagal memuat ringkasan</p>
+                  <p className="text-label-caption text-text-muted">
+                    {summaryState.error.message}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={onRetrySummary}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-secondary px-3.5 py-2 text-label-caption font-semibold text-neutral-surface hover:opacity-90 cursor-pointer shrink-0"
+              >
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Coba Lagi</span>
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 md:gap-3">
+              {summaryState.loading ? (
+                [0, 1, 2, 3].map((i) => <KpiSkeleton key={i} />)
+              ) : (
+                <>
+                  <KpiCard
+                    label="Total terjual"
+                    value={formatInteger(totalSold)}
+                    unit="pcs"
+                    note={topProduct ? `${topProduct.product_name} memimpin` : periodLabel}
+                  />
+                  <KpiCard
+                    label="Sisa produk"
+                    value={totalWaste !== null ? formatInteger(totalWaste) : '—'}
+                    unit={totalWaste !== null ? 'pcs' : null}
+                    badge={wasteBadge}
+                    note={wasteNote}
+                  />
+                  <KpiCard
+                    label="Total pendapatan"
+                    value={formatRupiah(totalRevenue)}
+                    note={periodLabel}
+                  />
+                  <KpiCard
+                    label="Kelengkapan data"
+                    value={completeness !== null ? formatPercent(completeness) : '—'}
+                    note={`${formatInteger(recorded)} / ${formatInteger(expected)} catatan`}
+                  />
+                </>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </section>
