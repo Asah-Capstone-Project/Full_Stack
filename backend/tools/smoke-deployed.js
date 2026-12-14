@@ -106,8 +106,10 @@ if (authenticated) {
     expect(Number.isInteger(d.required_days) && d.required_days > 0, 'Invalid required history days');
     expect(d.products.every((p) => Number.isInteger(p.recorded_days) && p.recorded_days >= 0
       && p.required_days === d.required_days && p.missing_days === Math.max(0, p.required_days - p.recorded_days)
-      && p.data_ready === (p.recorded_days >= p.required_days)), 'Inconsistent per-product readiness');
-    const blockingCode = !d.products.length ? 'NO_ACTIVE_PRODUCTS' : d.products.some((p) => !p.data_ready) ? 'INSUFFICIENT_HISTORY' : null;
+      && p.data_ready === (p.recorded_days >= p.required_days && p.missing_product_dates === 0)), 'Inconsistent per-product readiness');
+    const blockingCode = !d.products.length ? 'NO_ACTIVE_PRODUCTS'
+      : d.products.some((p) => p.recorded_days < p.required_days) ? 'INSUFFICIENT_HISTORY'
+      : d.products.some((p) => p.missing_product_dates > 0) ? 'INCOMPLETE_HISTORY' : null;
     expect(d.blocking_code === blockingCode && d.data_ready === (blockingCode === null), 'Inconsistent overall readiness');
   });
   for (const path of ['summary', 'sales-trend', 'waste', 'top-products', 'prediction-evaluation', 'insights']) {
