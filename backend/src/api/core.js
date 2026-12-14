@@ -18,6 +18,10 @@ export const addDays = (s, n) =>
   new Date(Date.parse(`${s}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 export const today = (zone = 'Asia/Makassar', now = new Date()) =>
   new Intl.DateTimeFormat('en-CA', { timeZone: zone }).format(now);
+const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+// Tanggal ISO ke format tampilan, misalnya 2026-10-31 menjadi 31 Okt 2026.
+export const formatTanggal = (s) =>
+  `${Number(s.slice(8, 10))} ${BULAN[Number(s.slice(5, 7)) - 1]} ${s.slice(0, 4)}`;
 export const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000) + 1;
 export const dateRange = (a, b) =>
   Array.from({ length: daysBetween(a, b) }, (_, i) => addDays(a, i));

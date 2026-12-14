@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ApiError, today, addDays } from '../src/api/core.js';
+import { ApiError, today, addDays, formatTanggal } from '../src/api/core.js';
 import { SalesService } from '../src/api/sales.js';
 import { ImportsService, HEADERS } from '../src/api/imports.js';
 import { makeWorkbook } from '../src/api/xlsx.js';
@@ -130,7 +130,7 @@ test('historical forecasts persist quality metadata and disclose old dates even 
   assert.equal(result.status, 201); assert.equal(result.data.explanation.source, 'ai');
   assert.equal(result.data.data_quality.operational_ready, false);
   assert.equal(result.data.data_quality.observed_entries, 14);
-  assert(result.data.explanation.text.includes(state.historyLatest));
+  assert(result.data.explanation.text.includes(formatTanggal(state.historyLatest)));
   assert.equal(state.run.input_snapshot.data_quality.data_fresh, false);
 });
 test('forecast and snapshots retain unknown production; explanation never treats it as zero waste', async () => {

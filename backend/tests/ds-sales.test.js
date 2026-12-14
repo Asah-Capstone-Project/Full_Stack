@@ -138,7 +138,7 @@ test('historical DS remains usable without moving its dates; age is disclosed', 
   const readiness = assessPredictionHistory(payload, 7);
   assert.equal(readiness.data_ready, true);
   assert.equal(readiness.data_age_days, 32);
-  assert.match(readiness.note, /2026-10-31/);
+  assert.match(readiness.note, /31 Okt 2026/);
 });
 
 test('bundled DS findings resolve real product IDs and respect product/date filters', async () => {

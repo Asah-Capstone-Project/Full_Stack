@@ -1,4 +1,4 @@
-import { today, addDays, daysBetween, transaction } from './core.js';
+import { today, addDays, daysBetween, formatTanggal, transaction } from './core.js';
 
 // Both the diagnostic endpoint and prediction creation use this same snapshot.
 export async function loadPredictionHistory(db, config, now = new Date()) {
@@ -107,7 +107,11 @@ export function assessPredictionHistory(payload, requiredDays) {
     data_age_days: payload.data_age_days ?? null,
     note:
       products.some((p) => p.data_age_days > 1)
-        ? `Riwayat produk paling lama terakhir dicatat ${oldestProductDate}; rekomendasi menggunakan data lama. Tambahkan penjualan terbaru sebelum dipakai untuk keputusan produksi.`
+        ? `${
+            products.every((p) => p.latest_sale_date === oldestProductDate)
+              ? 'Data penjualan terakhir tercatat'
+              : 'Ada produk yang data penjualan terakhirnya tercatat'
+          } ${formatTanggal(oldestProductDate)}, jadi rekomendasi memakai data lama. Tambahkan penjualan terbaru sebelum dipakai untuk keputusan produksi.`
         : null,
   };
 }

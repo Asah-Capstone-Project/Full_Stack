@@ -58,7 +58,7 @@ test('historical DS remains technically ready while freshness and inferred zero 
   assert.equal(result.data_ready, true); assert.equal(result.data_fresh, false); assert.equal(result.operational_ready, false);
   assert.equal(result.products[0].inferred_zero_days, 1); assert.equal(result.products[0].observed_days, 13);
   assert.equal(result.products[0].data_age_days, 38);
-  assert.match(result.note, /2026-10-31/);
+  assert.equal(result.note, 'Data penjualan terakhir tercatat 31 Okt 2026, jadi rekomendasi memakai data lama. Tambahkan penjualan terbaru sebelum dipakai untuk keputusan produksi.');
 });
 
 test('readiness reports no products and rolls back a failed history query', async () => {
