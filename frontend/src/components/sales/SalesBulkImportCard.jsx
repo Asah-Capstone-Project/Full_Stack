@@ -207,45 +207,34 @@ export default function SalesBulkImportCard({ onImported }) {
       </div>
 
       {/* Tombol Unduh Template (XLSX Utama, CSV Sekunder) */}
-      <div className="space-y-2">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-          <button
-            type="button"
-            onClick={() => handleDownloadTemplate('xlsx')}
-            disabled={Boolean(downloadingFormat)}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-primary px-4 py-2.5 text-[12.5px] font-bold text-brand-secondary shadow-2xs hover:opacity-95 transition-opacity cursor-pointer disabled:opacity-60"
-          >
-            {downloadingFormat === 'xlsx' ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" aria-hidden="true" />
-            ) : (
-              <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            )}
-            <span>Unduh Template Excel (.xlsx)</span>
-          </button>
+      <div className="flex flex-col sm:flex-row gap-2">
+        <button
+          type="button"
+          onClick={() => handleDownloadTemplate('xlsx')}
+          disabled={Boolean(downloadingFormat)}
+          className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-primary px-4 py-2.5 text-[12.5px] font-bold text-brand-secondary shadow-2xs hover:opacity-95 transition-opacity cursor-pointer disabled:opacity-60"
+        >
+          {downloadingFormat === 'xlsx' ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" aria-hidden="true" />
+          ) : (
+            <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          )}
+          <span>Unduh Template Excel (.xlsx)</span>
+        </button>
 
-          <button
-            type="button"
-            onClick={() => handleDownloadTemplate('csv')}
-            disabled={Boolean(downloadingFormat)}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-surface px-3.5 py-2.5 text-[12px] font-medium text-text-muted hover:text-brand-secondary hover:bg-neutral-bg transition-colors cursor-pointer disabled:opacity-60 shrink-0"
-          >
-            {downloadingFormat === 'csv' && (
-              <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" aria-hidden="true" />
-            )}
-            <span>Format CSV</span>
-          </button>
-        </div>
-
-        <p className="text-[11.5px] leading-4 text-text-muted">
-          Gunakan template Excel agar pengisian data lebih mudah.
-          Tersedia pilihan jenis pesanan dan petunjuk pengisian.
-        </p>
-
-        {templateError && (
-          <p className="text-label-caption text-brand-accent [overflow-wrap:anywhere]">
-            {templateError}
-          </p>
-        )}
+        <button
+          type="button"
+          onClick={() => handleDownloadTemplate('csv')}
+          disabled={Boolean(downloadingFormat)}
+          className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-surface px-4 py-2.5 text-[12.5px] font-medium text-text-muted hover:text-brand-secondary hover:bg-neutral-bg transition-colors cursor-pointer disabled:opacity-60"
+        >
+          {downloadingFormat === 'csv' ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" aria-hidden="true" />
+          ) : (
+            <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          )}
+          <span>Unduh Template CSV</span>
+        </button>
       </div>
 
       {/* Area Drag-and-Drop / Pilih File */}
