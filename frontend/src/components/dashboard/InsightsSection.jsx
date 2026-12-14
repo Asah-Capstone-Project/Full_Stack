@@ -50,7 +50,7 @@ export default function InsightsSection({
   onRetry,
 }) {
   const insights = insightsState.data;
-  const items = Array.isArray(insights?.items) ? insights.items : [];
+  const items = Array.isArray(insights?.items) ? insights.items.filter((item) => item.category !== 'sisa') : [];
 
   return (
     <section aria-label="Ringkasan temuan dan saran bisnis" className="space-y-4">
