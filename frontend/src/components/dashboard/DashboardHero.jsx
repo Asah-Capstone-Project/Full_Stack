@@ -114,7 +114,7 @@ export default function DashboardHero({
       className="rounded-[24px] lg:rounded-[28px] bg-brand-primary p-5 md:p-7 lg:p-8"
     >
       {/*
-        Mobile : sapaan -> produk terlaris -> tombol prediksi -> KPI
+        Mobile : sapaan -> produk terlaris -> KPI -> tombol prediksi
         Desktop: sapaan (kiri) + tombol (kanan) -> KPI -> produk terlaris
       */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_auto] md:gap-5">
@@ -132,15 +132,6 @@ export default function DashboardHero({
         <div className="w-fit max-w-full rounded-xl bg-neutral-surface/90 px-3.5 py-2 text-[12px] leading-4 text-brand-secondary md:col-span-2 md:row-start-3">
           <TopProduct product={topProduct} loading={topProductsState.loading} />
         </div>
-
-        {/* Tombol prediksi */}
-        <Link
-          to="/prediksi"
-          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-secondary px-5 py-3 text-body-medium font-semibold text-neutral-surface transition-opacity hover:opacity-95 md:w-auto md:col-start-2 md:row-start-1 md:self-start"
-        >
-          <span>Minta Prediksi Besok</span>
-          <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-        </Link>
 
         {/* KPI */}
         <div className="md:col-span-2 md:row-start-2">
@@ -201,6 +192,15 @@ export default function DashboardHero({
             </div>
           )}
         </div>
+
+        {/* Tombol prediksi */}
+        <Link
+          to="/prediksi"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-secondary px-5 py-3 text-body-medium font-semibold text-neutral-surface transition-opacity hover:opacity-95 md:w-auto md:col-start-2 md:row-start-1 md:self-start"
+        >
+          <span>Minta Prediksi Besok</span>
+          <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+        </Link>
       </div>
     </section>
   );
