@@ -119,8 +119,8 @@ export async function deleteSale(id) {
   await axiosClient.delete(`/sales/${id}`);
 }
 
-export async function downloadSalesTemplate(format = 'csv') {
-  const safeFormat = format === 'xlsx' ? 'xlsx' : 'csv';
+export async function downloadSalesTemplate(format = 'xlsx') {
+  const safeFormat = format === 'csv' ? 'csv' : 'xlsx';
 
   try {
     const response = await axiosClient.get('/sales/template', {
