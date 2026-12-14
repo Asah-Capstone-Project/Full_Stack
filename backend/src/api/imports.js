@@ -86,33 +86,84 @@ export function parseCsv(buffer) {
 
 export async function makeTemplate(format, products) {
   if (format === 'csv') return Buffer.from(`${DS_HEADERS.join(',')}\n`);
+  const names = products.map((p) => p.name);
   return makeWorkbook([
-    { name: 'Penjualan', rows: [DS_HEADERS] },
+    {
+      name: 'Penjualan',
+      freezeHeader: true,
+      columns: [
+        { width: 18, style: 'date' },
+        { width: 34, style: 'text' },
+        { width: 18, style: 'text' },
+        { width: 16, style: 'integer' },
+        { width: 16, style: 'money' },
+      ],
+      rows: [DS_HEADERS.map((v) => ({ v, s: 'header' }))],
+      validations: [
+        // Daftar nama hanya saran; nama varian tetap boleh diketik.
+        { range: 'B2:B10001', list: names, strict: false },
+        {
+          range: 'C2:C10001',
+          list: ['Reguler', 'Promo/Hampers'],
+          strict: true,
+          errorTitle: 'Kategori tidak dikenal',
+          error: 'Pilih Reguler atau Promo/Hampers.',
+        },
+      ],
+    },
     {
       name: 'Petunjuk',
+      columns: [{ width: 20 }, { width: 62 }, { width: 16 }, { width: 16 }, { width: 14 }],
       rows: [
-        ['Kolom', 'Aturan'],
-        ['tanggal_transaksi', 'YYYY-MM-DD; tidak di masa depan'],
         [
-          'nama_produk',
-          `Nama produk atau varian yang diawali ${products.map((p) => p.name).join(', ')}`,
-        ],
-        ['kategori_order', 'Reguler atau Promo/Hampers; hanya Reguler yang dihitung'],
-        ['jumlah_terjual', 'Bilangan bulat >= 0'],
-        ['total_harga', 'Desimal tanpa pemisah ribuan; maksimal 2 angka desimal'],
-        [
-          'Varian',
-          'Varian satu produk pada tanggal yang sama dijumlahkan, misalnya Banana Strudel Choco dan Banana Strudel Choco Cheese',
+          { v: 'Kolom', s: 'header' },
+          { v: 'Cara mengisi', s: 'header' },
         ],
         [
-          'Produk tidak ditulis',
-          'Produk yang tidak ada di file pada tanggal yang tercatat dianggap 0 terjual',
+          { v: 'tanggal_transaksi', s: 'wrap' },
+          {
+            v: 'Tanggal penjualan, format YYYY-MM-DD. Tidak boleh tanggal yang akan datang.',
+            s: 'wrap',
+          },
         ],
-        ['Duplikat', 'Satu baris per nama produk, kategori, dan tanggal; formula tidak diterima'],
         [
-          'Jumlah produksi',
-          'Tidak ada di template ini; isi lewat formulir atau ubah data penjualan setelah impor',
+          { v: 'nama_produk', s: 'wrap' },
+          {
+            v: `${names.join(', ')}, atau nama variannya, misalnya Banana Strudel Choco Cheese. Varian pada tanggal yang sama dijumlahkan.`,
+            s: 'wrap',
+          },
         ],
+        [
+          { v: 'kategori_order', s: 'wrap' },
+          {
+            v: 'Reguler atau Promo/Hampers. Hanya Reguler yang dihitung untuk prediksi.',
+            s: 'wrap',
+          },
+        ],
+        [
+          { v: 'jumlah_terjual', s: 'wrap' },
+          { v: 'Jumlah terjual dalam pcs, bilangan bulat 0 atau lebih.', s: 'wrap' },
+        ],
+        [
+          { v: 'total_harga', s: 'wrap' },
+          { v: 'Total rupiah untuk baris tersebut, tanpa titik ribuan.', s: 'wrap' },
+        ],
+        [],
+        [{ v: 'Catatan', s: 'bold' }],
+        ['Satu baris untuk satu nama produk, kategori, dan tanggal. Rumus tidak diterima.'],
+        [
+          'Produk yang tidak ditulis pada tanggal yang ada di file dianggap tidak terjual pada tanggal itu.',
+        ],
+        [
+          'Jumlah produksi tidak diisi di sini. Isi lewat formulir atau menu ubah data setelah unggah.',
+        ],
+        ['Hanya sheet Penjualan yang dibaca saat unggah.'],
+        [],
+        [{ v: 'Contoh pengisian', s: 'bold' }],
+        DS_HEADERS.map((v) => ({ v, s: 'header' })),
+        ['2026-12-01', 'Banana Strudel Choco Cheese', 'Reguler', '3', '210000'],
+        ['2026-12-01', 'Banana Nugget', 'Reguler', '2', '60000'],
+        ['2026-12-01', 'Ayu Hampers', 'Promo/Hampers', '1', '145000'],
       ],
     },
   ]);

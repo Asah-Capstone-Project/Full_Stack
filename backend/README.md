@@ -159,7 +159,7 @@ View `v_prediction_evaluation` memasangkan prediksi dengan penjualan aktual untu
 
 ## Format file penjualan
 
-Unduh template dari `GET /sales/template?format=csv` atau `format=xlsx`. Header template mengikuti format dataset tim DS:
+Unduh template dari `GET /sales/template?format=xlsx` atau `format=csv`. Untuk Excel, pakai versi XLSX: kolomnya sudah terpisah, tanggal dan angka sudah berformat, kategori dan nama produk punya pilihan, dan sheet Petunjuk berisi contoh. Versi CSV memakai pemisah koma, sehingga di Excel berbahasa Indonesia isinya bisa tampil dalam satu kolom. Header template mengikuti format dataset tim DS:
 
 ```text
 tanggal_transaksi,nama_produk,kategori_order,jumlah_terjual,total_harga

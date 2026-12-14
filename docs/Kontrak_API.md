@@ -471,7 +471,7 @@ tanggal_transaksi,nama_produk,kategori_order,jumlah_terjual,total_harga
 Kode error: `401 UNAUTHORIZED`, `403 ACCOUNT_INACTIVE`, `400 VALIDATION_FAILED`
 
 - Front-end mengunduh lewat Axios dengan responseType blob karena butuh header Authorization.
-- CSV hanya berisi header. XLSX berisi header dan sheet Petunjuk berisi aturan kolom.
+- CSV hanya berisi header dengan pemisah koma. XLSX berisi sheet Penjualan (judul kolom dibekukan, format tanggal dan angka, pilihan kategori dan nama produk) dan sheet Petunjuk berisi cara mengisi serta contoh. Saat unggah, hanya sheet Penjualan yang dibaca.
 - `nama_produk` boleh berupa nama varian yang diawali nama produk master, misalnya `Banana Strudel Choco Cheese`. Huruf besar dan kecil tidak dibedakan.
 - `kategori_order` bernilai `Reguler` atau `Promo/Hampers`. Hanya `Reguler` yang disimpan.
 - Template tidak memuat jumlah produksi. Produksi diisi lewat `POST /sales` atau `PATCH /sales/{id}` setelah impor.

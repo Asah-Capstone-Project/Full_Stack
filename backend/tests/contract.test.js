@@ -66,6 +66,10 @@ test('CSV and XLSX templates use the five DS headers and no sample sales', async
   assert.equal((await makeTemplate('csv', [product])).toString(), `${DS_HEADERS.join(',')}\n`);
   const file = await makeTemplate('xlsx', [product]); assert.deepEqual(workbookRows(file, 10000), [{ row: 1, cells: DS_HEADERS }]);
   assert.match(readZip(file).get('xl/workbook.xml').toString(), /Petunjuk/);
+  const sheet = readZip(file).get('xl/worksheets/sheet1.xml').toString();
+  assert.match(sheet, /state="frozen"/);
+  assert.match(sheet, /sqref="C2:C10001"><formula1>"Reguler,Promo\/Hampers"/);
+  assert.match(readZip(file).get('xl/styles.xml').toString(), /yyyy\\-mm\\-dd/);
 });
 test('XLSX roundtrip preserves decimals and rejects forged ZIP lengths and CRC', () => {
   const file = makeWorkbook([{ name: 'Penjualan', rows: [HEADERS, ['2026-01-01', 'Banana Strudel', '4', '1000.05', '6']] }]);
