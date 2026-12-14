@@ -25,6 +25,7 @@ import {
   addDaysIso,
   DASHBOARD_PERIOD_PRESETS,
   formatCompactDateRange,
+  formatShortDateWita,
   getTodayWitaIso,
   toSafeNumber,
 } from '../utils/formatters';
@@ -283,6 +284,20 @@ export default function DashboardPage() {
     );
   }, [sections]);
 
+  const lastSaleDate = lastUpdate?.last_sale_date || null;
+
+  const handleJumpToLatestData = useCallback(() => {
+    if (!lastSaleDate) {
+      return;
+    }
+    const targetTo = lastSaleDate > todayIso ? todayIso : lastSaleDate;
+    const targetFrom = addDaysIso(targetTo, -29);
+    markAllLoading();
+    setPeriodPreset('custom');
+    setDateFrom(targetFrom);
+    setDateTo(targetTo);
+  }, [lastSaleDate, todayIso, markAllLoading]);
+
   const isPeriodCompletelyEmpty = useMemo(() => {
     if (sections.summary.loading || sections.summary.error) {
       return false;
@@ -341,26 +356,46 @@ export default function DashboardPage() {
         dateFrom={dateFrom}
         dateTo={dateTo}
         maxDateIso={todayIso}
+        lastSaleDate={lastSaleDate}
         onApplyCustomRange={handleApplyCustomRange}
       />
 
-      {/* Empty State Pintas ke Data Penjualan bila belum ada catatan pada periode terpilih */}
+      {/* Empty State Pintas ke Data Terakhir atau Data Penjualan bila belum ada catatan pada periode terpilih */}
       {isPeriodCompletelyEmpty && (
         <div className="rounded-2xl border border-brand-primary bg-brand-yellow-soft px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="space-y-0.5 text-brand-secondary min-w-0">
             <p className="text-body-medium font-semibold">
-              Belum ada data penjualan pada filter ini
+              {lastSaleDate
+                ? 'Belum ada transaksi pada rentang tanggal ini'
+                : 'Belum ada data penjualan pada filter ini'}
             </p>
             <p className="text-label-caption text-brand-secondary/80">
-              Catat penjualan atau unggah CSV/XLSX agar grafik terisi.
+              {lastSaleDate
+                ? `Data penjualan terakhir tercatat pada ${formatShortDateWita(lastSaleDate)}.`
+                : 'Catat penjualan atau unggah CSV/XLSX agar grafik terisi.'}
             </p>
           </div>
-          <Link
-            to="/data-penjualan"
-            className="inline-flex items-center justify-center rounded-xl bg-brand-secondary px-4 py-2 text-label-caption font-semibold text-neutral-surface hover:opacity-95 shrink-0"
-          >
-            Ke Data Penjualan
-          </Link>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {lastSaleDate && (
+              <button
+                type="button"
+                onClick={handleJumpToLatestData}
+                className="inline-flex items-center justify-center rounded-xl bg-brand-secondary px-4 py-2 text-label-caption font-semibold text-neutral-surface hover:opacity-95 cursor-pointer"
+              >
+                Lihat 30 hari terakhir berdata
+              </button>
+            )}
+            <Link
+              to="/data-penjualan"
+              className={`inline-flex items-center justify-center rounded-xl px-4 py-2 text-label-caption font-semibold ${
+                lastSaleDate
+                  ? 'border border-brand-secondary/25 bg-neutral-surface text-brand-secondary hover:bg-neutral-bg'
+                  : 'bg-brand-secondary text-neutral-surface hover:opacity-95'
+              }`}
+            >
+              Ke Data Penjualan
+            </Link>
+          </div>
         </div>
       )}
 

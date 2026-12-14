@@ -318,7 +318,7 @@ export default function PredictionResultSection({
         {/* Kotak Penjelasan: Gaya Mockup Fallback (#FFFBEB / #FDE68A) vs Analisis AI */}
         {isFallbackExplanation ? (
           <article
-            aria-label="Penjelasan AI tidak tersedia menggunakan template cadangan"
+            aria-label="Penjelasan AI tidak tersedia menggunakan penjelasan otomatis"
             className="rounded-2xl border p-4 md:p-5 flex items-start gap-3.5 md:gap-4"
             style={{
               backgroundColor: '#FFFBEB',
@@ -338,7 +338,7 @@ export default function PredictionResultSection({
                   Penjelasan AI Tidak Tersedia
                 </h3>
                 <span className="inline-flex items-center rounded-full bg-brand-secondary px-3 py-0.5 text-[11px] leading-5 font-semibold text-neutral-surface">
-                  Template Cadangan
+                  Penjelasan Otomatis
                 </span>
               </div>
 
