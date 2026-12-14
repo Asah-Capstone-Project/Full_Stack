@@ -182,23 +182,17 @@ export default function SalesBulkImportCard({ onImported }) {
   return (
     <section
       aria-label="Unggah rekap massal CSV atau XLSX"
-      className="rounded-[24px] border border-neutral-border bg-neutral-surface p-5 md:p-6 shadow-2xs flex flex-col gap-4"
+      className="min-w-0 overflow-hidden rounded-[24px] border border-neutral-border bg-neutral-surface p-5 md:p-6 shadow-2xs flex flex-col gap-4"
     >
       {/* Header Kartu */}
-      <div className="flex items-center gap-3">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-yellow-soft text-brand-secondary">
-          <UploadCloud className="h-4 w-4" aria-hidden="true" />
-        </div>
-        <h2 className="text-heading-3 md:text-heading-2 text-brand-secondary">
-          Unggah Rekap Massal (CSV / XLSX)
-        </h2>
-      </div>
+      <h2 className="text-heading-3 md:text-heading-2 text-brand-secondary">
+        Unggah Rekap Massal (CSV / XLSX)
+      </h2>
 
       {/* Daftar 5 Kolom Standar */}
       <div className="space-y-2">
         <p className="text-label-caption text-text-muted">
-          Format template operasional memuat 5 kolom terstandar sistem (mendukung
-          juga format dataset bersih DS dengan kolom{' '}
+          Format 5 kolom standar (juga mendukung format DS dengan kolom{' '}
           <code className="font-mono text-[11px] text-brand-secondary">
             kategori_order
           </code>
@@ -293,21 +287,24 @@ export default function SalesBulkImportCard({ onImported }) {
           </span>
         </p>
         <p className="mt-1 text-[11px] leading-4 text-text-muted">
-          Maksimal ukuran file: 4 MB / 4 MiB (Format: .csv, .xlsx)
+          Maks. 4 MiB (Format: .csv, .xlsx)
         </p>
       </div>
 
       {/* File Terpilih & Tombol Unggah */}
       {selectedFile && (
-        <div className="rounded-xl border border-neutral-border bg-neutral-bg p-3 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
+        <div className="min-w-0 overflow-hidden rounded-xl border border-neutral-border bg-neutral-bg p-3 space-y-3">
+          <div className="flex items-center justify-between gap-2 min-w-0">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
               <FileSpreadsheet
                 className="h-4 w-4 shrink-0 text-brand-secondary"
                 aria-hidden="true"
               />
-              <div className="min-w-0">
-                <p className="text-label-caption font-semibold text-brand-secondary truncate">
+              <div className="min-w-0 flex-1">
+                <p
+                  title={selectedFile.name}
+                  className="text-label-caption font-semibold text-brand-secondary truncate"
+                >
                   {selectedFile.name}
                 </p>
                 <p className="text-[11px] text-text-muted">
@@ -320,7 +317,7 @@ export default function SalesBulkImportCard({ onImported }) {
               onClick={() => setSelectedFile(null)}
               disabled={isUploading}
               aria-label="Hapus file terpilih"
-              className="rounded-lg p-1 text-text-muted hover:text-brand-accent cursor-pointer disabled:opacity-50"
+              className="shrink-0 rounded-lg p-1 text-text-muted hover:text-brand-accent cursor-pointer disabled:opacity-50"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -338,10 +335,7 @@ export default function SalesBulkImportCard({ onImported }) {
                 <span>Mengunggah &amp; Memvalidasi...</span>
               </>
             ) : (
-              <>
-                <UploadCloud className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Unggah &amp; Simpan Rekap</span>
-              </>
+              <span>Unggah &amp; Simpan Rekap</span>
             )}
           </button>
         </div>
@@ -351,15 +345,15 @@ export default function SalesBulkImportCard({ onImported }) {
       {importResult && (
         <div
           role="status"
-          className="rounded-2xl border border-brand-primary bg-brand-yellow-soft px-4 py-3.5 text-brand-secondary space-y-2"
+          className="min-w-0 overflow-hidden rounded-2xl border border-brand-primary bg-brand-yellow-soft px-4 py-3.5 text-brand-secondary space-y-2"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 font-bold text-[13px]">
+          <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+            <div className="flex items-center gap-2 font-bold text-[13px] min-w-0">
               <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Impor Rekap Berhasil</span>
             </div>
             {importResult.format && (
-              <span className="rounded-full bg-brand-secondary px-2.5 py-0.5 text-[10.5px] font-semibold text-brand-yellow-soft">
+              <span className="shrink-0 rounded-full bg-brand-secondary px-2.5 py-0.5 text-[10.5px] font-semibold text-brand-yellow-soft">
                 {importResult.format === 'ds'
                   ? 'Format Dataset DS'
                   : 'Format Template'}
@@ -367,11 +361,14 @@ export default function SalesBulkImportCard({ onImported }) {
             )}
           </div>
 
-          <p className="text-[12.5px] leading-5">
-            Berhasil menyimpan{' '}
+          <p className="text-[12.5px] leading-5 [overflow-wrap:anywhere]">
+            Tersimpan{' '}
             <strong>{formatInteger(importResult.inserted_rows)}</strong> dari{' '}
-            <strong>{formatInteger(importResult.total_rows)}</strong> baris pada{' '}
-            <span className="font-medium">{importResult.file_name}</span>.
+            <strong>{formatInteger(importResult.total_rows)}</strong> baris dari{' '}
+            <span className="font-medium [overflow-wrap:anywhere]">
+              {importResult.file_name}
+            </span>
+            .
           </p>
 
           {importResult.date_from && importResult.date_to && (
@@ -391,12 +388,12 @@ export default function SalesBulkImportCard({ onImported }) {
               <p className="text-[11.5px] text-brand-secondary/85">
                 Termasuk{' '}
                 <strong>{formatInteger(importResult.inferred_zero_rows)}</strong>{' '}
-                baris nol asumsi DS (tanpa penjualan tercatat).
+                baris nol asumsi DS.
               </p>
             )}
 
           {importResult.note && (
-            <p className="text-[11.5px] leading-4 text-brand-secondary/80 border-t border-brand-primary/40 pt-1.5">
+            <p className="text-[11.5px] leading-4 text-brand-secondary/80 border-t border-brand-primary/40 pt-1.5 [overflow-wrap:anywhere]">
               {importResult.note}
             </p>
           )}
@@ -405,14 +402,14 @@ export default function SalesBulkImportCard({ onImported }) {
             importResult.excluded_products.length > 0 && (
               <div className="rounded-xl border border-brand-primary/45 bg-neutral-surface/85 p-2.5 space-y-1.5">
                 <p className="text-[11px] font-bold text-brand-secondary">
-                  Produk dikecualikan dari cakupan SPK (
+                  Produk dikecualikan (
                   {formatInteger(importResult.excluded_products.length)}):
                 </p>
                 <div className="max-h-28 overflow-y-auto space-y-1 text-[11px] text-text-muted">
                   {importResult.excluded_products.map((item, idx) => (
                     <div
                       key={`${item.product_name}-${idx}`}
-                      className="flex items-center justify-between gap-2"
+                      className="flex items-center justify-between gap-2 min-w-0"
                     >
                       <span className="truncate font-medium text-brand-secondary">
                         {item.product_name}
@@ -433,18 +430,18 @@ export default function SalesBulkImportCard({ onImported }) {
       {importError && (
         <div
           role="alert"
-          className="rounded-2xl border border-brand-accent/25 bg-brand-accent/8 p-4 space-y-3 text-brand-accent"
+          className="min-w-0 overflow-hidden rounded-2xl border border-brand-accent/25 bg-brand-accent/8 p-4 space-y-3 text-brand-accent"
         >
-          <div className="flex items-start gap-2.5">
+          <div className="flex items-start gap-2.5 min-w-0">
             <AlertTriangle
               className="mt-0.5 h-4 w-4 shrink-0"
               aria-hidden="true"
             />
-            <div className="space-y-1 min-w-0">
+            <div className="space-y-1 min-w-0 flex-1">
               <p className="text-[13px] leading-5 font-bold">
                 Peringatan Validasi File Rekap
               </p>
-              <p className="text-[12px] leading-5 text-brand-accent/90">
+              <p className="text-[12px] leading-5 text-brand-accent/90 [overflow-wrap:anywhere]">
                 {importError.message}
               </p>
               {importError.importId && (
@@ -476,10 +473,10 @@ export default function SalesBulkImportCard({ onImported }) {
                         <td className="px-2.5 py-2 font-semibold text-brand-accent whitespace-nowrap">
                           {detail.row ?? '—'}
                         </td>
-                        <td className="px-2.5 py-2 font-mono text-[11px] text-brand-secondary whitespace-nowrap">
+                        <td className="px-2.5 py-2 font-mono text-[11px] text-brand-secondary [overflow-wrap:anywhere]">
                           {detail.column || '—'}
                         </td>
-                        <td className="px-2.5 py-2 leading-4">
+                        <td className="px-2.5 py-2 leading-4 [overflow-wrap:anywhere]">
                           {detail.message || detail.code}
                         </td>
                       </tr>

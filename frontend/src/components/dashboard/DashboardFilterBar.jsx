@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Calendar, ChevronDown, SlidersHorizontal } from 'lucide-react';
+import { Calendar, ChevronDown } from 'lucide-react';
 import { getProductColor } from '../../constants/productColors';
 import {
   DASHBOARD_PERIOD_PRESETS,
@@ -229,10 +229,9 @@ export default function DashboardFilterBar({
               handlePresetChange('custom');
             }
           }}
-          className="inline-flex items-center gap-1 font-semibold text-brand-secondary cursor-pointer"
+          className="font-semibold text-brand-secondary cursor-pointer"
         >
-          <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
-          <span>{isCustomPanelOpen ? 'Tutup' : 'Ubah tanggal'}</span>
+          {isCustomPanelOpen ? 'Tutup' : 'Ubah tanggal'}
         </button>
       </div>
 

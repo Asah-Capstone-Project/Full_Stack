@@ -5,11 +5,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Database,
-  Pencil,
   RefreshCw,
-  SlidersHorizontal,
-  Trash2,
 } from 'lucide-react';
 import { getProductColor } from '../../constants/productColors';
 import { getProductMeta } from '../../constants/products';
@@ -75,24 +71,24 @@ function getWasteBadgeStyle(wasteQty, producedQty) {
 /* ------------------------------------------------------------------ */
 
 const ACTION_BASE =
-  'inline-flex items-center justify-center gap-1.5 font-semibold transition-all duration-150 cursor-pointer ' +
+  'inline-flex items-center justify-center whitespace-nowrap font-semibold border transition-all duration-150 cursor-pointer ' +
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 active:scale-[0.97] ' +
   'motion-reduce:transition-none motion-reduce:active:scale-100';
 
 const ACTION_TONES = {
   edit:
-    'bg-neutral-bg text-brand-secondary hover:bg-brand-yellow-soft ' +
+    'bg-neutral-surface border-neutral-border text-[#3B1F0E] hover:bg-brand-yellow-soft hover:border-brand-primary ' +
     'focus-visible:ring-brand-secondary',
   delete:
-    'bg-brand-accent/8 text-brand-accent hover:bg-brand-accent hover:text-neutral-surface ' +
+    'bg-red-50 border-red-200 text-red-700 hover:bg-red-100 hover:border-red-300 ' +
     'focus-visible:ring-brand-accent',
 };
 
-function RowActionButton({ tone, icon: Icon, label, ariaLabel, onClick, size }) {
+function RowActionButton({ tone, label, ariaLabel, onClick, size }) {
   const sizeClass =
     size === 'lg'
-      ? 'min-h-11 rounded-xl px-4 text-[13px]'
-      : 'h-8 rounded-full px-3 text-[12px]';
+      ? 'min-h-11 rounded-full px-4 py-2 text-[13px]'
+      : 'rounded-full px-3.5 py-1.5 text-[12px] leading-4';
 
   return (
     <button
@@ -101,10 +97,6 @@ function RowActionButton({ tone, icon: Icon, label, ariaLabel, onClick, size }) 
       aria-label={ariaLabel}
       className={`${ACTION_BASE} ${ACTION_TONES[tone]} ${sizeClass}`}
     >
-      <Icon
-        className={size === 'lg' ? 'h-4 w-4' : 'h-3.5 w-3.5'}
-        aria-hidden="true"
-      />
       <span>{label}</span>
     </button>
   );
@@ -246,8 +238,7 @@ export default function SalesHistorySection({
             Riwayat Data Penjualan Tercatat
           </h2>
           <p className="text-label-caption text-text-muted">
-            Daftar transaksi harian untuk analisis dashboard dan validasi model
-            SPK.
+            Daftar transaksi penjualan harian tercatat.
           </p>
         </div>
 
@@ -385,10 +376,9 @@ export default function SalesHistorySection({
             <button
               type="button"
               onClick={() => handlePeriodSelect('custom')}
-              className="inline-flex items-center gap-1 font-semibold text-brand-secondary cursor-pointer"
+              className="font-semibold text-brand-secondary cursor-pointer"
             >
-              <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
-              <span>Ubah rentang</span>
+              Ubah rentang
             </button>
           </div>
         )}
@@ -556,16 +546,12 @@ export default function SalesHistorySection({
           </div>
         </>
       ) : items.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-neutral-border bg-neutral-surface md:bg-neutral-bg/60 py-10 px-5 text-center space-y-2.5">
-          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-brand-yellow-soft text-brand-secondary">
-            <Database className="h-5 w-5" aria-hidden="true" />
-          </div>
+        <div className="rounded-2xl border border-dashed border-neutral-border bg-neutral-surface md:bg-neutral-bg/60 py-10 px-5 text-center space-y-2">
           <p className="text-body-medium font-semibold text-brand-secondary">
-            Belum ada catatan penjualan ditemukan
+            Belum ada catatan penjualan
           </p>
           <p className="text-label-caption text-text-muted max-w-md mx-auto">
-            Mulai catat penjualan harian lewat formulir di atas atau unggah file
-            rekap CSV/XLSX sesuai template.
+            Catat transaksi lewat formulir di atas atau unggah file CSV/XLSX.
           </p>
         </div>
       ) : (
@@ -662,17 +648,15 @@ export default function SalesHistorySection({
                         {formatRupiah(sale.total_amount)}
                       </td>
                       <td className="px-4 py-3.5 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5">
+                        <div className="inline-flex items-center gap-2">
                           <RowActionButton
                             tone="edit"
-                            icon={Pencil}
                             label="Ubah"
                             ariaLabel={`Ubah penjualan ${rowLabel}`}
                             onClick={() => onEditSale(sale)}
                           />
                           <RowActionButton
                             tone="delete"
-                            icon={Trash2}
                             label="Hapus"
                             ariaLabel={`Hapus penjualan ${rowLabel}`}
                             onClick={() => onDeleteSale(sale)}
@@ -783,11 +767,10 @@ export default function SalesHistorySection({
                   </div>
 
                   {/* Aksi Ubah & Hapus */}
-                  <div className="grid grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-2 gap-2">
                     <RowActionButton
                       tone="edit"
                       size="lg"
-                      icon={Pencil}
                       label="Ubah"
                       ariaLabel={`Ubah penjualan ${rowLabel}`}
                       onClick={() => onEditSale(sale)}
@@ -795,7 +778,6 @@ export default function SalesHistorySection({
                     <RowActionButton
                       tone="delete"
                       size="lg"
-                      icon={Trash2}
                       label="Hapus"
                       ariaLabel={`Hapus penjualan ${rowLabel}`}
                       onClick={() => onDeleteSale(sale)}

@@ -2,18 +2,14 @@ import { Fragment, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertCircle,
-  CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
-  FileText,
-  History,
   Loader2,
   RefreshCw,
   RotateCcw,
   Search,
-  Sparkles,
 } from 'lucide-react';
 import { PRODUCT_COLORS } from '../../constants/productColors';
 import {
@@ -87,7 +83,7 @@ function getSourceBadge(run) {
     return {
       label: 'AI',
       subtext: null,
-      icon: Sparkles,
+      icon: null,
       className:
         'bg-brand-yellow-soft text-brand-secondary border border-brand-primary/60',
       spin: false,
@@ -98,7 +94,7 @@ function getSourceBadge(run) {
     return {
       label: 'Template Cadangan',
       subtext: 'Layanan AI tidak tersedia',
-      icon: FileText,
+      icon: null,
       className:
         'bg-neutral-bg text-brand-secondary border border-neutral-border',
       spin: false,
@@ -108,7 +104,7 @@ function getSourceBadge(run) {
   return {
     label: 'Berhasil',
     subtext: null,
-    icon: CheckCircle2,
+    icon: null,
     className:
       'bg-brand-yellow-soft/75 text-brand-secondary border border-brand-primary/50',
     spin: false,
@@ -248,8 +244,7 @@ export default function HistoryListSection({
             Daftar Rekomendasi Tersimpan
           </h2>
           <p className="text-label-caption text-text-muted">
-            Data snapshot permanen dari database riwayat prediksi SPK
-            Bananettes.
+            Arsip permanen rekomendasi SPK Bananettes.
           </p>
         </div>
 
@@ -287,7 +282,7 @@ export default function HistoryListSection({
               <p className="text-body-medium font-bold">
                 Gagal memuat daftar riwayat prediksi
               </p>
-              <p className="text-label-caption text-brand-accent/90">
+              <p className="text-label-caption text-brand-accent/90 [overflow-wrap:anywhere]">
                 {historyState.error.message}
               </p>
             </div>
@@ -343,14 +338,10 @@ export default function HistoryListSection({
         </>
       ) : filteredItems.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-neutral-border bg-neutral-bg/60 py-10 px-5 text-center space-y-3">
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-yellow-soft text-brand-secondary">
-            <History className="h-5 w-5" aria-hidden="true" />
-          </div>
-
           <div className="space-y-1 max-w-md mx-auto">
             <h3 className="text-heading-3 text-brand-secondary">
               {searchQuery.trim()
-                ? 'Tidak Ada Catatan Cocok dengan Pencarian'
+                ? 'Tidak Ada Catatan Cocok'
                 : hasActiveFilters
                   ? 'Tidak Ada Riwayat Sesuai Filter'
                   : 'Belum Ada Riwayat Prediksi'}
@@ -359,8 +350,8 @@ export default function HistoryListSection({
               {searchQuery.trim()
                 ? `Coba kata kunci lain atau hapus pencarian "${searchQuery.trim()}".`
                 : hasActiveFilters
-                  ? 'Ubah filter periode atau status untuk melihat riwayat prediksi lainnya.'
-                  : 'Jalankan prediksi produksi pertama Anda untuk mulai menyimpan arsip rekomendasi di sini.'}
+                  ? 'Ubah filter periode atau status untuk melihat riwayat lain.'
+                  : 'Jalankan prediksi pertama untuk mulai menyimpan riwayat.'}
             </p>
           </div>
 
@@ -386,13 +377,9 @@ export default function HistoryListSection({
             ) : (
               <Link
                 to="/prediksi"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-brand-secondary px-4 py-2.5 text-label-caption font-semibold text-neutral-surface hover:opacity-95"
+                className="inline-flex items-center rounded-xl bg-brand-secondary px-4 py-2.5 text-label-caption font-semibold text-neutral-surface hover:opacity-95"
               >
-                <Sparkles
-                  className="h-3.5 w-3.5 text-brand-primary"
-                  aria-hidden="true"
-                />
-                <span>Minta Prediksi Besok</span>
+                Minta Prediksi Besok
               </Link>
             )}
           </div>
@@ -554,16 +541,18 @@ export default function HistoryListSection({
                             <span
                               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold ${sourceBadge.className}`}
                             >
-                              <SourceIcon
-                                className={`h-3.5 w-3.5 shrink-0 ${
-                                  sourceBadge.spin ? 'animate-spin' : ''
-                                }`}
-                                aria-hidden="true"
-                              />
+                              {SourceIcon && (
+                                <SourceIcon
+                                  className={`h-3.5 w-3.5 shrink-0 ${
+                                    sourceBadge.spin ? 'animate-spin' : ''
+                                  }`}
+                                  aria-hidden="true"
+                                />
+                              )}
                               <span>{sourceBadge.label}</span>
                             </span>
                             {sourceBadge.subtext && (
-                              <p className="text-[10.5px] text-text-muted">
+                              <p className="text-[10.5px] text-text-muted [overflow-wrap:anywhere]">
                                 {sourceBadge.subtext}
                               </p>
                             )}
@@ -669,12 +658,14 @@ export default function HistoryListSection({
                     <span
                       className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[10.5px] font-semibold ${sourceBadge.className}`}
                     >
-                      <SourceIcon
-                        className={`h-3 w-3 shrink-0 ${
-                          sourceBadge.spin ? 'animate-spin' : ''
-                        }`}
-                        aria-hidden="true"
-                      />
+                      {SourceIcon && (
+                        <SourceIcon
+                          className={`h-3 w-3 shrink-0 ${
+                            sourceBadge.spin ? 'animate-spin' : ''
+                          }`}
+                          aria-hidden="true"
+                        />
+                      )}
                       <span>{sourceBadge.label}</span>
                     </span>
                   </div>

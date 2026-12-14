@@ -1,12 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import {
-  AlertCircle,
-  AlertTriangle,
-  BarChart2,
-  Check,
-  Loader2,
-  X,
-} from 'lucide-react';
+import { AlertCircle, AlertTriangle, Loader2, X } from 'lucide-react';
 import { ERROR_CODES, ERROR_MESSAGES } from '../../constants/errorCodes';
 import { getProductColor } from '../../constants/productColors';
 import { updateSale } from '../../services/salesService';
@@ -245,17 +238,12 @@ export default function EditSaleModal({
       <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-[24px] border border-neutral-border bg-neutral-surface p-5 md:p-6 shadow-xl space-y-5">
         {/* Header Modal */}
         <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2
-              id="edit-sale-modal-title"
-              className="text-heading-2 text-brand-secondary"
-            >
-              Ubah Data Penjualan
-            </h2>
-            <p className="text-label-caption text-text-muted">
-              Hanya kolom yang berubah yang akan dikirim ke server.
-            </p>
-          </div>
+          <h2
+            id="edit-sale-modal-title"
+            className="text-heading-2 text-brand-secondary"
+          >
+            Ubah Data Penjualan
+          </h2>
           <button
             type="button"
             onClick={onClose}
@@ -375,7 +363,7 @@ export default function EditSaleModal({
                   inputMode="numeric"
                   min="0"
                   step="1"
-                  placeholder="Kosongkan jika tidak diketahui"
+                  placeholder="Opsional"
                   value={values.quantity_produced}
                   onChange={(event) =>
                     handleFieldChange('quantity_produced', event.target.value)
@@ -477,9 +465,8 @@ export default function EditSaleModal({
                 : 'border-brand-primary/65 bg-brand-yellow-soft text-brand-secondary'
             }`}
           >
-            <span className="inline-flex items-center gap-2 text-[12px] font-semibold">
-              <BarChart2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Perkiraan Sisa (Otomatis)</span>
+            <span className="text-[12px] font-semibold">
+              Perkiraan Sisa Produk
             </span>
             <strong className="text-[12.5px] font-bold">
               {wastePreview.status === 'valid'
@@ -510,10 +497,7 @@ export default function EditSaleModal({
                   <span>Menyimpan...</span>
                 </>
               ) : (
-                <>
-                  <Check className="h-4 w-4" aria-hidden="true" />
-                  <span>Simpan Perubahan</span>
-                </>
+                <span>Simpan Perubahan</span>
               )}
             </button>
           </div>

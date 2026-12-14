@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Database, RefreshCw, WifiOff } from 'lucide-react';
+import { RefreshCw, WifiOff } from 'lucide-react';
 import DashboardFilterBar from '../components/dashboard/DashboardFilterBar';
 import DashboardHero from '../components/dashboard/DashboardHero';
 import InsightsSection from '../components/dashboard/InsightsSection';
@@ -347,17 +347,13 @@ export default function DashboardPage() {
       {/* Empty State Pintas ke Data Penjualan bila belum ada catatan pada periode terpilih */}
       {isPeriodCompletelyEmpty && (
         <div className="rounded-2xl border border-brand-primary bg-brand-yellow-soft px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div className="flex items-start gap-2.5 text-brand-secondary">
-            <Database className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
-            <div className="space-y-0.5">
-              <p className="text-body-medium font-semibold">
-                Belum ada data penjualan untuk filter terpilih
-              </p>
-              <p className="text-label-caption text-brand-secondary/80">
-                Catat penjualan harian atau unggah berkas CSV/XLSX agar metrik
-                dan grafik dashboard mulai terisi otomatis.
-              </p>
-            </div>
+          <div className="space-y-0.5 text-brand-secondary min-w-0">
+            <p className="text-body-medium font-semibold">
+              Belum ada data penjualan pada filter ini
+            </p>
+            <p className="text-label-caption text-brand-secondary/80">
+              Catat penjualan atau unggah CSV/XLSX agar grafik terisi.
+            </p>
           </div>
           <Link
             to="/data-penjualan"

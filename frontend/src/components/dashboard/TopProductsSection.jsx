@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { AlertCircle, Award, RefreshCw, Trophy } from 'lucide-react';
+import { AlertCircle, RefreshCw } from 'lucide-react';
 import { getProductColor } from '../../constants/productColors';
 import {
   formatInteger,
@@ -39,18 +39,13 @@ export default function TopProductsSection({ topProductsState, onRetry }) {
       className="rounded-[24px] border border-neutral-border bg-neutral-surface p-5 md:p-6 shadow-2xs space-y-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-yellow-soft text-brand-secondary">
-            <Trophy className="h-4 w-4" aria-hidden="true" />
-          </div>
-          <div>
-            <h2 className="text-heading-3 text-brand-secondary">
-              Peringkat Produk Terlaris
-            </h2>
-            <p className="text-label-caption text-text-muted">
-              Perbandingan volume terjual, pendapatan, dan rasio sisa per produk
-            </p>
-          </div>
+        <div>
+          <h2 className="text-heading-3 text-brand-secondary">
+            Peringkat Produk Terlaris
+          </h2>
+          <p className="text-label-caption text-text-muted">
+            Volume terjual, pendapatan, dan rasio sisa per produk.
+          </p>
         </div>
 
         <span className="text-label-caption text-text-muted">
@@ -88,11 +83,10 @@ export default function TopProductsSection({ topProductsState, onRetry }) {
       ) : items.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-neutral-border bg-neutral-bg/60 p-6 text-center space-y-2.5">
           <p className="text-body-medium font-semibold text-brand-secondary">
-            Belum ada data penjualan produk pada periode ini
+            Belum ada data produk pada periode ini
           </p>
           <p className="text-label-caption text-text-muted max-w-md mx-auto">
-            Catat penjualan harian atau impor berkas CSV/XLSX terlebih dahulu
-            untuk melihat peringkat produk terlaris.
+            Catat penjualan atau unggah CSV/XLSX untuk melihat peringkat produk.
           </p>
           <Link
             to="/data-penjualan"
@@ -133,14 +127,13 @@ export default function TopProductsSection({ topProductsState, onRetry }) {
                   </div>
 
                   <span
-                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold shrink-0 ${
+                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold shrink-0 ${
                       isTop
                         ? 'bg-brand-primary text-brand-secondary'
                         : 'bg-neutral-surface border border-neutral-border text-text-muted'
                     }`}
                   >
-                    {isTop && <Award className="h-3 w-3" aria-hidden="true" />}
-                    <span>#{item.rank}</span>
+                    #{item.rank}
                   </span>
                 </div>
 

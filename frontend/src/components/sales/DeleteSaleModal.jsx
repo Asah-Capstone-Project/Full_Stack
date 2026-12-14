@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AlertCircle, Loader2, Trash2, X } from 'lucide-react';
+import { AlertCircle, Loader2, X } from 'lucide-react';
 import { ERROR_CODES, ERROR_MESSAGES } from '../../constants/errorCodes';
 import { getProductColor } from '../../constants/productColors';
 import { deleteSale } from '../../services/salesService';
@@ -72,21 +72,16 @@ export default function DeleteSaleModal({
     >
       <div className="w-full max-w-md rounded-[24px] border border-neutral-border bg-neutral-surface p-5 md:p-6 shadow-xl space-y-5">
         <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-accent/10 text-brand-accent">
-              <Trash2 className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <div>
-              <h2
-                id="delete-sale-modal-title"
-                className="text-heading-3 text-brand-secondary"
-              >
-                Hapus Catatan Penjualan?
-              </h2>
-              <p className="text-label-caption text-text-muted">
-                Tindakan ini tidak dapat dibatalkan.
-              </p>
-            </div>
+          <div>
+            <h2
+              id="delete-sale-modal-title"
+              className="text-heading-3 text-brand-secondary"
+            >
+              Hapus Catatan Penjualan?
+            </h2>
+            <p className="text-label-caption text-text-muted">
+              Tindakan ini tidak dapat dibatalkan.
+            </p>
           </div>
 
           <button
@@ -166,10 +161,7 @@ export default function DeleteSaleModal({
                 <span>Menghapus...</span>
               </>
             ) : (
-              <>
-                <Trash2 className="h-4 w-4" aria-hidden="true" />
-                <span>Ya, Hapus Data</span>
-              </>
+              <span>Ya, Hapus Data</span>
             )}
           </button>
         </div>

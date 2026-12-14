@@ -13,9 +13,7 @@ import {
   EyeOff,
   KeyRound,
   Loader2,
-  Lock,
   Mail,
-  ShieldCheck,
 } from 'lucide-react';
 import logoBananettes from '../assets/logo-bananettes.svg';
 import { ERROR_CODES, ERROR_MESSAGES } from '../constants/errorCodes';
@@ -319,11 +317,7 @@ export default function LoginPage() {
               className="h-8 w-auto object-contain"
             />
 
-            <div className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-brand-secondary px-3.5 py-1.5 text-[11px] leading-none font-semibold text-brand-yellow-soft">
-              <ShieldCheck
-                className="h-3.5 w-3.5 shrink-0 text-brand-primary"
-                aria-hidden="true"
-              />
+            <div className="mt-4 inline-flex items-center rounded-full bg-brand-secondary px-3.5 py-1.5 text-[11px] leading-none font-semibold text-brand-yellow-soft">
               <span>Khusus Pemilik Bananettes</span>
             </div>
 
@@ -332,8 +326,7 @@ export default function LoginPage() {
             </h1>
 
             <p className="mt-2.5 max-w-[280px] text-[12.5px] leading-[18px] text-brand-secondary/80">
-              Pantau penjualan, kurangi sisa produk, dan rencanakan produksi
-              harian secara akurat.
+              Pantau penjualan dan rencanakan produksi harian.
             </p>
           </div>
 
@@ -360,8 +353,7 @@ export default function LoginPage() {
               </h1>
 
               <p className="text-[13.5px] leading-[21px] text-brand-secondary/85">
-                Pantau penjualan, kurangi sisa produk, dan rencanakan produksi
-                Banana Strudel, Banana Nugget, serta Banana Cake setiap hari.
+                Pantau penjualan, kurangi sisa, dan rencanakan produksi harian.
               </p>
 
               <div className="pt-1 flex flex-nowrap items-center gap-1.5">
@@ -384,8 +376,7 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <div className="inline-flex items-center gap-2 rounded-full bg-brand-yellow-soft/75 px-3.5 py-1.5 text-[11.5px] leading-4 font-semibold text-brand-secondary">
-                <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <div className="inline-flex items-center rounded-full bg-brand-yellow-soft/75 px-3.5 py-1.5 text-[11.5px] leading-4 font-semibold text-brand-secondary">
                 <span>Khusus Pemilik Bananettes</span>
               </div>
             </div>
@@ -395,18 +386,13 @@ export default function LoginPage() {
         {/* Panel Form Login Putih: Bawah di Mobile | Kanan di Desktop */}
         <main className="rounded-[28px] border border-neutral-border/70 bg-neutral-surface px-5 py-6 shadow-[0_14px_34px_-16px_rgba(61,18,0,0.10)] lg:rounded-none lg:border-0 lg:shadow-none lg:px-10 lg:py-10 xl:px-12 xl:py-12 lg:flex lg:flex-col lg:justify-center">
           {/* Header Form Mobile (< lg) */}
-          <div className="mb-5 flex items-start gap-3.5 lg:hidden">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-neutral-bg text-brand-secondary">
-              <Lock className="h-4 w-4" aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
-              <h2 className="text-heading-2 text-brand-secondary leading-[25px]">
-                Masuk ke Bananettes SPK
-              </h2>
-              <p className="mt-1 text-[12.5px] leading-[18px] text-text-muted">
-                Masukkan akun pemilik untuk membuka dashboard produksi.
-              </p>
-            </div>
+          <div className="mb-5 lg:hidden">
+            <h2 className="text-heading-2 text-brand-secondary leading-[25px]">
+              Masuk ke Bananettes SPK
+            </h2>
+            <p className="mt-1 text-[12.5px] leading-[18px] text-text-muted">
+              Masukkan akun pemilik untuk membuka dashboard.
+            </p>
           </div>
 
           {/* Header Form Desktop (lg+) */}
@@ -418,8 +404,7 @@ export default function LoginPage() {
               Selamat Datang
             </h2>
             <p className="text-body-regular text-text-muted">
-              Masuk untuk mengakses dashboard penjualan dan rekomendasi
-              produksi.
+              Masuk untuk membuka dashboard penjualan dan produksi.
             </p>
           </div>
 
@@ -434,8 +419,7 @@ export default function LoginPage() {
                 aria-hidden="true"
               />
               <p className="text-label-caption leading-5">
-                Sesi Anda telah berakhir demi keamanan. Silakan masukkan kembali
-                email dan kata sandi Anda untuk melanjutkan sesi kerja.
+                Sesi Anda telah berakhir. Silakan masuk kembali.
               </p>
             </div>
           )}
@@ -649,13 +633,9 @@ export default function LoginPage() {
           </form>
 
           {/* Catatan Keamanan Bawah Form */}
-          <div className="mt-5 pt-4 lg:mt-6 lg:pt-5 border-t border-neutral-border/80 flex items-center justify-center gap-2 text-center text-[11.5px] leading-[17px] text-text-muted">
-            <ShieldCheck
-              className="h-3.5 w-3.5 shrink-0 text-text-muted"
-              aria-hidden="true"
-            />
-            <span>Sesi berlaku 1 jam dengan token terenkripsi.</span>
-          </div>
+          <p className="mt-5 pt-4 lg:mt-6 lg:pt-5 border-t border-neutral-border/80 text-center text-[11.5px] leading-[17px] text-text-muted">
+            Sesi login berlaku 1 jam.
+          </p>
         </main>
       </div>
 

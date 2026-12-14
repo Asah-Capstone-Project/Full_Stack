@@ -1,12 +1,4 @@
-import {
-  AlertCircle,
-  Award,
-  Info,
-  Lightbulb,
-  RefreshCw,
-  Sparkles,
-  TrendingUp,
-} from 'lucide-react';
+import { AlertCircle, RefreshCw } from 'lucide-react';
 import { getProductColor } from '../../constants/productColors';
 import { getProductMeta } from '../../constants/products';
 import { formatCompactDateRange } from '../../utils/formatters';
@@ -15,17 +7,14 @@ const CATEGORY_CONFIG = {
   tren: {
     label: 'Tren Permintaan',
     badgeClass: 'bg-brand-yellow-soft text-brand-secondary',
-    icon: TrendingUp,
   },
   produk: {
     label: 'Performa Produk',
     badgeClass: 'bg-neutral-bg text-brand-secondary border border-neutral-border',
-    icon: Award,
   },
   lainnya: {
     label: 'Temuan Operasional',
     badgeClass: 'bg-neutral-bg text-text-muted border border-neutral-border',
-    icon: Sparkles,
   },
 };
 
@@ -54,21 +43,14 @@ export default function InsightsSection({
 
   return (
     <section aria-label="Ringkasan temuan dan saran bisnis" className="space-y-4">
-      {/* Header Section (sesuai mockup Desktop & Mobile) */}
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-primary text-brand-secondary shadow-2xs">
-            <Lightbulb className="h-4 w-4" aria-hidden="true" />
-          </div>
-          <div className="min-w-0">
-            <h2 className="text-heading-3 text-brand-secondary">
-              Ringkasan Temuan &amp; Saran Bisnis Hari Ini
-            </h2>
-            <p className="text-label-caption text-text-muted">
-              Evaluasi berkala pola konsumsi dan rekomendasi produksi harian
-            </p>
-          </div>
-        </div>
+      {/* Header Section */}
+      <div className="min-w-0">
+        <h2 className="text-heading-3 text-brand-secondary">
+          Ringkasan Temuan &amp; Saran Bisnis
+        </h2>
+        <p className="text-label-caption text-text-muted">
+          Evaluasi pola penjualan dan saran produksi harian.
+        </p>
       </div>
 
       {/* State: Error */}
@@ -107,26 +89,20 @@ export default function InsightsSection({
           <InsightSkeleton />
         </div>
       ) : items.length === 0 ? (
-        <div className="rounded-2xl border border-neutral-border bg-neutral-surface p-5 flex items-start gap-3">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-yellow-soft text-brand-secondary">
-            <Info className="h-4 w-4" aria-hidden="true" />
-          </div>
-          <div className="space-y-1">
-            <p className="text-body-medium font-semibold text-brand-secondary">
-              Belum Ada Temuan Tersedia
-            </p>
-            <p className="text-body-regular text-text-muted">
-              {insights?.note ||
-                'Belum ada temuan untuk filter produk dan periode ini.'}
-            </p>
-          </div>
+        <div className="rounded-2xl border border-neutral-border bg-neutral-surface p-5 space-y-1">
+          <p className="text-body-medium font-semibold text-brand-secondary">
+            Belum Ada Temuan Tersedia
+          </p>
+          <p className="text-body-regular text-text-muted">
+            {insights?.note ||
+              'Belum ada temuan untuk filter produk dan periode ini.'}
+          </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {items.map((item) => {
             const config =
               CATEGORY_CONFIG[item.category] || CATEGORY_CONFIG.lainnya;
-            const CategoryIcon = config.icon;
             const productChips = Array.isArray(item.product_ids)
               ? item.product_ids
                   .map((id) => {
@@ -153,24 +129,20 @@ export default function InsightsSection({
             return (
               <article
                 key={item.id}
-                className="rounded-2xl border border-neutral-border bg-neutral-surface p-5 shadow-2xs flex flex-col justify-between gap-4"
+                className="min-w-0 rounded-2xl border border-neutral-border bg-neutral-surface p-5 shadow-2xs flex flex-col justify-between gap-4"
               >
-                <div className="space-y-3">
+                <div className="space-y-3 min-w-0">
                   <span
-                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] leading-4 font-semibold ${config.badgeClass}`}
+                    className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] leading-4 font-semibold ${config.badgeClass}`}
                   >
-                    <CategoryIcon
-                      className="h-3.5 w-3.5 shrink-0"
-                      aria-hidden="true"
-                    />
                     <span>{config.label}</span>
                   </span>
 
-                  <h3 className="font-display text-[16px] leading-[22px] font-bold text-brand-secondary">
+                  <h3 className="font-display text-[16px] leading-[22px] font-bold text-brand-secondary [overflow-wrap:anywhere]">
                     {item.title}
                   </h3>
 
-                  <p className="text-[13px] leading-[20px] text-text-muted">
+                  <p className="text-[13px] leading-[20px] text-text-muted [overflow-wrap:anywhere]">
                     {item.description}
                   </p>
                 </div>

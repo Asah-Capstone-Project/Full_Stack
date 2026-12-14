@@ -3,7 +3,6 @@ import {
   AlertCircle,
   AlertTriangle,
   Clock,
-  Database,
   RefreshCw,
   X,
 } from 'lucide-react';
@@ -53,7 +52,7 @@ export default function PredictionErrorBanner({
     <section
       role="alert"
       aria-label="Informasi kendala permintaan prediksi"
-      className={`rounded-[22px] border p-4 md:p-5 space-y-3 ${
+      className={`min-w-0 overflow-hidden rounded-[22px] border p-4 md:p-5 space-y-3 ${
         isInsufficientHistory || isIncompleteHistory || isRateLimited
           ? 'border-brand-primary bg-brand-yellow-soft text-brand-secondary'
           : 'border-brand-accent/30 bg-brand-accent/8 text-brand-accent'
@@ -88,14 +87,13 @@ export default function PredictionErrorBanner({
                       : 'Permintaan Prediksi Baru Belum Berhasil'}
             </h2>
 
-            <p className="text-[13px] leading-5 opacity-95">
+            <p className="text-[13px] leading-5 opacity-95 [overflow-wrap:anywhere]">
               {error.message}
-              {isTimeout &&
-                ' Layanan AI mungkin sedang menyala (cold start). Silakan coba lagi beberapa saat.'}
+              {isTimeout && ' Silakan coba lagi beberapa saat.'}
               {isRateLimited &&
                 typeof error.retryAfter === 'number' &&
                 error.retryAfter > 0 &&
-                ` Coba kembali dalam sekitar ${formatInteger(error.retryAfter)} detik.`}
+                ` Coba lagi dalam ${formatInteger(error.retryAfter)} detik.`}
             </p>
 
             {error.requestId && (
@@ -192,10 +190,9 @@ export default function PredictionErrorBanner({
           isNoActiveProducts) && (
           <Link
             to="/data-penjualan"
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-secondary px-4 py-2 text-label-caption font-semibold text-neutral-surface hover:opacity-95"
+            className="inline-flex items-center justify-center rounded-xl bg-brand-secondary px-4 py-2 text-label-caption font-semibold text-neutral-surface hover:opacity-95"
           >
-            <Database className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Ke Halaman Data Penjualan</span>
+            Ke Data Penjualan
           </Link>
         )}
 

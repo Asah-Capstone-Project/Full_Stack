@@ -1,13 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import {
-  AlertCircle,
-  ArrowRight,
-  Clock,
-  FileText,
-  RefreshCw,
-  Sparkles,
-  User,
-} from 'lucide-react';
+import { AlertCircle, ArrowRight, Clock, RefreshCw } from 'lucide-react';
 import { ERROR_CODES } from '../../constants/errorCodes';
 import { resolveAssistantNavigation } from '../../utils/assistantNavigation';
 import { formatInteger, formatTimeWita } from '../../utils/formatters';
@@ -83,7 +75,7 @@ function SafeAssistantText({ text }) {
   }
 
   return (
-    <div className="space-y-2 text-[13.5px] leading-[22px] text-text-primary break-words">
+    <div className="space-y-2 text-[13.5px] leading-[22px] text-text-primary [overflow-wrap:anywhere]">
       {blocks.map((block, blockIdx) => {
         if (block.type === 'ul') {
           return (
@@ -132,9 +124,9 @@ export default function AssistantMessageBubble({
   // Gelembung pesan pengguna
   if (entry.role === 'user') {
     return (
-      <div className="flex justify-end gap-2.5 items-end">
-        <div className="max-w-[85%] sm:max-w-[75%] space-y-1">
-          <div className="rounded-[20px] rounded-br-md bg-brand-secondary px-4 py-3 text-[13.5px] leading-[21px] text-neutral-surface shadow-2xs whitespace-pre-line break-words">
+      <div className="flex justify-end items-end">
+        <div className="max-w-[85%] sm:max-w-[75%] min-w-0 space-y-1">
+          <div className="rounded-[20px] rounded-br-md bg-brand-secondary px-4 py-3 text-[13.5px] leading-[21px] text-neutral-surface shadow-2xs whitespace-pre-line [overflow-wrap:anywhere]">
             {entry.text}
           </div>
           {timeLabel && (
@@ -143,13 +135,6 @@ export default function AssistantMessageBubble({
             </p>
           )}
         </div>
-
-        <span
-          className="hidden sm:flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-secondary/10 text-brand-secondary border border-neutral-border"
-          aria-hidden="true"
-        >
-          <User className="h-4 w-4" />
-        </span>
       </div>
     );
   }
@@ -174,13 +159,13 @@ export default function AssistantMessageBubble({
 
         <div
           role="alert"
-          className={`max-w-[88%] sm:max-w-[78%] rounded-[20px] rounded-bl-md border p-4 space-y-2.5 ${
+          className={`max-w-[88%] sm:max-w-[78%] min-w-0 rounded-[20px] rounded-bl-md border p-4 space-y-2.5 ${
             isRateLimited
               ? 'border-brand-primary bg-brand-yellow-soft text-brand-secondary'
               : 'border-brand-accent/25 bg-brand-accent/8 text-brand-accent'
           }`}
         >
-          <div className="space-y-1">
+          <div className="space-y-1 min-w-0">
             <p className="text-[13px] font-bold leading-5">
               {isRateLimited
                 ? 'Permintaan Dibatasi Sementara'
@@ -188,14 +173,13 @@ export default function AssistantMessageBubble({
                   ? 'Asisten AI Membutuhkan Waktu Lebih Lama'
                   : 'Gagal Mendapatkan Balasan Asisten'}
             </p>
-            <p className="text-[12.5px] leading-5 opacity-95">
+            <p className="text-[12.5px] leading-5 opacity-95 [overflow-wrap:anywhere]">
               {entry.text}
-              {isTimeout &&
-                ' Layanan AI mungkin sedang menyala. Silakan coba kirim ulang.'}
+              {isTimeout && ' Silakan coba kirim ulang.'}
               {isRateLimited &&
                 typeof entry.retryAfter === 'number' &&
                 entry.retryAfter > 0 &&
-                ` Coba kembali dalam sekitar ${formatInteger(entry.retryAfter)} detik.`}
+                ` Coba lagi dalam ${formatInteger(entry.retryAfter)} detik.`}
             </p>
             {entry.requestId && (
               <p className="text-[10.5px] font-mono opacity-75 break-all">
@@ -225,34 +209,24 @@ export default function AssistantMessageBubble({
   const resolvedNav = resolveAssistantNavigation(entry.navigation);
 
   return (
-    <div className="flex justify-start gap-2.5 items-start">
-      <span
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-primary text-brand-secondary shadow-2xs mt-0.5"
-        aria-hidden="true"
-      >
-        <Sparkles className="h-4 w-4" />
-      </span>
-
-      <div className="max-w-[88%] sm:max-w-[78%] space-y-1 min-w-0">
-        <div className="rounded-[20px] rounded-bl-md border border-neutral-border bg-neutral-surface p-4 shadow-2xs space-y-3">
+    <div className="flex justify-start items-start">
+      <div className="max-w-[92%] sm:max-w-[80%] space-y-1 min-w-0">
+        <div className="min-w-0 overflow-hidden rounded-[20px] rounded-bl-md border border-neutral-border bg-neutral-surface p-4 shadow-2xs space-y-3">
           <SafeAssistantText text={entry.text} />
 
           {/* Chip Sumber Referensi (jika tersedia) */}
           {sources.length > 0 && (
-            <div className="pt-2.5 border-t border-neutral-border/70 space-y-1.5">
+            <div className="pt-2.5 border-t border-neutral-border/70 space-y-1.5 min-w-0">
               <p className="text-[10.5px] font-bold uppercase tracking-wider text-text-muted">
                 Sumber Data
               </p>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-1.5 min-w-0">
                 {sources.map((src, idx) => (
                   <span
                     key={`${src.title}-${idx}`}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-border bg-neutral-bg px-2.5 py-1 text-[11px] text-brand-secondary max-w-full"
+                    title={src.title}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-border bg-neutral-bg px-2.5 py-1 text-[11px] text-brand-secondary max-w-full min-w-0"
                   >
-                    <FileText
-                      className="h-3 w-3 shrink-0 text-text-muted"
-                      aria-hidden="true"
-                    />
                     <span className="font-semibold truncate">{src.title}</span>
                     {src.type && (
                       <span className="rounded bg-brand-yellow-soft px-1.5 py-0.5 text-[10px] font-semibold text-brand-secondary shrink-0">

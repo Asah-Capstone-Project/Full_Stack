@@ -3,11 +3,8 @@ import {
   AlertCircle,
   ArrowRight,
   CheckCircle2,
-  Database,
-  History,
   Info,
   RefreshCw,
-  Sparkles,
 } from 'lucide-react';
 import {
   getProductColor,
@@ -120,17 +117,12 @@ export default function PredictionResultSection({
   if (!prediction) {
     return (
       <section className="rounded-[24px] border border-dashed border-neutral-border bg-neutral-surface p-8 md:p-10 text-center space-y-4 shadow-2xs">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-yellow-soft text-brand-secondary">
-          <Sparkles className="h-6 w-6" aria-hidden="true" />
-        </div>
         <div className="space-y-1.5 max-w-md mx-auto">
           <h2 className="text-heading-2 text-brand-secondary">
-            Belum Ada Rekomendasi Produksi Tersimpan
+            Belum Ada Rekomendasi Tersimpan
           </h2>
           <p className="text-body-regular text-text-muted">
-            Tekan tombol di bawah untuk menjalankan prediksi produksi pertama
-            bagi Banana Strudel, Banana Nugget, dan Banana Cake berdasarkan data
-            penjualan tercatat.
+            Jalankan prediksi pertama berdasarkan data penjualan tercatat.
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
@@ -140,18 +132,14 @@ export default function PredictionResultSection({
             disabled={isBusy}
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-secondary px-5 py-3 text-body-medium font-semibold text-neutral-surface hover:opacity-95 cursor-pointer disabled:opacity-60"
           >
-            <Sparkles
-              className="h-4 w-4 text-brand-primary"
-              aria-hidden="true"
-            />
             <span>Minta Prediksi Besok</span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </button>
           <Link
             to="/data-penjualan"
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-bg px-4 py-3 text-body-medium font-semibold text-brand-secondary hover:bg-brand-yellow-soft"
+            className="inline-flex items-center justify-center rounded-xl border border-neutral-border bg-neutral-bg px-4 py-3 text-body-medium font-semibold text-brand-secondary hover:bg-brand-yellow-soft"
           >
-            <Database className="h-4 w-4" aria-hidden="true" />
-            <span>Cek Data Penjualan</span>
+            Cek Data Penjualan
           </Link>
         </div>
       </section>
@@ -354,7 +342,7 @@ export default function PredictionResultSection({
                 </span>
               </div>
 
-              <p className="text-[13.5px] md:text-[14px] leading-[22px] text-brand-secondary/85 whitespace-pre-line">
+              <p className="text-[13.5px] md:text-[14px] leading-[22px] text-brand-secondary/85 whitespace-pre-line [overflow-wrap:anywhere]">
                 {fallbackDisplayText}
               </p>
             </div>
@@ -365,24 +353,16 @@ export default function PredictionResultSection({
             className="rounded-2xl border border-brand-primary/65 bg-brand-yellow-soft/45 p-4 md:p-5 space-y-3"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <span
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-primary text-brand-secondary"
-                  aria-hidden="true"
-                >
-                  <Sparkles className="h-4 w-4" />
-                </span>
-                <h3 className="text-heading-3 text-brand-secondary">
-                  Penjelasan &amp; Analisis AI
-                </h3>
-              </div>
+              <h3 className="text-heading-3 text-brand-secondary">
+                Penjelasan &amp; Analisis AI
+              </h3>
 
               <span className="rounded-full bg-brand-secondary px-3 py-1 text-[11px] font-semibold text-brand-yellow-soft">
                 Analisis AI
               </span>
             </div>
 
-            <p className="text-body-regular text-[14px] leading-[23px] text-text-primary whitespace-pre-line">
+            <p className="text-body-regular text-[14px] leading-[23px] text-text-primary whitespace-pre-line [overflow-wrap:anywhere]">
               {explanation.text}
             </p>
           </article>
@@ -431,24 +411,21 @@ export default function PredictionResultSection({
       {/* Baris Navigasi Sekunder Bawah */}
       <div className="rounded-2xl border border-neutral-border bg-neutral-surface px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <p className="text-label-caption text-text-muted">
-          Ingin meninjau prediksi hari sebelumnya atau memperbarui catatan
-          penjualan?
+          Tinjau riwayat sebelumnya atau perbarui data penjualan.
         </p>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Link
             to="/riwayat"
             className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-bg px-3.5 py-2 text-label-caption font-semibold text-brand-secondary hover:bg-brand-yellow-soft transition-colors"
           >
-            <History className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Lihat Riwayat</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
           <Link
             to="/data-penjualan"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-bg px-3.5 py-2 text-label-caption font-semibold text-brand-secondary hover:bg-brand-yellow-soft transition-colors"
+            className="inline-flex items-center rounded-xl border border-neutral-border bg-neutral-bg px-3.5 py-2 text-label-caption font-semibold text-brand-secondary hover:bg-brand-yellow-soft transition-colors"
           >
-            <Database className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Catat Penjualan</span>
+            Catat Penjualan
           </Link>
         </div>
       </div>
