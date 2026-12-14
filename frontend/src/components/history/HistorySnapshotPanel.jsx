@@ -42,7 +42,7 @@ export default function HistorySnapshotPanel({
   );
   const explanationText =
     explanation?.text ||
-    'Ringkasan cadangan otomatis untuk target produksi tersimpan.';
+    'Penjelasan otomatis untuk target produksi tersimpan.';
   const rawCombinedNote =
     activeRun?.note ||
     (dataQuality?.note && dataQuality.note !== activeRun?.note
@@ -221,7 +221,7 @@ export default function HistorySnapshotPanel({
             </p>
           </div>
 
-          {/* Kartu Kanan: Penjelasan Tersimpan (AI / Template Cadangan) atau Info Gagal/Proses */}
+          {/* Kartu Kanan: Penjelasan Tersimpan (AI / Penjelasan Otomatis) atau Info Gagal/Proses */}
           <div className="min-w-0 lg:col-span-7 rounded-2xl border border-neutral-border/75 bg-neutral-surface p-4 md:p-5 flex flex-col justify-between gap-3.5">
             {activeRun?.status === 'succeeded' ? (
               <>
@@ -229,7 +229,7 @@ export default function HistorySnapshotPanel({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h4 className="font-display text-[13.5px] font-bold text-brand-secondary">
                       {isFallback
-                        ? 'Penjelasan Tersimpan (Template Cadangan)'
+                        ? 'Penjelasan Otomatis Tersimpan'
                         : 'Penjelasan Tersimpan (AI)'}
                     </h4>
 
@@ -310,8 +310,8 @@ export default function HistorySnapshotPanel({
                       Prediksi Masih Dalam Proses
                     </p>
                     <p className="text-[12px] leading-5">
-                      Run ini sedang dihitung oleh layanan AI. Tekan tombol di
-                      bawah untuk memeriksa status terbaru.
+                      Prediksi ini sedang dihitung oleh layanan AI. Tekan tombol
+                      di bawah untuk memeriksa status terbaru.
                     </p>
                   </div>
                 </div>

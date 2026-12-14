@@ -4,6 +4,7 @@ import { getProductColor } from '../../constants/productColors';
 import {
   DASHBOARD_PERIOD_PRESETS,
   formatCompactDateRange,
+  formatShortDateWita,
   getDaysBetweenIso,
 } from '../../utils/formatters';
 
@@ -16,6 +17,7 @@ export default function DashboardFilterBar({
   dateFrom,
   dateTo,
   maxDateIso,
+  lastSaleDate,
   onApplyCustomRange,
 }) {
   const [draftFrom, setDraftFrom] = useState(dateFrom);
@@ -118,7 +120,7 @@ export default function DashboardFilterBar({
         </div>
 
         {/* Date Preset Selector */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-col items-end gap-1">
           <div className="inline-flex items-center rounded-full border border-neutral-border bg-neutral-surface p-1 shadow-2xs">
             {DASHBOARD_PERIOD_PRESETS.filter(
               (preset) => preset.key !== 'custom',
@@ -161,6 +163,14 @@ export default function DashboardFilterBar({
               <span>{compactRange}</span>
             </button>
           </div>
+          {lastSaleDate && (
+            <p className="pr-2 text-[11px] leading-4 text-text-muted">
+              Data penjualan tersedia hingga{' '}
+              <strong className="font-semibold text-brand-secondary">
+                {formatShortDateWita(lastSaleDate)}
+              </strong>
+            </p>
+          )}
         </div>
       </div>
 
@@ -213,26 +223,36 @@ export default function DashboardFilterBar({
       </div>
 
       {/* Ringkasan Rentang Aktif di Mobile */}
-      <div className="flex items-center justify-between text-[11.5px] text-text-muted md:hidden px-1">
-        <span>
-          {activePresetMeta.label}:{' '}
-          <strong className="font-semibold text-brand-secondary">
-            {compactRange}
-          </strong>
-        </span>
-        <button
-          type="button"
-          onClick={() => {
-            if (isCustomPanelOpen) {
-              setIsCustomPanelOpen(false);
-            } else {
-              handlePresetChange('custom');
-            }
-          }}
-          className="font-semibold text-brand-secondary cursor-pointer"
-        >
-          {isCustomPanelOpen ? 'Tutup' : 'Ubah tanggal'}
-        </button>
+      <div className="space-y-1 md:hidden px-1">
+        <div className="flex items-center justify-between text-[11.5px] text-text-muted">
+          <span>
+            {activePresetMeta.label}:{' '}
+            <strong className="font-semibold text-brand-secondary">
+              {compactRange}
+            </strong>
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              if (isCustomPanelOpen) {
+                setIsCustomPanelOpen(false);
+              } else {
+                handlePresetChange('custom');
+              }
+            }}
+            className="font-semibold text-brand-secondary cursor-pointer"
+          >
+            {isCustomPanelOpen ? 'Tutup' : 'Ubah tanggal'}
+          </button>
+        </div>
+        {lastSaleDate && (
+          <p className="text-[11px] leading-4 text-text-muted">
+            Data penjualan tersedia hingga{' '}
+            <strong className="font-semibold text-brand-secondary">
+              {formatShortDateWita(lastSaleDate)}
+            </strong>
+          </p>
+        )}
       </div>
 
       {/* Panel Pemilih Tanggal Kustom (Maks 366 Hari, Maks Hari Ini WITA) */}

@@ -92,7 +92,7 @@ function getSourceBadge(run) {
 
   if (run.explanation?.source === 'fallback') {
     return {
-      label: 'Template Cadangan',
+      label: 'Penjelasan Otomatis',
       subtext: 'Layanan AI tidak tersedia',
       icon: null,
       className:
@@ -208,7 +208,7 @@ export default function HistoryListSection({
       const noteText = String(run.note || '').toLowerCase();
       const sourceText =
         run.explanation?.source === 'fallback'
-          ? 'template cadangan fallback'
+          ? 'penjelasan otomatis fallback'
           : run.explanation?.source === 'ai'
             ? 'ai'
             : '';

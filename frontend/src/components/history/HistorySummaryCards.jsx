@@ -99,7 +99,7 @@ export default function HistorySummaryCards({
         <p className="font-display text-[22px] leading-[28px] font-bold text-brand-secondary truncate">
           {hasExplanationSourceInfo ? (
             <>
-              {formatInteger(aiCount)} Run{' '}
+              {formatInteger(aiCount)} prediksi{' '}
               {aiPercent !== null && (
                 <span className="text-[14px] font-semibold text-text-muted">
                   ({aiPercent}%)
@@ -119,17 +119,17 @@ export default function HistorySummaryCards({
         </p>
       </article>
 
-      {/* Kartu 3: Template Cadangan (Angka Tunggal + Info Gagal di Subteks) */}
+      {/* Kartu 3: Penjelasan Otomatis (Angka Tunggal + Info Gagal di Subteks) */}
       <article className="rounded-[22px] border border-neutral-border bg-neutral-surface p-5 shadow-2xs min-w-0 space-y-1">
         <p className="text-[10.5px] leading-4 font-bold uppercase tracking-[0.12em] text-text-muted">
-          TEMPLATE CADANGAN
+          PENJELASAN OTOMATIS
         </p>
         <p className="font-display text-[22px] leading-[28px] font-bold text-brand-secondary">
-          {formatInteger(fallbackCount)} Run
+          {formatInteger(fallbackCount)} prediksi
         </p>
         <p className="text-[11.5px] leading-4 text-text-muted">
           {failedCount > 0
-            ? `Mode cadangan • ${formatInteger(failedCount)} gagal`
+            ? `${formatInteger(fallbackCount)} penjelasan otomatis • ${formatInteger(failedCount)} gagal diproses`
             : 'Saat layanan AI tidak tersedia'}
         </p>
       </article>
