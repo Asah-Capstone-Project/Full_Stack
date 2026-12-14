@@ -13,8 +13,9 @@ export const DS_MAPPING_VERSION = 'ae-baseline-mean7-v0';
 
 function productFamily(name, category) {
   if (category !== 'Reguler') return null;
-  if (name === 'Banana Cake Pcs') return null;
-  return FORECAST_PRODUCTS.find((family) => name.startsWith(family)) ?? null;
+  const key = normalizeName(name);
+  if (key === normalizeName('Banana Cake Pcs')) return null;
+  return FORECAST_PRODUCTS.find((family) => key.startsWith(normalizeName(family))) ?? null;
 }
 
 function cents(value) {

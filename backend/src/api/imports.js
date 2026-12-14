@@ -4,6 +4,7 @@ import { workbookRows, makeWorkbook } from './xlsx.js';
 import { validateSale } from './validation.js';
 import { DS_HEADERS, prepareDsSales } from './ds-sales.js';
 
+// Format lama dengan jumlah_produksi; tetap diterima saat impor.
 export const HEADERS = [
   'tanggal_transaksi',
   'nama_produk',
@@ -84,25 +85,33 @@ export function parseCsv(buffer) {
 }
 
 export async function makeTemplate(format, products) {
-  if (format === 'csv') return Buffer.from(`${HEADERS.join(',')}\n`);
+  if (format === 'csv') return Buffer.from(`${DS_HEADERS.join(',')}\n`);
   return makeWorkbook([
-    { name: 'Penjualan', rows: [HEADERS] },
+    { name: 'Penjualan', rows: [DS_HEADERS] },
     {
       name: 'Petunjuk',
       rows: [
         ['Kolom', 'Aturan'],
         ['tanggal_transaksi', 'YYYY-MM-DD; tidak di masa depan'],
-        ['nama_produk', products.map((p) => p.name).join(', ')],
-        ['jumlah_terjual', 'Bilangan bulat >= 0; tidak melebihi produksi bila produksi diketahui'],
+        [
+          'nama_produk',
+          `Nama produk atau varian yang diawali ${products.map((p) => p.name).join(', ')}`,
+        ],
+        ['kategori_order', 'Reguler atau Promo/Hampers; hanya Reguler yang dihitung'],
+        ['jumlah_terjual', 'Bilangan bulat >= 0'],
         ['total_harga', 'Desimal tanpa pemisah ribuan; maksimal 2 angka desimal'],
         [
-          'jumlah_produksi',
-          'Boleh kosong bila tidak diketahui; jika diisi, bilangan bulat >= jumlah_terjual. Nol berarti benar-benar tidak produksi',
+          'Varian',
+          'Varian satu produk pada tanggal yang sama dijumlahkan, misalnya Banana Strudel Choco dan Banana Strudel Choco Cheese',
         ],
-        ['Duplikat', 'Satu baris per produk per tanggal; formula tidak diterima'],
         [
-          'Data historis',
-          'Rekap transaksi per produk per tanggal sebelum impor. Jangan mengisi produksi atau hari tanpa catatan dengan asumsi',
+          'Produk tidak ditulis',
+          'Produk yang tidak ada di file pada tanggal yang tercatat dianggap 0 terjual',
+        ],
+        ['Duplikat', 'Satu baris per nama produk, kategori, dan tanggal; formula tidak diterima'],
+        [
+          'Jumlah produksi',
+          'Tidak ada di template ini; isi lewat formulir atau ubah data penjualan setelah impor',
         ],
       ],
     },

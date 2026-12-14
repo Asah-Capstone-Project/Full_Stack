@@ -129,7 +129,7 @@ if (authenticated) {
       expect(r.response.status === 200, `HTTP ${r.response.status}; expected 200`);
       expect(r.response.headers.get('content-disposition')?.includes(`.${format}`), 'Missing template filename');
       expect(r.text.length > 0, 'Empty template');
-      if (format === 'csv') expect(r.text.replace(/^\uFEFF/, '').split(/\r?\n/)[0] === 'tanggal_transaksi,nama_produk,jumlah_terjual,total_harga,jumlah_produksi', 'Unexpected CSV headers');
+      if (format === 'csv') expect(r.text.replace(/^\uFEFF/, '').split(/\r?\n/)[0] === 'tanggal_transaksi,nama_produk,kategori_order,jumlah_terjual,total_harga', 'Unexpected CSV headers');
       else expect(r.text.startsWith('PK'), 'Invalid XLSX archive signature');
     });
   }
