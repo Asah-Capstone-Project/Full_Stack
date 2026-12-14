@@ -18,11 +18,6 @@ const CATEGORY_CONFIG = {
     badgeClass: 'bg-brand-yellow-soft text-brand-secondary',
     icon: TrendingUp,
   },
-  sisa: {
-    label: 'Peringatan Sisa Produk',
-    badgeClass: 'bg-brand-accent/10 text-brand-accent',
-    icon: AlertTriangle,
-  },
   produk: {
     label: 'Performa Produk',
     badgeClass: 'bg-neutral-bg text-brand-secondary border border-neutral-border',
@@ -75,10 +70,6 @@ export default function InsightsSection({
             </p>
           </div>
         </div>
-
-        <span className="shrink-0 rounded-full border border-neutral-border bg-neutral-surface px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-wider text-text-muted">
-          AI SPK
-        </span>
       </div>
 
       {/* State: Error */}
