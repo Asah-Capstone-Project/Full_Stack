@@ -220,7 +220,7 @@ export default function SalesBulkImportCard({ onImported }) {
             ) : (
               <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             )}
-            <span>Unduh Template Excel (.xlsx)</span>
+            <span>Unduh Template Excel</span>
           </button>
 
           <button
