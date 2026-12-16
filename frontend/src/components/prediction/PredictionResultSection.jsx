@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowRight,
+  Calendar,
+  Check,
   CheckCircle2,
   Info,
   RefreshCw,
@@ -20,8 +22,8 @@ import {
   toSafeNumber,
 } from '../../utils/formatters';
 import {
-  formatPeluangLaku,
-  getStatusLakuBadge,
+  getStatusLakuConfig,
+  parsePeluangLakuPercent,
 } from '../../utils/predictionFormat';
 
 function isNoteDuplicateOfExplanation(note, explanationText) {
@@ -187,6 +189,10 @@ export default function PredictionResultSection({
     !isFallbackExplanation &&
     !isNoteDuplicateOfExplanation(rawCombinedNote, activeExplanationText);
 
+  const hasStatusLaku = items.some((item) =>
+    Boolean(getStatusLakuConfig(item.status_laku)),
+  );
+
   const metadataSegments = [
     `Total ${formatInteger(totalRecommended)} pcs`,
     prediction.history_start_date && prediction.history_end_date
@@ -199,6 +205,7 @@ export default function PredictionResultSection({
       prediction.completed_at || prediction.created_at,
     )}`,
     prediction.model_version ? `Model ${prediction.model_version}` : null,
+    hasStatusLaku ? 'Status laku klasifikasi-laku-v1' : null,
     isNotOperationallyReady ? 'Data historis' : null,
     inferredZeroEntries > 0
       ? `${formatInteger(inferredZeroEntries)} nol asumsi DS`
@@ -258,13 +265,14 @@ export default function PredictionResultSection({
             const lower = toSafeNumber(item.predicted_lower);
             const upper = toSafeNumber(item.predicted_upper);
             const hasInterval = lower !== null || upper !== null;
-            const statusBadge = getStatusLakuBadge(item.status_laku);
-            const peluangLabel = formatPeluangLaku(item.peluang_laku);
+            const statusInfo = getStatusLakuConfig(item.status_laku);
+            const peluangPercent = parsePeluangLakuPercent(item.peluang_laku);
+            const StatusIcon = statusInfo?.value === 'laku' ? Check : Calendar;
 
             return (
               <article
                 key={item.product_id || item.product_name}
-                className="relative overflow-hidden rounded-[20px] border border-neutral-border bg-neutral-bg/55 p-4 md:p-5 flex flex-col justify-between gap-3.5"
+                className="relative overflow-hidden rounded-[20px] border border-neutral-border bg-neutral-bg/55 p-4 md:p-5 flex flex-col gap-3.5"
               >
                 {/* Aksen Garis Atas Produk */}
                 <div
@@ -274,25 +282,15 @@ export default function PredictionResultSection({
                 />
 
                 <div className="space-y-2 pt-0.5 text-left">
-                  <div className="flex items-center justify-between gap-2 min-w-0">
-                    <div className="inline-flex items-center gap-2 min-w-0">
-                      <span
-                        className="h-2.5 w-2.5 rounded-full shrink-0"
-                        style={{ backgroundColor: accentColor }}
-                        aria-hidden="true"
-                      />
-                      <h3 className="text-[13.5px] font-semibold text-text-muted truncate">
-                        {item.product_name}
-                      </h3>
-                    </div>
-
-                    {statusBadge && (
-                      <span
-                        className={`shrink-0 inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] leading-4 font-semibold whitespace-nowrap ${statusBadge.className}`}
-                      >
-                        {statusBadge.label}
-                      </span>
-                    )}
+                  <div className="inline-flex items-center gap-2 min-w-0 max-w-full">
+                    <span
+                      className="h-2.5 w-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: accentColor }}
+                      aria-hidden="true"
+                    />
+                    <h3 className="text-[13.5px] font-semibold text-text-muted truncate">
+                      {item.product_name}
+                    </h3>
                   </div>
 
                   <div className="flex items-baseline justify-start gap-1.5">
@@ -305,33 +303,76 @@ export default function PredictionResultSection({
                   </div>
                 </div>
 
-                {/* Baris Ringkas Estimasi Permintaan, Peluang Laku & Rentang Prediksi (bila tersedia) */}
-                <div className="rounded-xl border border-neutral-border/70 bg-neutral-surface px-3 py-2.5 space-y-1.5 text-[12px]">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-text-muted">Estimasi Permintaan</span>
-                    <strong className="font-semibold text-brand-secondary">
-                      {demand !== null
-                        ? `${formatDecimal(demand, 1)} ${unit}`
-                        : '—'}
-                    </strong>
-                  </div>
-
-                  {peluangLabel && (
-                    <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-neutral-border/70">
-                      <span className="text-text-muted">Peluang Laku</span>
-                      <strong className="font-semibold text-brand-secondary tabular-nums">
-                        {peluangLabel}
+                {/* Blok Metrik Estimasi Permintaan + Kotak Info Tambahan Status Laku */}
+                <div className="mt-auto">
+                  <div className="rounded-xl border border-neutral-border/70 bg-neutral-surface px-3 py-2.5 space-y-1.5 text-[12px]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-text-muted">Estimasi Permintaan</span>
+                      <strong className="font-semibold text-brand-secondary">
+                        {demand !== null
+                          ? `${formatDecimal(demand, 1)} ${unit}`
+                          : '—'}
                       </strong>
                     </div>
-                  )}
 
-                  {hasInterval && (
-                    <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-neutral-border/70">
-                      <span className="text-text-muted">Rentang Prediksi</span>
-                      <strong className="font-semibold text-brand-secondary">
-                        {lower !== null ? formatDecimal(lower, 1) : '—'} –{' '}
-                        {upper !== null ? formatDecimal(upper, 1) : '—'} {unit}
-                      </strong>
+                    {hasInterval && (
+                      <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-neutral-border/70">
+                        <span className="text-text-muted">Rentang Prediksi</span>
+                        <strong className="font-semibold text-brand-secondary">
+                          {lower !== null ? formatDecimal(lower, 1) : '—'} –{' '}
+                          {upper !== null ? formatDecimal(upper, 1) : '—'} {unit}
+                        </strong>
+                      </div>
+                    )}
+                  </div>
+
+                  {statusInfo && (
+                    <div
+                      className={`border border-dashed rounded-xl p-3 mt-3 ${statusInfo.boxClassName}`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                        <span
+                          className={`inline-flex items-center gap-1.5 font-semibold text-xs leading-4 min-w-0 ${statusInfo.textClassName}`}
+                        >
+                          <StatusIcon
+                            className="w-3.5 h-3.5 shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span>{statusInfo.label}</span>
+                        </span>
+
+                        {peluangPercent !== null && (
+                          <span
+                            aria-label={`Peluang laku ${peluangPercent}%`}
+                            title={`Peluang laku ${peluangPercent}%`}
+                            className={`tabular-nums font-bold text-xs leading-4 shrink-0 ${statusInfo.textClassName}`}
+                          >
+                            Peluang {peluangPercent}%
+                          </span>
+                        )}
+                      </div>
+
+                      {peluangPercent !== null && (
+                        <div
+                          className="h-1.5 w-full rounded-full bg-black/10 overflow-hidden mt-2"
+                          role="progressbar"
+                          aria-valuenow={peluangPercent}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-label={`Peluang laku ${peluangPercent}%`}
+                        >
+                          <div
+                            className={`h-full rounded-full ${statusInfo.barFillClassName}`}
+                            style={{ width: `${peluangPercent}%` }}
+                          />
+                        </div>
+                      )}
+
+                      <p
+                        className={`text-[11px] leading-relaxed mt-2 ${statusInfo.adviceClassName}`}
+                      >
+                        {statusInfo.advice}
+                      </p>
                     </div>
                   )}
                 </div>
@@ -414,7 +455,8 @@ export default function PredictionResultSection({
                   className={
                     index === 0
                       ? 'font-semibold text-brand-secondary'
-                      : segment.startsWith('Model ')
+                      : segment.startsWith('Model ') ||
+                          segment.startsWith('Status laku ')
                         ? 'font-mono text-[11px]'
                         : undefined
                   }

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { AlertCircle, Loader2, RefreshCw } from 'lucide-react';
+import { AlertCircle, Calendar, Check, Loader2, RefreshCw } from 'lucide-react';
 import { ERROR_CODES, ERROR_MESSAGES } from '../../constants/errorCodes';
 import {
   getProductColor,
@@ -14,8 +14,8 @@ import {
   toSafeNumber,
 } from '../../utils/formatters';
 import {
-  formatPeluangLaku,
-  getStatusLakuBadge,
+  getStatusLakuConfig,
+  parsePeluangLakuPercent,
 } from '../../utils/predictionFormat';
 
 export default function HistorySnapshotPanel({
@@ -159,8 +159,12 @@ export default function HistorySnapshotPanel({
                     const lower = toSafeNumber(item.predicted_lower);
                     const upper = toSafeNumber(item.predicted_upper);
                     const hasInterval = lower !== null && upper !== null;
-                    const statusBadge = getStatusLakuBadge(item.status_laku);
-                    const peluangLabel = formatPeluangLaku(item.peluang_laku);
+                    const statusInfo = getStatusLakuConfig(item.status_laku);
+                    const peluangPercent = parsePeluangLakuPercent(
+                      item.peluang_laku,
+                    );
+                    const StatusIcon =
+                      statusInfo?.value === 'laku' ? Check : Calendar;
 
                     return (
                       <div
@@ -177,11 +181,15 @@ export default function HistorySnapshotPanel({
                             <p className="text-[13px] font-bold text-brand-secondary truncate">
                               {item.product_name}
                             </p>
-                            {statusBadge && (
+                            {statusInfo && (
                               <span
-                                className={`shrink-0 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] leading-3.5 font-semibold whitespace-nowrap ${statusBadge.className}`}
+                                className={`shrink-0 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] leading-3.5 font-semibold whitespace-nowrap ${statusInfo.badgeClassName}`}
                               >
-                                {statusBadge.label}
+                                <StatusIcon
+                                  className="w-3 h-3 shrink-0"
+                                  aria-hidden="true"
+                                />
+                                <span>{statusInfo.label}</span>
                               </span>
                             )}
                           </div>
@@ -190,7 +198,8 @@ export default function HistorySnapshotPanel({
                             {demand !== null
                               ? `${formatDecimal(demand, 1)} ${unit}`
                               : '—'}
-                            {peluangLabel && ` • Peluang laku ${peluangLabel}`}
+                            {peluangPercent !== null &&
+                              ` • Peluang laku ${peluangPercent}%`}
                             {hasInterval &&
                               ` • Rentang: ${formatDecimal(lower, 1)}–${formatDecimal(upper, 1)}`}
                           </p>
