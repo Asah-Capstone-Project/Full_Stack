@@ -16,7 +16,7 @@ test('alat data uji: laporan, hapus data tim tanpa menyentuh DS, reset dan ID pr
   const db = new pg.Pool({ connectionString, options: `-c search_path=${schema}`, connectionTimeoutMillis: 5000 });
   const sql = async (name) => (await readFile(new URL(`../sql/${name}`, import.meta.url), 'utf8')).replaceAll('backend_archive', `${schema}_archive`);
   try {
-    for (const name of ['Bananettes_Schema.sql', 'Bananettes_Produksi_Opsional_v1.3.sql', 'Bananettes_Seed_Produk.sql', 'Bananettes_Sederhana_v1.4.sql'])
+    for (const name of ['Bananettes_Schema.sql', 'Bananettes_Produksi_Opsional_v1.3.sql', 'Bananettes_Seed_Produk.sql', 'Bananettes_Sederhana_v1.4.sql', 'Bananettes_Status_Laku_v1.5.sql'])
       await db.query(await sql(name));
     // Database lama memakai UUID acak hasil seed sebelum v1.4.1.
     await db.query('UPDATE products SET id=gen_random_uuid()');

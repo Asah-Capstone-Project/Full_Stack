@@ -1,6 +1,6 @@
 # Kontrak API Backend Bananettes
 
-Tim A26-CS048. Acuan integrasi frontend, backend, dan layanan AI untuk backend versi 1.4.2. Base path `/api/v1`. Angka dan UUID pada contoh hanya ilustrasi format, kecuali ID tiga produk master yang baku di semua lingkungan: Banana Strudel `11111111-1111-4111-8111-111111111111`, Banana Nugget `22222222-2222-4222-8222-222222222222`, Banana Cake `33333333-3333-4333-8333-333333333333`. Klien tetap mengambil daftar produk dari `GET /products`. Penjelasan lengkap dan diagram ada di [Dokumentasi_Backend_Bananettes.pdf](Dokumentasi_Backend_Bananettes.pdf).
+Tim A26-CS048. Acuan integrasi frontend, backend, dan layanan AI untuk backend versi 1.5.0. Base path `/api/v1`. Angka dan UUID pada contoh hanya ilustrasi format, kecuali ID tiga produk master yang baku di semua lingkungan: Banana Strudel `11111111-1111-4111-8111-111111111111`, Banana Nugget `22222222-2222-4222-8222-222222222222`, Banana Cake `33333333-3333-4333-8333-333333333333`. Klien tetap mengambil daftar produk dari `GET /products`. Penjelasan lengkap dan diagram ada di [Dokumentasi_Backend_Bananettes.pdf](Dokumentasi_Backend_Bananettes.pdf).
 
 ## 1. Aturan umum
 
@@ -101,7 +101,7 @@ Respons 200: Server berjalan.
   "data": {
     "status": "ok",
     "service": "bananettes-api",
-    "version": "1.4.2",
+    "version": "1.5.0",
     "time": "2026-11-21T19:00:00+08:00"
   },
   "meta": {
@@ -616,7 +616,9 @@ Respons 201: Prediksi berhasil; angka dan penjelasan tersimpan. Field tambahan `
         "predicted_demand": "47.600",
         "recommended_quantity": 50,
         "predicted_lower": null,
-        "predicted_upper": null
+        "predicted_upper": null,
+        "peluang_laku": "0.884",
+        "status_laku": "laku"
       },
       {
         "product_id": "22222222-2222-4222-8222-222222222222",
@@ -625,7 +627,9 @@ Respons 201: Prediksi berhasil; angka dan penjelasan tersimpan. Field tambahan `
         "predicted_demand": "33.200",
         "recommended_quantity": 35,
         "predicted_lower": null,
-        "predicted_upper": null
+        "predicted_upper": null,
+        "peluang_laku": "0.310",
+        "status_laku": "preorder"
       },
       {
         "product_id": "33333333-3333-4333-8333-333333333333",
@@ -634,7 +638,9 @@ Respons 201: Prediksi berhasil; angka dan penjelasan tersimpan. Field tambahan `
         "predicted_demand": "18.900",
         "recommended_quantity": 20,
         "predicted_lower": null,
-        "predicted_upper": null
+        "predicted_upper": null,
+        "peluang_laku": "0.340",
+        "status_laku": "preorder"
       }
     ],
     "created_at": "2026-11-21T19:30:02+08:00",
@@ -652,6 +658,7 @@ Kode error: `401 UNAUTHORIZED`, `403 ACCOUNT_INACTIVE`, `400 NO_ACTIVE_PRODUCTS`
 - Header Idempotency-Key (UUID) opsional. Key milik owner yang sama dan sudah selesai mengembalikan run tersimpan dengan status 200 tanpa memanggil AI lagi; key/run yang masih processing menghasilkan 409. Run failed juga dapat diputar ulang sebagai data run berstatus failed.
 - Proses bisa sampai 90 detik. Atur timeout Axios untuk endpoint ini minimal 100 detik dan nonaktifkan tombol selama menunggu.
 - Bila penjelasan AI gagal, respons tetap 201 dengan explanation.source = fallback.
+- Setiap item membawa `peluang_laku` (string desimal 0.000 sampai 1.000) dan `status_laku` (`laku` atau `preorder`) dari model klasifikasi AE. `laku` berarti siapkan stok sesuai rekomendasi; `preorder` berarti sebaiknya buka pre-order dulu. Keduanya selalu terisi bersamaan atau `null` bersamaan. Nilai `null` muncul pada run lama, saat AE mematikan fitur ini, atau saat AE tidak mengenali produk; prediksi tetap sukses dan frontend cukup tidak menampilkan label. Field yang sama ikut di `GET /predictions` dan `GET /predictions/{id}`.
 
 ### GET `/api/v1/predictions`
 
@@ -1110,6 +1117,8 @@ Contoh array history di bawah dipersingkat untuk memperlihatkan bentuk satu bari
 
 `predicted_demand` adalah prediksi penjualan/permintaan; `recommended_quantity` adalah rekomendasi produksi dari aturan AE, disimpan bersama recommendation_rule_version. Paket AE yang diperiksa menggunakan `rule-round-v1` (pembulatan terdekat, 0,5 ke atas); backend menyimpan hasilnya tanpa menghitung ulang buffer. `model_version` dapat menunjukkan LightGBM, baseline cadangan, atau gabungan. Pemeriksaan live dapat mensyaratkan model tertentu lewat AE_EXPECTED_MODEL_VERSION. POST /predictions tetap tanpa body; penambahan input operasional memerlukan kontrak berikutnya.
 
+`peluang_laku` (angka 0 sampai 1, tiga desimal) dan `status_laku` (`laku` atau `preorder`) bersifat opsional dan berasal dari model `klasifikasi-laku-v1`. AE menentukan `laku` bila peluang minimal 0,6. Backend tidak menolak prediksi karena dua field ini: pasangan yang tidak lengkap, peluang di luar 0 sampai 1, atau status di luar dua nilai tersebut disimpan sebagai `null` keduanya. AE dapat mematikan fitur lewat `AE_STATUS_LAKU=off` tanpa perubahan backend.
+
 ```json
 {
   "contract_version": "1",
@@ -1164,21 +1173,27 @@ Respons 200:
       "predicted_demand": 47.6,
       "recommended_quantity": 50,
       "predicted_lower": null,
-      "predicted_upper": null
+      "predicted_upper": null,
+      "peluang_laku": 0.884,
+      "status_laku": "laku"
     },
     {
       "product_id": "22222222-2222-4222-8222-222222222222",
       "predicted_demand": 33.2,
       "recommended_quantity": 35,
       "predicted_lower": null,
-      "predicted_upper": null
+      "predicted_upper": null,
+      "peluang_laku": 0.31,
+      "status_laku": "preorder"
     },
     {
       "product_id": "33333333-3333-4333-8333-333333333333",
       "predicted_demand": 18.9,
       "recommended_quantity": 20,
       "predicted_lower": null,
-      "predicted_upper": null
+      "predicted_upper": null,
+      "peluang_laku": 0.34,
+      "status_laku": "preorder"
     }
   ]
 }
@@ -1333,6 +1348,7 @@ Penjelasan AI sedang tidak tersedia, jadi ringkasan ini dibuat otomatis dari ang
 ## 8. Catatan database
 
 - Lima tabel bisnis aktif: users, products, daily_sales, prediction_runs, prediction_items, ditambah view v_prediction_evaluation.
+- `prediction_items.peluang_laku` numeric(4,3) dan `prediction_items.status_laku` varchar(10) boleh kosong, dengan aturan keduanya kosong atau terisi bersamaan. Kolom ini dibuat oleh migrasi `1765843200008_status-laku`.
 - `import_id` adalah UUID kelompok unggahan, bukan FK. Unggahan baru tidak membuat log.
 - Produksi boleh NULL. `is_inferred_zero` membedakan nol asumsi dari data teramati, hanya baca, dan menjadi false setelah PATCH yang valid.
 - Minimum default 7 tanggal per produk dalam window 56 hari yang berakhir pada data terbaru.

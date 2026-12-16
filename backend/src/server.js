@@ -15,7 +15,7 @@ const server = app.listen(config.port, config.host, (error) => {
     );
     process.exit(1);
   }
-  console.log(`Bananettes API v1.4 running on port ${config.port}`);
+  console.log(`Bananettes API v1.5 running on port ${config.port}`);
 });
 const timer = setInterval(recover, 30000);
 timer.unref();

@@ -1,4 +1,4 @@
-import { ApiError, uuid, transaction } from './core.js';
+import { ApiError, uuid, transaction, formatTanggal } from './core.js';
 import { validateForecast } from './validation.js';
 import { fallbackExplanation } from './ai.js';
 import { buildExplanationPayload, validateExplanation } from './ai-contract.js';
@@ -46,7 +46,7 @@ export class PredictionsService {
       data_quality: r.input_snapshot.data_quality ?? null,
       note:
         r.input_snapshot.data_age_days > 1
-          ? `Menggunakan data terakhir ${r.input_snapshot.latest_sale_date}; tambahkan penjualan terbaru agar rekomendasi lebih relevan.`
+          ? `Menggunakan data terakhir ${formatTanggal(r.input_snapshot.latest_sale_date)}; tambahkan penjualan terbaru agar rekomendasi lebih relevan.`
           : null,
       explanation:
         r.explanation === null || r.explanation === undefined
@@ -69,6 +69,8 @@ export class PredictionsService {
           recommended_quantity: i.recommended_quantity,
           predicted_lower: i.predicted_lower,
           predicted_upper: i.predicted_upper,
+          peluang_laku: i.peluang_laku ?? null,
+          status_laku: i.status_laku ?? null,
         })),
       created_at: r.created_at,
       completed_at: r.completed_at,
@@ -202,8 +204,8 @@ export class PredictionsService {
         if (current.status !== 'processing') throw new ApiError('AI_TIMEOUT', 504);
         for (const item of forecast.items)
           await c.query(
-            `INSERT INTO prediction_items(prediction_run_id,product_id,product_name_snapshot,predicted_demand,recommended_quantity,predicted_lower,predicted_upper)
-          VALUES($1,$2,$3,$4,$5,$6,$7)`,
+            `INSERT INTO prediction_items(prediction_run_id,product_id,product_name_snapshot,predicted_demand,recommended_quantity,predicted_lower,predicted_upper,peluang_laku,status_laku)
+          VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
             [
               id,
               item.product_id,
@@ -212,6 +214,8 @@ export class PredictionsService {
               item.recommended_quantity,
               item.predicted_lower ?? null,
               item.predicted_upper ?? null,
+              item.peluang_laku,
+              item.status_laku,
             ],
           );
         await c.query(

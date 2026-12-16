@@ -90,7 +90,7 @@ Terminal kedua:
 npm run dev
 ```
 
-Buka `http://localhost:3000/api/v1/health` di browser. Respons berisi `"status":"ok"` dan versi `1.4.2`.
+Buka `http://localhost:3000/api/v1/health` di browser. Respons berisi `"status":"ok"` dan versi `1.5.0`.
 
 ### 6. Coba alur utama dengan curl
 
@@ -153,7 +153,7 @@ Bila lebih suka Postman, impor koleksi di folder `docs`, isi variabel `base_url`
 | `products` | Tiga produk Bananettes dengan ID tetap |
 | `daily_sales` | Penjualan satu produk per tanggal, produksi boleh kosong |
 | `prediction_runs` | Satu permintaan prediksi beserta status, data input, dan penjelasan |
-| `prediction_items` | Hasil prediksi per produk |
+| `prediction_items` | Hasil prediksi per produk, termasuk status laku (`laku` atau `preorder`) dari AE |
 
 View `v_prediction_evaluation` memasangkan prediksi dengan penjualan aktual untuk dashboard. Penjelasan setiap tabel ada di PDF dokumentasi.
 

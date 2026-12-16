@@ -40,7 +40,8 @@ export async function loadAssistantContext(db, config, intent, now = new Date())
     };
     if (run) {
       const rows = (await c.query(
-        `SELECT product_id,product_name_snapshot AS product_name,predicted_demand,recommended_quantity
+        `SELECT product_id,product_name_snapshot AS product_name,predicted_demand,recommended_quantity,
+                status_laku,peluang_laku
          FROM prediction_items WHERE prediction_run_id=$1 ORDER BY product_name_snapshot LIMIT 21`,
         [run.id],
       )).rows;

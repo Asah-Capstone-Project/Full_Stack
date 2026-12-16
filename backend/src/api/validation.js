@@ -157,5 +157,18 @@ export function validateForecast(raw, payload) {
       }
     }
   if (bad) throw new ApiError('AI_BAD_RESPONSE', 502);
+  // Status laku hanya saran tambahan: nilai tidak valid dikosongkan, prediksi tetap jalan.
+  for (const item of raw.items) {
+    const p = item.peluang_laku ?? null;
+    const s = item.status_laku ?? null;
+    const valid =
+      typeof p === 'number' &&
+      Number.isFinite(p) &&
+      p >= 0 &&
+      p <= 1 &&
+      ['laku', 'preorder'].includes(s);
+    item.peluang_laku = valid ? Number(p.toFixed(3)) : null;
+    item.status_laku = valid ? s : null;
+  }
   return raw;
 }
