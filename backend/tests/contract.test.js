@@ -95,6 +95,14 @@ test('forecast keeps decimal demand and requires exactly the requested products'
   assert.equal(validateForecast(forecast, payload).items[0].predicted_demand, 4.125);
   for (const patch of [{ items: [] }, { target_date: '2020-01-01' }, { items: [...forecast.items, ...forecast.items] }, { items: [{ ...forecast.items[0], product_id: ownerId }] }, { items: [{ ...forecast.items[0], predicted_demand: -1 }] }, { items: [{ ...forecast.items[0], predicted_lower: 5 }] }, { items: [{ ...forecast.items[0], predicted_demand: 4.1234 }] }]) assert.throws(() => validateForecast({ ...forecast, ...patch }, payload), errorCode('AI_BAD_RESPONSE'));
 });
+test('forecast keeps valid status laku and clears invalid pairs without failing', () => {
+  const withLaku = (extra) => validateForecast({ ...forecast, items: [{ ...forecast.items[0], ...extra }] }, payload).items[0];
+  assert.deepEqual([withLaku({ peluang_laku: 0.884, status_laku: 'laku' }).peluang_laku, withLaku({ peluang_laku: 0.884, status_laku: 'laku' }).status_laku], [0.884, 'laku']);
+  for (const extra of [{}, { peluang_laku: null, status_laku: null }, { peluang_laku: 1.5, status_laku: 'laku' }, { peluang_laku: 0.3, status_laku: 'habis' }, { peluang_laku: 0.3 }, { status_laku: 'preorder' }]) {
+    const item = withLaku(extra);
+    assert.equal(item.peluang_laku, null); assert.equal(item.status_laku, null);
+  }
+});
 for (const status of [500, 503, 429]) test(`AE ${status} retries forecast once`, async () => {
   let calls = 0; const ai = new AiClient(config.ai, async () => { calls++; return new Response('{}', { status }); });
   await assert.rejects(ai.post('/v1/forecast', {}), errorCode('AI_UNAVAILABLE')); assert.equal(calls, 2);

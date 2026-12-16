@@ -1006,7 +1006,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="Wc3_xrvQd8PYOYnb13SK-220" parent="1" style="shape=table;startSize=30;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;html=1;whiteSpace=wrap;fontSize=13;" value="prediction_items" vertex="1">
-          <mxGeometry height="238" width="400" x="3174.574712643678" y="1976.7701149425288" as="geometry" />
+          <mxGeometry height="290" width="400" x="3174.574712643678" y="1976.7701149425288" as="geometry" />
         </mxCell>
         <mxCell id="Wc3_xrvQd8PYOYnb13SK-221" parent="Wc3_xrvQd8PYOYnb13SK-220" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;html=1;" value="" vertex="1">
           <mxGeometry height="26" width="400" y="30" as="geometry" />
@@ -1188,6 +1188,52 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="Wc3_xrvQd8PYOYnb13SK-260" parent="Wc3_xrvQd8PYOYnb13SK-256" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=4;fontColor=#888888;overflow=hidden;whiteSpace=wrap;html=1;fontSize=12;" value="NULL" vertex="1">
+          <mxGeometry height="26" width="50" x="350" as="geometry">
+            <mxRectangle height="26" width="50" as="alternateBounds" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="laku-peluang-1" parent="Wc3_xrvQd8PYOYnb13SK-220" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;html=1;" value="" vertex="1">
+          <mxGeometry height="26" width="400" y="238" as="geometry" />
+        </mxCell>
+        <mxCell id="laku-peluang-2" parent="laku-peluang-1" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;align=center;overflow=hidden;whiteSpace=wrap;html=1;fontSize=12;" value="" vertex="1">
+          <mxGeometry height="26" width="40" as="geometry">
+            <mxRectangle height="26" width="40" as="alternateBounds" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="laku-peluang-3" parent="laku-peluang-1" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=4;overflow=hidden;whiteSpace=wrap;html=1;fontSize=12;" value="peluang_laku" vertex="1">
+          <mxGeometry height="26" width="180" x="40" as="geometry">
+            <mxRectangle height="26" width="180" as="alternateBounds" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="laku-peluang-4" parent="laku-peluang-1" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=4;fontColor=#888888;overflow=hidden;whiteSpace=wrap;html=1;fontSize=12;" value="numeric(4,3)" vertex="1">
+          <mxGeometry height="26" width="130" x="220" as="geometry">
+            <mxRectangle height="26" width="130" as="alternateBounds" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="laku-peluang-5" parent="laku-peluang-1" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=4;fontColor=#888888;overflow=hidden;whiteSpace=wrap;html=1;fontSize=12;" value="NULL" vertex="1">
+          <mxGeometry height="26" width="50" x="350" as="geometry">
+            <mxRectangle height="26" width="50" as="alternateBounds" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="laku-status-1" parent="Wc3_xrvQd8PYOYnb13SK-220" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;html=1;" value="" vertex="1">
+          <mxGeometry height="26" width="400" y="264" as="geometry" />
+        </mxCell>
+        <mxCell id="laku-status-2" parent="laku-status-1" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;align=center;overflow=hidden;whiteSpace=wrap;html=1;fontSize=12;" value="" vertex="1">
+          <mxGeometry height="26" width="40" as="geometry">
+            <mxRectangle height="26" width="40" as="alternateBounds" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="laku-status-3" parent="laku-status-1" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=4;overflow=hidden;whiteSpace=wrap;html=1;fontSize=12;" value="status_laku" vertex="1">
+          <mxGeometry height="26" width="180" x="40" as="geometry">
+            <mxRectangle height="26" width="180" as="alternateBounds" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="laku-status-4" parent="laku-status-1" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=4;fontColor=#888888;overflow=hidden;whiteSpace=wrap;html=1;fontSize=12;" value="varchar(10)" vertex="1">
+          <mxGeometry height="26" width="130" x="220" as="geometry">
+            <mxRectangle height="26" width="130" as="alternateBounds" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="laku-status-5" parent="laku-status-1" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=4;fontColor=#888888;overflow=hidden;whiteSpace=wrap;html=1;fontSize=12;" value="NULL" vertex="1">
           <mxGeometry height="26" width="50" x="350" as="geometry">
             <mxRectangle height="26" width="50" as="alternateBounds" />
           </mxGeometry>

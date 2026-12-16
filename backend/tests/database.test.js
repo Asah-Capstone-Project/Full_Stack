@@ -36,6 +36,7 @@ test('PostgreSQL integration: actual schema, constraints, transactions and API',
     });
     const simpleSql = await readFile(new URL('../sql/Bananettes_Sederhana_v1.4.sql', import.meta.url), 'utf8');
     await db.query(simpleSql.replaceAll('backend_archive', `${schema}_archive`));
+    await db.query(await readFile(new URL('../sql/Bananettes_Status_Laku_v1.5.sql', import.meta.url), 'utf8'));
     const user = (await db.query('INSERT INTO users(full_name,email,password_hash) VALUES($1,$2,$3) RETURNING id', ['Test Owner', 'owner@example.test', await bcrypt.hash('integration-password', 10)])).rows[0];
     const app = createApplication({ db, config, ai, limits: false });
     const login = await inject(app, { path: '/api/v1/auth/login', method: 'POST', body: { email: 'OWNER@example.test', password: 'integration-password' } });

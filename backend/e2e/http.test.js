@@ -46,9 +46,9 @@ test('HTTP E2E: real backend process, PostgreSQL, and mock AE server', { timeout
 
   await t.test('clean migrations, startup, authentication, CORS and products', async () => {
     const migrations = (await db.query('SELECT name FROM pgmigrations ORDER BY id')).rows;
-    assert.equal(migrations.length, 8); assert.equal(migrations.at(-1).name, '1764633600007_simplify-backend');
-    assert.match(startup, /v1\.4 running/);
-    assert.equal((await request('/health')).data.version, '1.4.2');
+    assert.equal(migrations.length, 9); assert.equal(migrations.at(-1).name, '1765843200008_status-laku');
+    assert.match(startup, /v1\.5 running/);
+    assert.equal((await request('/health')).data.version, '1.5.0');
     assert.equal((await request('/products', { anonymous: true }, 401)).error.code, 'UNAUTHORIZED');
     const login = await request('/auth/login', { method: 'POST', body: { email, password }, anonymous: true });
     assert.equal(login.data.expires_in, 3600); token = login.data.access_token;
@@ -150,6 +150,7 @@ test('HTTP E2E: real backend process, PostgreSQL, and mock AE server', { timeout
     assert.equal(successful.explanation.source, 'ai'); assert.match(successful.explanation.text, /^\[SIMULASI\]/);
     assert.equal(successful.target_date, addDays(businessDate, 1));
     assert.ok(successful.items.every((i) => typeof i.predicted_demand === 'string' && Number.isInteger(i.recommended_quantity)));
+    assert.ok(successful.items.every((i) => typeof i.peluang_laku === 'string' && ['laku', 'preorder'].includes(i.status_laku)));
     const forecast = mock.state.requests.findLast((r) => r.path === '/v1/forecast');
     assert.equal(forecast.requestId, r.meta.request_id); assert.equal(forecast.body.history.length, 42);
     assert.ok(forecast.body.history.some((h) => h.quantity_produced === null && h.waste_quantity === null));

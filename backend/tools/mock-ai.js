@@ -5,7 +5,8 @@ export function mockForecast(payload) {
   return { contract_version: '1', target_date: payload.target_date, model_version: 'mock-average-7-v1', recommendation_rule_version: 'mock-buffer-10pct-v1', items: payload.products.map((p) => {
     const rows = payload.history.filter((r) => r.product_id === p.product_id).slice(-7);
     const demand = Number((rows.reduce((n, r) => n + r.quantity_sold, 0) / Math.max(1, rows.length)).toFixed(3));
-    return { product_id: p.product_id, predicted_demand: demand, recommended_quantity: Math.ceil(demand * 1.1), predicted_lower: null, predicted_upper: null };
+    const peluang = Number((rows.filter((r) => r.quantity_sold > 0).length / Math.max(1, rows.length)).toFixed(3));
+    return { product_id: p.product_id, predicted_demand: demand, recommended_quantity: Math.ceil(demand * 1.1), predicted_lower: null, predicted_upper: null, peluang_laku: peluang, status_laku: peluang >= 0.6 ? 'laku' : 'preorder' };
   }) };
 }
 export function mockExplanation(payload) {

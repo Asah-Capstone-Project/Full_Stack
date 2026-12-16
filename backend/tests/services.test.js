@@ -98,7 +98,7 @@ function predictionDb() {
     if (sql.includes('WHERE request_key=$1')) return { rows: state.run?.request_key === values[0] ? [state.run] : [] };
     if (sql.includes('SELECT status FROM prediction_runs')) return { rows: [state.run] };
     if (sql.includes('SELECT * FROM prediction_runs')) return { rows: [state.run] };
-    if (sql.startsWith('INSERT INTO prediction_items')) state.items.push({ prediction_run_id: runId, product_id: values[1], product_name_snapshot: values[2], predicted_demand: values[3].toFixed(3), recommended_quantity: values[4], predicted_lower: values[5], predicted_upper: values[6] });
+    if (sql.startsWith('INSERT INTO prediction_items')) state.items.push({ prediction_run_id: runId, product_id: values[1], product_name_snapshot: values[2], predicted_demand: values[3].toFixed(3), recommended_quantity: values[4], predicted_lower: values[5], predicted_upper: values[6], peluang_laku: values[7] === null ? null : values[7].toFixed(3), status_laku: values[8] });
     if (sql.includes("SET status='succeeded'")) Object.assign(state.run, { status: 'succeeded', model_version: values[1], recommendation_rule_version: values[2], explanation: values[3], explanation_source: values[4], explanation_error_code: values[5] });
     if (sql.includes("SET status='failed'") && sql.includes('error_code=$2')) Object.assign(state.run, { status: 'failed', error_code: values[1] });
     if (sql.includes('FROM prediction_items')) return { rows: state.items };
@@ -183,4 +183,16 @@ test('DS findings overlap the period or fall back to the latest with a note; mis
     const other = await svc.insights({ ...filter, product_id: ownerId, date_from: '2026-02-01', date_to: '2026-02-28' });
     assert.deepEqual(other.items, []); assert.match(other.note, /belum tersedia/);
   } finally { await rm(directory, { recursive: true }); }
+});
+test('status laku from AE is stored and returned; missing values stay null', async () => {
+  const { db, state } = predictionDb();
+  const ai = { async post(path, payload) {
+    if (path.endsWith('/explanations')) return { explanation: 'Rekomendasi Banana Strudel 4 pcs.' };
+    return { contract_version: '1', target_date: payload.target_date, model_version: 'lightgbm-v1', recommendation_rule_version: 'rule-round-v1', items: [{ product_id: product.id, predicted_demand: 4, recommended_quantity: 4, peluang_laku: 0.22, status_laku: 'preorder' }] };
+  } };
+  const result = await new PredictionsService(db, config, ai).create(ownerId);
+  assert.equal(result.data.items[0].peluang_laku, '0.220'); assert.equal(result.data.items[0].status_laku, 'preorder');
+  state.items[0] = { ...state.items[0], peluang_laku: undefined, status_laku: undefined };
+  const old = await new PredictionsService(db, config, ai).get(runId);
+  assert.equal(old.items[0].peluang_laku, null); assert.equal(old.items[0].status_laku, null);
 });
