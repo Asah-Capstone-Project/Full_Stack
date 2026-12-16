@@ -13,6 +13,10 @@ import {
   formatInteger,
   toSafeNumber,
 } from '../../utils/formatters';
+import {
+  formatPeluangLaku,
+  getStatusLakuBadge,
+} from '../../utils/predictionFormat';
 
 export default function HistorySnapshotPanel({
   run,
@@ -155,6 +159,8 @@ export default function HistorySnapshotPanel({
                     const lower = toSafeNumber(item.predicted_lower);
                     const upper = toSafeNumber(item.predicted_upper);
                     const hasInterval = lower !== null && upper !== null;
+                    const statusBadge = getStatusLakuBadge(item.status_laku);
+                    const peluangLabel = formatPeluangLaku(item.peluang_laku);
 
                     return (
                       <div
@@ -162,7 +168,7 @@ export default function HistorySnapshotPanel({
                         className="rounded-xl bg-neutral-bg px-3.5 py-2.5 flex items-center justify-between gap-3"
                       >
                         <div className="min-w-0 space-y-0.5">
-                          <div className="flex items-center gap-2 min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                             <span
                               className="h-2.5 w-2.5 rounded-full shrink-0"
                               style={{ backgroundColor: dotColor }}
@@ -171,12 +177,20 @@ export default function HistorySnapshotPanel({
                             <p className="text-[13px] font-bold text-brand-secondary truncate">
                               {item.product_name}
                             </p>
+                            {statusBadge && (
+                              <span
+                                className={`shrink-0 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] leading-3.5 font-semibold whitespace-nowrap ${statusBadge.className}`}
+                              >
+                                {statusBadge.label}
+                              </span>
+                            )}
                           </div>
                           <p className="text-[11px] leading-4 text-text-muted pl-4.5">
                             Prediksi permintaan:{' '}
                             {demand !== null
                               ? `${formatDecimal(demand, 1)} ${unit}`
                               : '—'}
+                            {peluangLabel && ` • Peluang laku ${peluangLabel}`}
                             {hasInterval &&
                               ` • Rentang: ${formatDecimal(lower, 1)}–${formatDecimal(upper, 1)}`}
                           </p>

@@ -19,6 +19,10 @@ import {
   formatInteger,
   toSafeNumber,
 } from '../../utils/formatters';
+import {
+  formatPeluangLaku,
+  getStatusLakuBadge,
+} from '../../utils/predictionFormat';
 
 function isNoteDuplicateOfExplanation(note, explanationText) {
   const cleanNote = String(note ?? '')
@@ -254,6 +258,8 @@ export default function PredictionResultSection({
             const lower = toSafeNumber(item.predicted_lower);
             const upper = toSafeNumber(item.predicted_upper);
             const hasInterval = lower !== null || upper !== null;
+            const statusBadge = getStatusLakuBadge(item.status_laku);
+            const peluangLabel = formatPeluangLaku(item.peluang_laku);
 
             return (
               <article
@@ -267,19 +273,29 @@ export default function PredictionResultSection({
                   style={{ backgroundColor: accentColor }}
                 />
 
-                <div className="space-y-2 pt-0.5 text-center md:text-left">
-                  <div className="inline-flex items-center justify-center md:justify-start gap-2 min-w-0">
-                    <span
-                      className="h-2.5 w-2.5 rounded-full shrink-0"
-                      style={{ backgroundColor: accentColor }}
-                      aria-hidden="true"
-                    />
-                    <h3 className="text-[13.5px] font-semibold text-text-muted truncate">
-                      {item.product_name}
-                    </h3>
+                <div className="space-y-2 pt-0.5 text-left">
+                  <div className="flex items-center justify-between gap-2 min-w-0">
+                    <div className="inline-flex items-center gap-2 min-w-0">
+                      <span
+                        className="h-2.5 w-2.5 rounded-full shrink-0"
+                        style={{ backgroundColor: accentColor }}
+                        aria-hidden="true"
+                      />
+                      <h3 className="text-[13.5px] font-semibold text-text-muted truncate">
+                        {item.product_name}
+                      </h3>
+                    </div>
+
+                    {statusBadge && (
+                      <span
+                        className={`shrink-0 inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] leading-4 font-semibold whitespace-nowrap ${statusBadge.className}`}
+                      >
+                        {statusBadge.label}
+                      </span>
+                    )}
                   </div>
 
-                  <div className="flex items-baseline justify-center md:justify-start gap-1.5">
+                  <div className="flex items-baseline justify-start gap-1.5">
                     <span className="text-display-metric text-brand-secondary">
                       {recommended !== null ? formatInteger(recommended) : '—'}
                     </span>
@@ -289,7 +305,7 @@ export default function PredictionResultSection({
                   </div>
                 </div>
 
-                {/* Baris Ringkas Estimasi Permintaan (& Rentang Prediksi bila tersedia) */}
+                {/* Baris Ringkas Estimasi Permintaan, Peluang Laku & Rentang Prediksi (bila tersedia) */}
                 <div className="rounded-xl border border-neutral-border/70 bg-neutral-surface px-3 py-2.5 space-y-1.5 text-[12px]">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-text-muted">Estimasi Permintaan</span>
@@ -299,6 +315,15 @@ export default function PredictionResultSection({
                         : '—'}
                     </strong>
                   </div>
+
+                  {peluangLabel && (
+                    <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-neutral-border/70">
+                      <span className="text-text-muted">Peluang Laku</span>
+                      <strong className="font-semibold text-brand-secondary tabular-nums">
+                        {peluangLabel}
+                      </strong>
+                    </div>
+                  )}
 
                   {hasInterval && (
                     <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-neutral-border/70">
