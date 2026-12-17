@@ -1,48 +1,68 @@
 # Frontend Bananettes
 
-[Kembali ke panduan proyek](../README.md) · [Panduan backend](../backend/README.md) · [Kontrak API](../docs/Kontrak_API.md)
+[Kembali ke panduan proyek](../README.md) · [Panduan backend](../backend/README.md) · [Kontrak API](../docs/Kontrak_API.md) · [Panduan Penggunaan (PDF)](../docs/Panduan_Penggunaan_Bananettes.pdf)
 
-Antarmuka pemilik untuk sistem pendukung keputusan produksi Bananettes. Dependensi proyek mencakup React, Vite, Tailwind CSS, React Router, Axios, Lucide React, dan Recharts.
+Antarmuka pemilik usaha untuk sistem pendukung keputusan produksi Bananettes. Dibangun dengan React 19, Vite 8, Tailwind CSS 4, React Router 7, Axios, Recharts, dan Lucide React.
+
+Aplikasi online: **https://bananettes-spk.vercel.app** (akun demo diberikan melalui kanal terbatas).
 
 ## Status implementasi
 
-Pada checkout yang diperiksa **29 November 2026**, frontend masih berupa kerangka. `App.jsx` belum merender halaman/routing. `services/axiosClient.js`, `context/AuthContext.jsx`, `components/layout/MainLayout.jsx`, dan `constants/products.js` masih kosong. File halaman tersedia sebagai placeholder. Login masih berisi rancangan mode preview dengan dummy token, belum autentikasi API.
+Seluruh halaman utama sudah terhubung ke backend staging v1.5.0 dan berjalan di Vercel:
 
-Dev server yang menyala atau build yang berhasil belum membuktikan alur aplikasi sudah dapat dipakai. Integrasi FE–BE belum diverifikasi; kode frontend pada branch rekan mungkin lebih baru daripada checkout ini.
+| Halaman | Rute | Fungsi | Endpoint backend |
+|---|---|---|---|
+| Login | `/login` | Masuk dengan email dan kata sandi; sesi kedaluwarsa diarahkan kembali ke login | `POST /auth/login`, `GET /auth/me` |
+| Dashboard | `/` | Ringkasan, tren penjualan, produk terlaris, sisa produksi, evaluasi prediksi vs aktual, temuan DS, dengan filter produk dan tanggal | `GET /dashboard/*` |
+| Data Penjualan | `/data-penjualan` | Mode Cepat (input harian), ubah, hapus, unduh template, dan impor CSV/XLSX 5 kolom | `GET/POST/PATCH/DELETE /sales`, `GET /sales/template`, `POST /sales/imports` |
+| Prediksi | `/prediksi` | Cek kesiapan data, minta prediksi besok, rekomendasi 3 produk, status laku, penjelasan AI atau penjelasan otomatis | `GET /predictions/readiness`, `POST /predictions` |
+| Riwayat | `/riwayat` | Daftar dan detail prediksi sebelumnya dari database, tanpa memanggil ulang layanan AI | `GET /predictions`, `GET /predictions/{id}` |
+| Asisten AI | `/asisten-ai` | Tanya jawab lewat backend, chip sumber, dan tombol navigasi ke halaman terkait | `POST /assistant/chat` |
+
+Rute yang tidak dikenal diarahkan ke `/`. Semua halaman selain `/login` memerlukan login. Halaman Asisten AI dapat dimatikan dengan `VITE_ENABLE_AI_ASSISTANT=false`.
+
+Pengujian dilakukan manual di browser laptop dan lebar ponsel 390px, terhadap backend staging. Ringkasan skenario dan hasilnya ada di Project Brief bagian 5. Belum ada tes otomatis frontend; pemeriksaan otomatis berupa lint dan build di [Frontend CI](../.github/workflows/frontend-ci.yml).
+
+## Struktur folder
+
+```text
+src/
+├── pages/        # satu berkas per halaman (Login, Dashboard, SalesData, Prediction, History, Assistant)
+├── components/   # komponen per halaman: dashboard, sales, prediction, history, assistant, layout
+├── services/     # pemanggilan API; axiosClient.js berisi instance Axios bersama
+├── context/      # AuthContext: token, data pengguna, ProtectedRoute
+├── constants/    # daftar produk, warna produk, kode dan pesan error
+└── utils/        # format angka dan tanggal, peta navigasi asisten, event prediksi
+```
 
 ## Menjalankan frontend lokal
 
-Gunakan Node.js **22.13+** agar selaras dengan backend dan memenuhi kebutuhan Vite pada lockfile. Dari root repository, jalankan:
+Gunakan Node.js **22.13+** agar selaras dengan backend. Dari root repository:
 
 ```sh
 cd frontend
 npm ci
 cp -n .env.example .env
+npm run dev
 ```
 
-Perintah salin tersebut untuk macOS/Linux dan tidak menimpa `.env` yang sudah ada. Di Windows, file dapat disalin melalui editor.
+Perintah `cp -n` untuk macOS/Linux dan tidak menimpa `.env` yang sudah ada. Di Windows, salin berkas lewat editor.
 
-Edit `.env` dan pilih tujuan API:
+Pilih tujuan API di `.env`:
 
 | Tujuan | `VITE_API_BASE_URL` |
 |---|---|
 | Backend lokal | `http://localhost:3000/api/v1` |
 | Backend staging | `https://bananettes-spk-api-staging.vercel.app/api/v1` |
 
-Contoh untuk backend lokal:
+| Variabel | Fungsi |
+|---|---|
+| `VITE_API_BASE_URL` | Alamat REST API backend. Bila kosong, memakai `http://localhost:3000/api/v1` |
+| `VITE_ENABLE_AI_ASSISTANT` | `false` menyembunyikan halaman Asisten AI; nilai lain menampilkannya |
 
-```dotenv
-VITE_API_BASE_URL=http://localhost:3000/api/v1
-VITE_ENABLE_AI_ASSISTANT=true
-```
+Buka alamat yang dicetak Vite, biasanya `http://localhost:5173`. Bila port berbeda, tambahkan alamatnya ke `CORS_ORIGIN` backend. Restart dev server setiap kali `.env` berubah.
 
-`.env.example` saat ini masih mencantumkan port **5000**; ubah salinan `.env` ke **3000** bila memakai port default backend. Variabel di atas baru menyiapkan konfigurasi: client API dan penggunaan flag asisten belum diimplementasikan pada checkout ini. Jangan memasukkan database URL, JWT secret, atau API key AE ke variabel frontend.
-
-```sh
-npm run dev
-```
-
-Buka alamat yang dicetak Vite, biasanya `http://localhost:5173`. Jika port berubah, samakan dengan `CORS_ORIGIN` backend. Restart dev server setelah mengubah `.env`.
+Variabel berawalan `VITE_` ikut terbundel dan bisa dibaca siapa pun. Jangan menaruh database URL, JWT secret, atau API key layanan AI di frontend; layanan AI hanya dipanggil lewat backend.
 
 ## Perintah pengembangan
 
@@ -50,33 +70,23 @@ Jalankan dari folder `frontend`:
 
 | Perintah | Fungsi |
 |---|---|
-| `npm run dev` | Menjalankan dev server Vite. |
-| `npm run lint` | Memeriksa kode dengan ESLint. |
-| `npm run build` | Membuat bundle untuk deployment. |
-| `npm run preview` | Meninjau hasil build secara lokal setelah build selesai. |
+| `npm run dev` | Menjalankan dev server Vite |
+| `npm run lint` | Memeriksa kode dengan ESLint |
+| `npm run build` | Membuat bundle produksi di `dist/` |
+| `npm run preview` | Melihat hasil build secara lokal |
 
-Belum ada skrip tes otomatis frontend dalam `package.json`. Hasil lint/build frontend tidak dinyatakan lulus hanya dari pembaruan README ini.
+## Cara frontend memakai API
 
-## Panduan integrasi backend
+- Semua request lewat `services/axiosClient.js`. Token disimpan di `localStorage` dan dikirim sebagai `Authorization: Bearer <token>`; token berlaku satu jam.
+- Respons `UNAUTHORIZED` menghapus token dan mengarahkan ke `/login?reason=expired`; `ACCOUNT_INACTIVE` ke `/login?reason=inactive`.
+- Error dibaca dari `error.code` dan ditampilkan dengan pesan dari `constants/errorCodes.js`. `RATE_LIMITED` membaca header `Retry-After`, dan `request_id` disimpan untuk melacak kendala.
+- Permintaan prediksi mengirim `Idempotency-Key` agar klik ganda tidak membuat prediksi baru, dengan batas waktu 105 detik (backend butuh paling lama 90 detik) karena layanan AI di Render bisa butuh sekitar 1 menit untuk aktif dari mode tidur.
+- Impor penjualan memakai `FormData` dengan field `file`. Jumlah produksi dan sisa yang belum diisi tampil sebagai "—", bukan nol.
 
-Staging backend sudah lulus 21 pemeriksaan API pada 29 November 2026, termasuk CORS untuk `http://localhost:5173`. Ini menjadi titik awal integrasi, bukan hasil uji browser frontend.
+Format request, respons, dan kode error lengkap ada di [Kontrak API](../docs/Kontrak_API.md).
 
-1. Susun routing/layout, lalu isi client API yang membaca `VITE_API_BASE_URL`.
-2. Hubungkan login ke `POST /auth/login`. Gunakan `data.access_token` dan header `Authorization: Bearer <token>` pada endpoint terproteksi. Token berlaku satu jam; tangani sesi tidak valid.
-3. Ambil profil dari `/auth/me` dan pilihan produk dari `/products`. Gunakan UUID dari API.
-4. Hubungkan formulir/daftar penjualan, template, impor, dan dashboard sesuai kontrak v1.3.
-5. Integrasikan prediksi, riwayat, dan asisten setelah layanan AE serta data yang dibutuhkan siap.
+## Deployment
 
-Respons JSON memakai `success`, `data`/`error`, dan `meta`. Gunakan `error.code` untuk penanganan serta `request_id` untuk laporan kendala. Field uang/desimal berbentuk string; tanggal usaha mengikuti WITA.
+Workflow [Frontend CI](../.github/workflows/frontend-ci.yml) menjalankan lint dan build pada setiap pull request ke `main` yang mengubah `frontend/`. Setelah perubahan masuk ke `main`, workflow yang sama men-deploy ke Vercel production memakai secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID`, dan `VERCEL_PROJECT_ID`.
 
-Produksi yang tidak diketahui tetap `null`. Pada PATCH, field produksi yang tidak dikirim mempertahankan nilai lama; `null` mengosongkannya. Tampilkan produksi/sisa yang belum diketahui sebagai **“Belum tersedia”**, bukan nol.
-
-Impor memakai `FormData` dengan field `file`; lima header template tetap wajib meskipun isi produksi kosong. Detail payload, filter, pagination, dan error ada di [kontrak API](../docs/Kontrak_API.md).
-
-## Deployment dan koordinasi
-
-[vercel.json](vercel.json) menyediakan rewrite ke `index.html` untuk navigasi SPA. Workflow [Frontend CI](../.github/workflows/frontend-ci.yml) memiliki tahap lint/build dan deployment dari `main`, dengan secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID`, serta `VERCEL_PROJECT_ID`. Periksa target proyek frontend dan hasil workflow pada PR/deployment terkait.
-
-Sebelum uji integrasi pada domain frontend, atur API base URL pada konfigurasi build frontend dan minta pengelola backend menambahkan origin domain tersebut ke `CORS_ORIGIN`. Origin frontend deployment belum termasuk bukti pengujian staging yang sudah dilaporkan.
-
-Perbarui bagian status README ini saat routing, client API, autentikasi, atau alur halaman sudah diimplementasikan dan diuji bersama backend.
+[vercel.json](vercel.json) mengarahkan semua alamat ke `index.html`, sehingga halaman seperti `/prediksi` tetap terbuka saat di-refresh. Domain frontend sudah terdaftar di `CORS_ORIGIN` backend staging; domain baru perlu ditambahkan oleh pengelola backend.
