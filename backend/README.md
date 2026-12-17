@@ -204,6 +204,23 @@ Tiga suite di `npm test` butuh database khusus tes lewat `TEST_DATABASE_URL` (na
 
 GitHub Actions menjalankan lint, migrasi, unit test, dan tes end-to-end pada setiap pull request ke `main` dan push ke `main` yang mengubah folder `backend`.
 
+### Hasil pengujian terakhir
+
+Hasil pada backend v1.5.0:
+
+| Pengujian | Perintah | Hasil |
+|---|---|---|
+| Lint | `npm run lint` | Lulus |
+| Unit dan integrasi | `npm test` | 129/129 |
+| End-to-end | `npm run test:e2e` | 40/40 |
+| Kontrak AE, layanan tiruan | `npm run test:ae:contract` | 9/9 |
+| Kontrak AE, layanan AE asli | `npm run test:ae:contract -- --live` | 9/9 (17 Desember 2026) |
+| Smoke test staging | `npm run test:deployed` | 22/22 |
+
+Uji kontrak langsung mencakup dua skenario forecast (`lightgbm-v1`), dua skenario penjelasan Gemini, dan lima skenario AI Assistant. Forecast pertama sempat melewati batas waktu karena layanan AE di Render baru aktif dari mode tidur, lalu lulus pada percobaan ulang. Mode `--live` membutuhkan `backend/.env.ae` (salin dari `ae-contract.env.example`) yang berisi alamat dan kunci layanan AE; jangan masukkan berkas itu ke Git.
+
+Unit test dan tes end-to-end memakai PostgreSQL lokal dan layanan AI tiruan. Smoke test staging tidak memanggil layanan AI, sehingga layanan AI diuji terpisah lewat uji kontrak langsung. Rincian setiap suite ada di [Dokumentasi Backend bab 11](../docs/Dokumentasi_Backend_Bananettes.pdf).
+
 ## Akun
 
 Aplikasi tidak punya peran admin. Tabel `users` berisi paling banyak dua akun dengan hak akses sama:
