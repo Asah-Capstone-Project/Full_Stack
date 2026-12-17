@@ -8,6 +8,7 @@ Repository ini berisi frontend dan backend. Model dan layanan AI dikelola tim AI
 
 | Kebutuhan | Dokumen |
 |---|---|
+| Memakai aplikasi sebagai pemilik usaha | [Panduan penggunaan](#panduan-penggunaan) |
 | Mencoba atau menjalankan backend | [README backend](backend/README.md) |
 | Menjalankan frontend | [Bagian frontend di bawah](#menjalankan-frontend) |
 | Memahami backend secara lengkap, termasuk ERD dan PDM | [Dokumentasi backend (PDF)](docs/Dokumentasi_Backend_Bananettes.pdf) |
@@ -27,6 +28,18 @@ Repository ini berisi frontend dan backend. Model dan layanan AI dikelola tim AI
 | Asisten AI | `/asisten-ai` | Tanya jawab singkat; bisa disembunyikan lewat `VITE_ENABLE_AI_ASSISTANT=false` |
 
 Semua halaman selain Login hanya bisa dibuka setelah masuk.
+
+## Panduan penggunaan
+
+Panduan lengkap untuk pemilik Bananettes, beserta tangkapan layar setiap halaman, ada di **[Panduan Penggunaan (PDF)](docs/Panduan_Penggunaan_Bananettes.pdf)**.
+
+Aplikasi dibuka lewat browser di laptop atau HP pada alamat **https://bananettes-spk.vercel.app**. Pemakaian harian cukup tiga langkah:
+
+1. Setelah toko tutup, catat penjualan hari itu di **Data Penjualan**.
+2. Buka **Prediksi Produksi**, lalu tekan **Minta Prediksi Besok**.
+3. Siapkan produksi besok sesuai angka rekomendasi dan label status tiap produk: **Kemungkinan laku** berarti produksi sesuai rekomendasi, **Sebaiknya pre-order** berarti buka pre-order dulu dan produksi jika ada pesanan.
+
+**Dashboard** dan **Riwayat Prediksi** dipakai untuk mengevaluasi hasil, misalnya seminggu sekali.
 
 ## Struktur dan teknologi
 
