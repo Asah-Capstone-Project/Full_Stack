@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "Bananettes SPK - Backend",
+    "name": "BanaSight - Backend",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "description": "Acuan Kontrak API v1.4. Jalankan request tulis hanya pada database uji yang terpisah. Impor menerima template operasional atau DS; pilih file lokal secara manual. Minimum default 7 tanggal, produksi boleh null, nol asumsi DS ditandai. Tanggal filter Juni-Oktober hanya untuk dataset historis DS. Tidak memuat kredensial atau file data bisnis. Koleksi diperiksa strukturnya, belum dieksekusi pada aplikasi Postman."
   },

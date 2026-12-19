@@ -1,6 +1,6 @@
-# Bananettes SPK: Sistem Pendukung Keputusan Produksi
+# BanaSight: Sistem Pendukung Keputusan Produksi Bananettes
 
-Proyek capstone Asah 2026 led by Dicoding supported by GoTo, tim **A26-CS048**, bersama UMKM **Bananettes** (olahan pisang rumahan di Denpasar). Aplikasi web ini membantu pemilik mencatat penjualan harian, melihat ringkasan usaha, dan memakai prediksi permintaan sebagai dasar menentukan jumlah produksi untuk besok, sehingga risiko produk tersisa bisa ditekan.
+Proyek capstone Asah 2026 led by Dicoding supported by GoTo, tim **A26-CS048**, bersama UMKM **Bananettes** (olahan pisang rumahan di Denpasar). Aplikasi web ini membantu pemilik mencatat penjualan harian, melihat ringkasan usaha, dan memakai prediksi permintaan sebagai dasar menentukan jumlah produksi untuk besok, sehingga risiko produk tersisa bisa ditekan. BanaSight adalah nama produk; alamat aplikasi dan API masih memakai domain bananettes-spk.
 
 | | Alamat |
 |---|---|
