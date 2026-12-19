@@ -274,7 +274,7 @@ export default function AssistantPage() {
                 </h2>
                 <p className="text-body-regular text-brand-secondary/85">
                   Tanyakan rekomendasi produksi, ringkasan penjualan 30 hari
-                  terakhir, atau cara penggunaan Bananettes SPK.
+                  terakhir, atau cara penggunaan BanaSight.
                 </p>
               </div>
 

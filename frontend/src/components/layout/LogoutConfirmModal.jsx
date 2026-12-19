@@ -55,7 +55,7 @@ export default function LogoutConfirmModal({
               id="logout-confirm-modal-title"
               className="text-heading-3 text-brand-secondary"
             >
-              Keluar dari Bananettes SPK?
+              Keluar dari BanaSight?
             </h2>
             <p
               id="logout-confirm-modal-desc"
