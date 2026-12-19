@@ -108,7 +108,7 @@ Full_Stack/
 │   ├── Kontrak_API.md
 │   ├── Dokumentasi_Backend_Bananettes.pdf
 │   ├── Panduan_Penggunaan_Bananettes.pdf
-│   ├── Bananettes_SPK.postman_collection.json
+│   ├── BanaSight.postman_collection.json
 │   ├── data/              # kode_error.json, contoh_insights.json
 │   └── diagram/           # 8 diagram draw.io dan PNG
 ├── .github/workflows/     # frontend-ci.yml, backend-ci.yml
@@ -244,7 +244,7 @@ Layanan AI di Render tidur setelah 15 menit tanpa request dan butuh sekitar 1 me
 | [README backend](backend/README.md) | Developer backend | Endpoint, aturan data, prediksi, integrasi AI, database, deploy |
 | [Kontrak API](docs/Kontrak_API.md) | FE, BE, AE, DS | Request dan respons setiap endpoint, kontrak layanan AI, format data DS |
 | [Dokumentasi Backend (PDF)](docs/Dokumentasi_Backend_Bananettes.pdf) | Penilai dan tim | Arsitektur, keamanan, ERD, PDM, kamus data, kode error, hasil pengujian |
-| [Koleksi Postman](docs/Bananettes_SPK.postman_collection.json) | Penguji API | Semua endpoint siap dicoba |
+| [Koleksi Postman](docs/BanaSight.postman_collection.json) | Penguji API | Semua endpoint siap dicoba |
 | [kode_error.json](docs/data/kode_error.json) | FE, AE | Daftar kode error dan pesannya |
 | [Diagram](docs/diagram/) | Semua | Arsitektur, alur utama, ERD, PDM, siklus status, halaman ke endpoint, alur error prediksi, alur asisten |
 | [docs/README.md](docs/README.md) | Semua | Daftar isi folder dokumentasi |

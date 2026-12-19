@@ -1,6 +1,6 @@
 # Backend BanaSight
 
-[Kembali ke panduan proyek](../README.md) · [Panduan frontend](../frontend/README.md) · [Kontrak API](../docs/Kontrak_API.md) · [Dokumentasi Backend (PDF)](../docs/Dokumentasi_Backend_Bananettes.pdf) · [Koleksi Postman](../docs/Bananettes_SPK.postman_collection.json)
+[Kembali ke panduan proyek](../README.md) · [Panduan frontend](../frontend/README.md) · [Kontrak API](../docs/Kontrak_API.md) · [Dokumentasi Backend (PDF)](../docs/Dokumentasi_Backend_Bananettes.pdf) · [Koleksi Postman](../docs/BanaSight.postman_collection.json)
 
 REST API untuk aplikasi Sistem Pendukung Keputusan Produksi Bananettes. Backend menyimpan akun, produk, penjualan harian, dan hasil prediksi di PostgreSQL, menyiapkan angka dashboard, lalu meminta prediksi, penjelasan, dan jawaban asisten ke layanan AI (AE). Dibangun dengan Node.js 22, Express 5, dan PostgreSQL 16 dengan SQL langsung tanpa ORM.
 
