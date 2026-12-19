@@ -244,7 +244,7 @@ export default function HistoryListSection({
             Daftar Rekomendasi Tersimpan
           </h2>
           <p className="text-label-caption text-text-muted">
-            Arsip permanen rekomendasi SPK Bananettes.
+            Arsip permanen rekomendasi BanaSight.
           </p>
         </div>
 

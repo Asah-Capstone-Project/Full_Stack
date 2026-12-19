@@ -208,7 +208,7 @@ export default function MainLayout({ children }) {
           {/* Logo Bananettes */}
           <Link
             to="/"
-            aria-label="Beranda Bananettes SPK"
+            aria-label="Beranda BanaSight"
             className="flex items-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary rounded-lg"
           >
             <img
@@ -277,7 +277,7 @@ export default function MainLayout({ children }) {
         <div className="editorial-container flex items-center justify-between gap-2 h-16">
           <Link
             to="/"
-            aria-label="Beranda Bananettes SPK"
+            aria-label="Beranda BanaSight"
             className="flex items-center shrink-0"
           >
             <img
@@ -352,7 +352,7 @@ export default function MainLayout({ children }) {
               <span>Data operasional mengikuti waktu WITA (Asia/Makassar)</span>
             )}
           </div>
-          <span className="shrink-0">© 2026 Bananettes SPK</span>
+          <span className="shrink-0">© 2026 BanaSight</span>
         </div>
       </footer>
 

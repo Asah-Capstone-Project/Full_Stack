@@ -388,7 +388,7 @@ export default function LoginPage() {
           {/* Header Form Mobile (< lg) */}
           <div className="mb-5 lg:hidden">
             <h2 className="text-heading-2 text-brand-secondary leading-[25px]">
-              Masuk ke Bananettes SPK
+              Masuk ke BanaSight
             </h2>
             <p className="mt-1 text-[12.5px] leading-[18px] text-text-muted">
               Masukkan akun pemilik untuk membuka dashboard.
@@ -641,7 +641,7 @@ export default function LoginPage() {
 
       {/* Footer Copyright di Bawah Kartu */}
       <footer className="relative z-10 mt-5 lg:mt-6 text-center text-[11.5px] leading-4 text-text-muted">
-        © 2026 Bananettes SPK • Sistem Internal Pemilik
+        © 2026 BanaSight • Sistem Internal Pemilik
       </footer>
     </div>
   );
