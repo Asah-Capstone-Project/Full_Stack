@@ -1,4 +1,4 @@
-# Backend Bananettes
+# Backend BanaSight
 
 [Kembali ke panduan proyek](../README.md) · [Panduan frontend](../frontend/README.md) · [Kontrak API](../docs/Kontrak_API.md) · [Dokumentasi Backend (PDF)](../docs/Dokumentasi_Backend_Bananettes.pdf) · [Koleksi Postman](../docs/Bananettes_SPK.postman_collection.json)
 

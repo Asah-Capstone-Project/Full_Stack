@@ -1,4 +1,4 @@
-# Frontend Bananettes
+# Frontend BanaSight
 
 [Kembali ke panduan proyek](../README.md) · [Panduan backend](../backend/README.md) · [Kontrak API](../docs/Kontrak_API.md) · [Panduan Penggunaan (PDF)](../docs/Panduan_Penggunaan_Bananettes.pdf)
 
