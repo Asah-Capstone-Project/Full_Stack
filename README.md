@@ -252,7 +252,7 @@ Layanan AI di Render tidur setelah 15 menit tanpa request dan butuh sekitar 1 me
 ## Keterbatasan yang diketahui
 
 - Data penjualan historis hanya Juni sampai Oktober 2026 dan tidak memuat jumlah produksi harian, sehingga sisa produksi historis tidak bisa dihitung. Prediksi dari data lama diberi catatan agar pemilik menambah data terbaru.
-- Pada data uji Oktober, LightGBM mencapai MAE 1,53, setara dengan baseline rata-rata 7 hari (1,52). Keunggulan model belum signifikan.
+- Pada data uji Oktober, LightGBM mencapai MAE 1,45, setara dengan baseline rata-rata 7 hari (1,52). Keunggulan model belum signifikan.
 - Rekomendasi belum memperhitungkan stok sisa yang masih layak jual dan pesanan pre-order yang sudah masuk.
 - Uji coba langsung bersama pemilik dijadwalkan pada sesi demo resmi.
 - Keterbatasan teknis tiap bagian ada di [README frontend](frontend/README.md#keterbatasan-yang-diketahui) dan [README backend](backend/README.md#keterbatasan-yang-diketahui).
