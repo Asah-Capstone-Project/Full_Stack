@@ -1356,4 +1356,4 @@ Penjelasan AI sedang tidak tersedia, jadi ringkasan ini dibuat otomatis dari ang
 - Tabel `users` berisi akun pemilik dan akun tim penguji tanpa peran, dengan hak akses sama.
 - Struktur dibuat lewat `npm run migrate up` di folder backend. SQL baseline di `backend/sql` tetap dibutuhkan oleh riwayat migrasi.
 
-Kode error dalam bentuk JSON: [data/kode_error.json](data/kode_error.json). Koleksi Postman: [Bananettes_SPK.postman_collection.json](Bananettes_SPK.postman_collection.json).
+Kode error dalam bentuk JSON: [data/kode_error.json](data/kode_error.json). Koleksi Postman: [BanaSight.postman_collection.json](BanaSight.postman_collection.json).

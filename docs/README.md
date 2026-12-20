@@ -5,7 +5,7 @@
 | [Dokumentasi_Backend_Bananettes.pdf](Dokumentasi_Backend_Bananettes.pdf) | Penjelasan lengkap backend: fitur, arsitektur, keamanan, ERD, PDM, kamus data, endpoint, kode error, integrasi, pengujian, operasional |
 | [Panduan_Penggunaan_Bananettes.pdf](Panduan_Penggunaan_Bananettes.pdf) | Panduan memakai aplikasi untuk pemilik usaha, dengan tangkapan layar |
 | [Kontrak_API.md](Kontrak_API.md) | Detail request dan respons setiap endpoint |
-| [Bananettes_SPK.postman_collection.json](Bananettes_SPK.postman_collection.json) | Koleksi Postman |
+| [BanaSight.postman_collection.json](BanaSight.postman_collection.json) | Koleksi Postman |
 | [data/kode_error.json](data/kode_error.json) | Daftar kode error dan pesan untuk pengguna |
 | [data/contoh_insights.json](data/contoh_insights.json) | Contoh format file temuan DS |
 | [diagram/](diagram/) | Delapan diagram dalam format draw.io dan PNG |
