@@ -88,12 +88,18 @@ export async function resetOperationalData(db) {
   });
 }
 
-// Database akun terpisah: sisakan hanya unggahan DS, kosongkan prediksi.
+// Database akun terpisah: sisakan satu unggahan DS utama (390/181), kosongkan prediksi.
 export async function keepDsOnly(db) {
   return transaction(db, async (c) => {
+    const groups = (
+      await c.query(`SELECT import_id FROM daily_sales WHERE import_id IS NOT NULL GROUP BY import_id
+        HAVING count(*)=$1 AND count(*) FILTER (WHERE is_inferred_zero)=$2`, [DS_EXPECTED.rows, DS_EXPECTED.inferredZero])
+    ).rows;
+    if (groups.length !== 1)
+      throw new Error(`Ditemukan ${groups.length} unggahan DS ${DS_EXPECTED.rows}/${DS_EXPECTED.inferredZero}, harus tepat 1. Dibatalkan.`);
     const items = await c.query('DELETE FROM prediction_items');
     const runs = await c.query('DELETE FROM prediction_runs');
-    const sales = await c.query(`DELETE FROM daily_sales s WHERE ${OUTSIDE_DS}`);
+    const sales = await c.query('DELETE FROM daily_sales WHERE import_id IS DISTINCT FROM $1', [groups[0].import_id]);
     const left = (
       await c.query(`SELECT count(*)::int AS rows,count(*) FILTER (WHERE is_inferred_zero)::int AS inferred_zero
         FROM daily_sales WHERE data_origin='actual'`)

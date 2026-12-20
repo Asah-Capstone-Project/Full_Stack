@@ -101,13 +101,14 @@ test('data dummy publik: 60 hari lengkap per produk, berakhir kemarin, determini
   assert.ok(!sqls.some(([sql]) => /users/.test(sql)));
 });
 
-test('siapkan database akun: hanya data DS tersisa, batal bila jumlah DS tidak sesuai', async () => {
-  const run = async (left) => {
+test('siapkan database akun: hanya satu unggahan DS 390/181 tersisa, batal bila tidak tepat satu atau sisa tidak sesuai', async () => {
+  const run = async (groups, left) => {
     const sqls = [];
     const db = {
       connect: async () => ({
-        query: async (sql) => {
-          sqls.push(sql.replace(/\s+/g, ' '));
+        query: async (sql, values) => {
+          sqls.push([sql.replace(/\s+/g, ' '), values]);
+          if (sql.startsWith('SELECT import_id')) return { rows: groups };
           return sql.startsWith('SELECT count(*)') ? { rows: [left] } : { rows: [], rowCount: 1 };
         },
         release() {},
@@ -119,13 +120,20 @@ test('siapkan database akun: hanya data DS tersisa, batal bila jumlah DS tidak s
       return { error, sqls };
     }
   };
-  const ok = await run({ rows: 390, inferred_zero: 181 });
+  const ok = await run([{ import_id: 'ds-utama' }], { rows: 390, inferred_zero: 181 });
   assert.equal(ok.result.ds_rows, 390);
-  assert.ok(ok.sqls.some((s) => s.includes('DELETE FROM daily_sales s WHERE (s.import_id IS NULL OR s.import_id NOT IN')));
-  assert.ok(!ok.sqls.some((s) => /DELETE FROM users|UPDATE users/.test(s)));
-  const bad = await run({ rows: 12, inferred_zero: 0 });
+  const del = ok.sqls.find(([sql]) => sql.startsWith('DELETE FROM daily_sales'));
+  assert.match(del[0], /import_id IS DISTINCT FROM \$1/);
+  assert.deepEqual(del[1], ['ds-utama']);
+  assert.ok(!ok.sqls.some(([sql]) => /DELETE FROM users|UPDATE users/.test(sql)));
+  for (const groups of [[], [{ import_id: 'a' }, { import_id: 'b' }]]) {
+    const none = await run(groups, { rows: 390, inferred_zero: 181 });
+    assert.match(none.error.message, /harus tepat 1/);
+    assert.ok(!none.sqls.some(([sql]) => sql.startsWith('DELETE')), 'tidak ada yang dihapus');
+  }
+  const bad = await run([{ import_id: 'ds-utama' }], { rows: 393, inferred_zero: 183 });
   assert.match(bad.error.message, /Dibatalkan/);
-  assert.ok(bad.sqls.includes('ROLLBACK'));
+  assert.ok(bad.sqls.some(([sql]) => sql === 'ROLLBACK'));
 });
 
 test('semua endpoint data untuk akun terpisah tidak menyentuh data database utama', async () => {
