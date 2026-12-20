@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import dotenv from 'dotenv';
 import { aiTimeoutEnvironment, readAiTimeouts } from '../src/api/ai-config.js';
 import { validateAeEnvironment } from './ae-contract-suite.js';
+import { parseTenantDatabases } from '../src/api/config.js';
 
 // Target is explicit on every Vercel command; the production .vercel link stays intact.
 const cwd = fileURLToPath(new URL('../', import.meta.url));
@@ -31,6 +32,17 @@ try {
   if (local.DATABASE_URL && databaseIdentity(new URL(local.DATABASE_URL)) === databaseIdentity(pooled)) {
     throw new Error('Database staging masih sama dengan database di .env. Deployment dihentikan.');
   }
+  // Akun terpisah: TENANT_DATABASES (langsung) untuk alat lokal, *_POOLED untuk Vercel.
+  const tenantsDirect = parseTenantDatabases(staging.TENANT_DATABASES, staging.DATABASE_URL);
+  const tenantsPooled = parseTenantDatabases(staging.TENANT_DATABASES_POOLED, staging.DATABASE_URL);
+  if (tenantsDirect.size !== tenantsPooled.size) throw new Error('TENANT_DATABASES dan TENANT_DATABASES_POOLED harus berisi akun yang sama.');
+  for (const [email, url] of tenantsPooled) {
+    const pooledUrl = new URL(url);
+    if (!tenantsDirect.has(email) || !pooledUrl.hostname.includes('-pooler.') ||
+        databaseIdentity(new URL(tenantsDirect.get(email))) !== databaseIdentity(pooledUrl) ||
+        !['require', 'verify-full'].includes(pooledUrl.searchParams.get('sslmode')))
+      throw new Error('Database akun terpisah: koneksi langsung dan pooled harus sama, pooled lewat -pooler, dan SSL aktif.');
+  }
   if (staging.JWT_SECRET.length < 32 || staging.JWT_SECRET === local.JWT_SECRET) {
     throw new Error('JWT_SECRET staging harus minimal 32 karakter dan berbeda dari .env.');
   }
@@ -54,14 +66,16 @@ try {
     ...aiTimeoutEnvironment(aiTimeouts),
     ...(staging.AE_BASE_URL ? { AE_BASE_URL: staging.AE_BASE_URL } : {}),
     ...(staging.AE_API_KEY ? { AE_API_KEY: staging.AE_API_KEY } : {}),
+    ...(tenantsPooled.size ? { TENANT_DATABASES: staging.TENANT_DATABASES_POOLED } : {}),
   };
-  const secretKeys = new Set(['DATABASE_URL', 'JWT_SECRET', 'AE_API_KEY']);
+  const secretKeys = new Set(['DATABASE_URL', 'JWT_SECRET', 'AE_API_KEY', 'TENANT_DATABASES']);
   const cliEnv = { ...process.env, NO_COLOR: '1', VERCEL_TELEMETRY_DISABLED: '1' };
   for (const key of [...Object.keys(local), ...Object.keys(staging), 'VERCEL_PROJECT_ID', 'VERCEL_ORG_ID']) delete cliEnv[key];
   // Values go through stdin only. Redact known secrets from any CLI error output.
   const secrets = [staging, local].flatMap((env) => Object.entries(env)
-    .filter(([key, value]) => /PASSWORD|SECRET|DATABASE_URL|API_KEY/.test(key) && value)
-    .flatMap(([, value]) => [value, encodeURIComponent(value)]));
+    .filter(([key, value]) => /PASSWORD|SECRET|DATABASE_URL|API_KEY|TENANT_DATABASES/.test(key) && value)
+    .flatMap(([, value]) => [value, encodeURIComponent(value)]))
+    .concat([...tenantsDirect.values(), ...tenantsPooled.values()].flatMap((value) => [value, encodeURIComponent(value)]));
   const redact = (value) => secrets.reduce((text, secret) => text.replaceAll(secret, '[REDACTED]'), value);
   function vercel(args, input) {
     const result = spawnSync('npx', ['--yes', 'vercel@68.0.0', ...args, '--scope', scope, '--non-interactive'], {
@@ -77,6 +91,7 @@ try {
   console.log(`Target: ${scope}/${project}; environment production milik proyek staging.`);
   console.log(`Konfigurasi valid: ${Object.keys(runtime).join(', ')}.`);
   console.log('DATABASE_URL memakai pooled staging; TRUST_PROXY_HOPS=1 untuk Vercel.');
+  console.log(tenantsPooled.size ? `Akun dengan database terpisah: ${tenantsPooled.size}.` : 'Tidak ada akun dengan database terpisah.');
   console.log('Kredensial seed hanya dipakai untuk uji login, tidak diunggah sebagai variabel Vercel.');
   if (!staging.AE_BASE_URL || ['localhost', '127.0.0.1', '::1', '[::1]'].includes(new URL(staging.AE_BASE_URL).hostname)) {
     console.log('AE masih lokal/belum tersedia; deployment ini belum memverifikasi integrasi AI asli.');
