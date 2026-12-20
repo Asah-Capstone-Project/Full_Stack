@@ -220,7 +220,7 @@ Akun untuk mencoba aplikasi online dijelaskan di [Akun untuk mencoba aplikasi](#
 
 | Bagian | Pemeriksaan | Hasil terakhir |
 |---|---|---|
-| Backend | Lint, unit dan integrasi, end-to-end HTTP, kontrak AE tiruan dan asli, smoke test staging | 129/129, 40/40, 9/9, 9/9 (17 Desember 2026), 22/22 |
+| Backend | Lint, unit dan integrasi, end-to-end HTTP, kontrak AE tiruan dan asli, smoke test staging | 135/135, 40/40, 9/9, 9/9 (17 Desember 2026), 22/22 |
 | Frontend | Lint, build, uji manual di laptop dan lebar 390px | Lint dan build lulus; skenario manual di Project Brief bagian 5 |
 | Layanan AI | Lihat [README Bananettes-AE bagian 13](https://github.com/Asah-Capstone-Project/Bananettes-AE#13-pengujian) | |
 

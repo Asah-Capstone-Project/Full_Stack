@@ -536,13 +536,13 @@ Hasil pada backend v1.5.0:
 | Pengujian | Perintah | Hasil |
 |---|---|---|
 | Lint | `npm run lint` | Lulus |
-| Unit dan integrasi | `npm test` | 129/129 |
+| Unit dan integrasi | `npm test` | 135/135 |
 | End-to-end | `npm run test:e2e` | 40/40 |
 | Kontrak AE, layanan tiruan | `npm run test:ae:contract` | 9/9 |
 | Kontrak AE, layanan AE asli | `npm run test:ae:contract -- --live` | 9/9 (17 Desember 2026) |
 | Smoke test staging | `npm run test:deployed` | 22/22 |
 
-Lint, unit, end-to-end, dan kontrak tiruan diperiksa ulang pada 17 Desember 2026 dengan PostgreSQL 16 lokal dan hasilnya sama. Uji kontrak langsung mencakup dua skenario forecast (`lightgbm-v1`), dua skenario penjelasan Gemini, dan lima skenario AI Assistant. Forecast pertama sempat melewati batas waktu karena layanan AE di Render baru aktif dari mode tidur, lalu lulus pada percobaan ulang. Mode `--live` membutuhkan `backend/.env.ae` yang berisi alamat dan kunci AE; jangan masukkan berkas itu ke Git.
+Lint, unit, end-to-end, dan kontrak tiruan diperiksa ulang pada 20 Desember 2026 dengan PostgreSQL 16 lokal setelah pemisahan data per akun (PR #50); unit dan integrasi bertambah 6 tes menjadi 135/135, hasil lain sama. Uji kontrak langsung mencakup dua skenario forecast (`lightgbm-v1`), dua skenario penjelasan Gemini, dan lima skenario AI Assistant. Forecast pertama sempat melewati batas waktu karena layanan AE di Render baru aktif dari mode tidur, lalu lulus pada percobaan ulang. Mode `--live` membutuhkan `backend/.env.ae` yang berisi alamat dan kunci AE; jangan masukkan berkas itu ke Git.
 
 Unit test dan tes end-to-end memakai layanan AI tiruan. Smoke test staging tidak memanggil layanan AI, sehingga layanan AI diuji terpisah lewat uji kontrak langsung. Rincian setiap suite ada di [Dokumentasi Backend bab 11](../docs/Dokumentasi_Backend_Bananettes.pdf).
 
