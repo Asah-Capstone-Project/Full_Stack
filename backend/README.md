@@ -30,11 +30,12 @@ Versi API: **1.5.0** (status laku dari model klasifikasi AE).
 14. [Perintah npm](#perintah-npm)
 15. [Pengujian](#pengujian)
 16. [Akun](#akun)
-17. [Memeriksa dan membersihkan data](#memeriksa-dan-membersihkan-data)
-18. [Staging dan deploy](#staging-dan-deploy)
-19. [Cara menambah atau mengubah endpoint](#cara-menambah-atau-mengubah-endpoint)
-20. [Masalah yang sering muncul](#masalah-yang-sering-muncul)
-21. [Keterbatasan yang diketahui](#keterbatasan-yang-diketahui)
+17. [Pemisahan data per akun](#pemisahan-data-per-akun)
+18. [Memeriksa dan membersihkan data](#memeriksa-dan-membersihkan-data)
+19. [Staging dan deploy](#staging-dan-deploy)
+20. [Cara menambah atau mengubah endpoint](#cara-menambah-atau-mengubah-endpoint)
+21. [Masalah yang sering muncul](#masalah-yang-sering-muncul)
+22. [Keterbatasan yang diketahui](#keterbatasan-yang-diketahui)
 
 ## Cara kerja singkat
 
@@ -185,6 +186,8 @@ Dibaca oleh `src/api/config.js`. Server menolak start bila `DATABASE_URL` kosong
 | `UPLOAD_MAX_ROWS` | `10000` | Batas baris impor |
 | `INSIGHTS_FILE` | `data/insights.json` | Berkas temuan DS untuk dashboard |
 | `SEED_OWNER_*`, `SEED_TEAM_*` | kosong | Hanya untuk `npm run seed`, lihat [Akun](#akun) |
+| `SEED_ASSESSOR_*`, `SEED_PUBLIC_*` | kosong | Hanya untuk `npm run akun:tambahan`, lihat [Akun](#akun) |
+| `TENANT_DATABASES` | kosong | JSON `{"email":"url"}`: data akun tersebut disimpan di database sendiri, lihat [Pemisahan data per akun](#pemisahan-data-per-akun) |
 | `TEST_DATABASE_URL`, `TEST_UPGRADE_DATABASE_URL` | kosong | Hanya untuk pengujian, lihat [Pengujian](#pengujian) |
 
 Berkas lain yang dipakai alat bantu, semuanya diabaikan Git: `.env.staging` (deploy dan pemeriksaan staging) dan `.env.ae` (uji kontrak langsung ke AE, salin dari `ae-contract.env.example`).
@@ -470,6 +473,8 @@ Folder `sql/` berisi SQL yang sama per versi sebagai rujukan. Perubahan struktur
 | `npm run seed:sample` | Data contoh 56 hari (`synthetic`), hanya untuk database `*_test` atau `*_demo` |
 | `npm run mock:ai` | Layanan AI tiruan di `127.0.0.1:8000` |
 | `npm run data:uji` | Memeriksa kondisi data tanpa mengubah apa pun |
+| `npm run akun:tambahan -- --jenis=asesor\|publik --konfirmasi=<db>` | Membuat akun asesor atau demo publik dalam keadaan nonaktif; `--aktifkan` setelah databasenya terpisah |
+| `npm run siapkan:tenant -- --akun=<email> --konfirmasi=<db> [--data=dummy]` | Mengisi database akun terpisah dengan salinan DS saja, atau data fiktif untuk akun publik |
 | `npm run check:ds -- <file>` | Memeriksa berkas DS tanpa database |
 | `npm run lint` | ESLint |
 | `npm test` | Unit dan integrasi |
@@ -543,14 +548,58 @@ Unit test dan tes end-to-end memakai layanan AI tiruan. Smoke test staging tidak
 
 ## Akun
 
-Aplikasi tidak punya peran admin dan tidak punya registrasi publik. Tabel `users` berisi paling banyak dua akun dengan hak akses sama:
+Aplikasi tidak punya peran admin dan tidak punya registrasi publik. Tabel `users` berisi paling banyak empat akun dengan hak akses sama:
 
 | Akun | Variabel | Dipakai untuk |
 |---|---|---|
 | Pemilik | `SEED_OWNER_NAME`, `SEED_OWNER_EMAIL`, `SEED_OWNER_PASSWORD` | Pemakaian sehari-hari dan impor data DS |
 | Tim penguji | `SEED_TEAM_NAME`, `SEED_TEAM_EMAIL`, `SEED_TEAM_PASSWORD`, `SEED_TEAM_ACTIVE` | Demo dan pengujian; datanya bisa dibersihkan terpisah |
+| Penguji asesor | `SEED_ASSESSOR_NAME`, `SEED_ASSESSOR_EMAIL`, `SEED_ASSESSOR_PASSWORD` | Penilaian capstone; salinan data DS; kredensial pribadi |
+| Demo publik | `SEED_PUBLIC_NAME`, `SEED_PUBLIC_EMAIL`, `SEED_PUBLIC_PASSWORD` | Dicoba siapa saja; data fiktif; kredensial dicantumkan di README utama |
 
 Isi ketiga variabel `SEED_TEAM_*` atau kosongkan semuanya. Menjalankan `npm run seed` ulang mengganti kata sandi dan membatalkan token lama. Ubah `SEED_TEAM_ACTIVE=false` lalu jalankan seed untuk menonaktifkan akun tim. Kredensial staging dibagikan lewat kanal internal tim, tidak pernah di repository.
+
+`npm run seed` hanya mengurus akun pemilik dan tim. Akun asesor dan demo publik dibuat dengan `npm run akun:tambahan`, yang hanya menambah satu baris baru dalam keadaan nonaktif dan tidak pernah mengubah akun lain. Akun tersebut baru bisa diaktifkan (`-- --aktifkan`) bila emailnya sudah terdaftar di `TENANT_DATABASES`.
+
+## Pemisahan data per akun
+
+Login semua akun tetap memakai tabel `users` di database utama. Setelah login, akun yang emailnya ada di `TENANT_DATABASES` membaca dan menulis penjualan, prediksi, dashboard, dan konteks asisten ke database miliknya sendiri. Akun lain, yaitu pemilik, tetap memakai database utama. Frontend dan alamat API tidak berubah.
+
+Pengaman yang berlaku:
+
+- Setiap database di `TENANT_DATABASES` wajib berbeda dari `DATABASE_URL` dan berbeda satu sama lain. Bila tidak, backend menolak start.
+- `siapkan:tenant` selalu menolak database utama. Mode bawaan menyisakan data DS saja dan membatalkan seluruh perubahan bila sisanya tidak sama dengan 390 baris dengan 181 nol asumsi. Mode `--data=dummy` mengganti semua penjualan dengan data fiktif 60 hari sampai kemarin.
+- Database akun dibuat sebagai branch Neon dari staging, sehingga skema, produk, dan akun ikut tersalin. Penjualan dan prediksi merujuk `users(id)`, jadi branch harus dibuat **setelah** akun asesor dan publik ada.
+
+| Akun | Database | Isi |
+|---|---|---|
+| Pemilik | Utama | Data operasional asli |
+| Tim penguji | Branch sendiri | Salinan data DS |
+| Penguji asesor | Branch sendiri | Salinan data DS |
+| Demo publik | Branch sendiri | Data fiktif (`--data=dummy`) |
+
+Urutan penyiapan untuk staging, dari folder `backend`:
+
+```sh
+node tools/backup-staging.js
+# 1. Isi SEED_ASSESSOR_* dan SEED_PUBLIC_* di .env.staging, lalu buat kedua akun (nonaktif)
+env -u DATABASE_URL DOTENV_CONFIG_PATH=.env.staging npm run akun:tambahan -- --jenis=asesor --konfirmasi=<nama database>
+env -u DATABASE_URL DOTENV_CONFIG_PATH=.env.staging npm run akun:tambahan -- --jenis=publik --konfirmasi=<nama database>
+# 2. Di Neon console, buat tiga branch dari branch utama staging: tim, asesor, publik
+# 3. Isi TENANT_DATABASES (koneksi langsung) dan TENANT_DATABASES_POOLED (koneksi -pooler) di .env.staging
+# 4. Isi tiap branch: salinan DS untuk tim dan asesor, data fiktif untuk publik
+env -u DATABASE_URL DOTENV_CONFIG_PATH=.env.staging npm run siapkan:tenant -- --akun=<email tim> --konfirmasi=<nama database>
+env -u DATABASE_URL DOTENV_CONFIG_PATH=.env.staging npm run siapkan:tenant -- --akun=<email asesor> --konfirmasi=<nama database>
+env -u DATABASE_URL DOTENV_CONFIG_PATH=.env.staging npm run siapkan:tenant -- --akun=<email publik> --konfirmasi=<nama database> --data=dummy
+# 5. Deploy, periksa dengan akun tim, lalu aktifkan akun asesor dan publik
+npm run deploy:staging
+env -u DATABASE_URL DOTENV_CONFIG_PATH=.env.staging npm run akun:tambahan -- --jenis=asesor --konfirmasi=<nama database> --aktifkan
+env -u DATABASE_URL DOTENV_CONFIG_PATH=.env.staging npm run akun:tambahan -- --jenis=publik --konfirmasi=<nama database> --aktifkan
+```
+
+Sebelum mengaktifkan akun asesor dan publik, login dengan akun tim dan pastikan Data Penjualan hanya berisi 390 baris data DS. Itu tanda pemisahan sudah aktif di backend yang terdeploy. Pastikan juga data pemilik tidak berubah. Smoke test deploy hanya memakai akun pemilik. Untuk mereset akun publik, jalankan lagi perintah `--data=dummy`.
+
+Migrasi baru harus dijalankan juga ke setiap database akun dengan koneksi langsungnya. Temuan DS (`data/insights.json`) dan layanan AI tetap dipakai bersama. Data uji lama milik akun tim yang sudah ada di database utama tidak ikut pindah; bersihkan dengan `--hapus-data-tim` di bawah bila perlu.
 
 ## Memeriksa dan membersihkan data
 
@@ -634,4 +683,5 @@ Di produksi, log Vercel menulis satu baris per request: `API <method> <path> <st
 - Jumlah produksi historis tidak tersedia, jadi grafik sisa dan evaluasi produksi hanya terisi untuk data yang diinput setelahnya.
 - Temuan DS berupa berkas statis dan perlu diperbarui manual.
 - Percakapan asisten tidak disimpan.
+- Database akun terpisah adalah salinan saat branch dibuat; perubahan data pemilik sesudahnya tidak ikut tersalin.
 - `render.yaml` di root repository adalah konfigurasi lama saat backend direncanakan di Render; tidak dipakai deploy saat ini.

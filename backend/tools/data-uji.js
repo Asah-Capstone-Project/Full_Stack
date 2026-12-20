@@ -1,4 +1,4 @@
-import { transaction } from '../src/api/core.js';
+import { addDays, today, transaction } from '../src/api/core.js';
 import { assessPredictionHistory, loadPredictionHistory } from '../src/api/prediction-readiness.js';
 
 // ID baku produk: sama dengan contoh Kontrak API dan pemetaan migrasi v1.2.
@@ -85,5 +85,64 @@ export async function resetOperationalData(db) {
       prediction_items: items.rowCount,
       product_ids_fixed: products,
     };
+  });
+}
+
+// Database akun terpisah: sisakan hanya unggahan DS, kosongkan prediksi.
+export async function keepDsOnly(db) {
+  return transaction(db, async (c) => {
+    const items = await c.query('DELETE FROM prediction_items');
+    const runs = await c.query('DELETE FROM prediction_runs');
+    const sales = await c.query(`DELETE FROM daily_sales s WHERE ${OUTSIDE_DS}`);
+    const left = (
+      await c.query(`SELECT count(*)::int AS rows,count(*) FILTER (WHERE is_inferred_zero)::int AS inferred_zero
+        FROM daily_sales WHERE data_origin='actual'`)
+    ).rows[0];
+    if (left.rows !== DS_EXPECTED.rows || left.inferred_zero !== DS_EXPECTED.inferredZero)
+      throw new Error(
+        `Sisa data DS ${left.rows}/${left.inferred_zero}, bukan ${DS_EXPECTED.rows}/${DS_EXPECTED.inferredZero}. Dibatalkan.`,
+      );
+    return { sales: sales.rowCount, prediction_runs: runs.rowCount, prediction_items: items.rowCount, ds_rows: left.rows };
+  });
+}
+
+// Data fiktif untuk akun demo publik: bukan penjualan asli, angka tetap sama setiap kali dibuat.
+export function dummySales(products, endDate, days = 60) {
+  let seed = 2026;
+  const random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const profile = [
+    { base: 16, price: 15000 },
+    { base: 24, price: 20000 },
+    { base: 10, price: 30000 },
+  ];
+  const rows = [];
+  for (let d = days - 1; d >= 0; d--) {
+    const date = addDays(endDate, -d);
+    const weekend = [0, 6].includes(new Date(`${date}T00:00:00Z`).getUTCDay());
+    products.forEach((product, i) => {
+      const { base, price } = profile[i % profile.length];
+      const sold = Math.max(0, Math.round(base * (weekend ? 1.3 : 1) + (random() - 0.5) * 8));
+      rows.push({ product_id: product.id, sale_date: date, quantity_sold: sold, total_amount: sold * price, quantity_produced: sold + Math.floor(random() * 4) });
+    });
+  }
+  return rows;
+}
+
+// Database akun demo publik: semua penjualan dan prediksi diganti data fiktif.
+export async function replaceWithDummy(db, userId, timezone) {
+  return transaction(db, async (c) => {
+    const items = await c.query('DELETE FROM prediction_items');
+    const runs = await c.query('DELETE FROM prediction_runs');
+    const sales = await c.query('DELETE FROM daily_sales');
+    const products = (await c.query('SELECT id FROM products WHERE is_active=true ORDER BY name')).rows;
+    if (!products.length) throw new Error('Tidak ada produk aktif. Dibatalkan.');
+    const rows = dummySales(products, addDays(today(timezone), -1));
+    await c.query(
+      `INSERT INTO daily_sales(product_id,sale_date,quantity_sold,total_amount,quantity_produced,created_by)
+       SELECT p,d,s,a,q,$6 FROM unnest($1::uuid[],$2::date[],$3::int[],$4::numeric[],$5::int[]) AS t(p,d,s,a,q)`,
+      [rows.map((r) => r.product_id), rows.map((r) => r.sale_date), rows.map((r) => r.quantity_sold),
+        rows.map((r) => r.total_amount), rows.map((r) => r.quantity_produced), userId],
+    );
+    return { sales: sales.rowCount, prediction_runs: runs.rowCount, prediction_items: items.rowCount, dummy_rows: rows.length };
   });
 }

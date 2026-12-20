@@ -4,10 +4,29 @@ Proyek capstone Asah 2026 led by Dicoding supported by GoTo, tim **A26-CS048**, 
 
 | | Alamat |
 |---|---|
-| Aplikasi | **https://bananettes-spk.vercel.app** (akun demo diberikan melalui kanal terbatas) |
+| Aplikasi | **https://bananettes-spk.vercel.app** (lihat [akun demo publik](#akun-untuk-mencoba-aplikasi)) |
 | Backend API (staging) | https://bananettes-spk-api-staging.vercel.app/api/v1 ([health](https://bananettes-spk-api-staging.vercel.app/api/v1/health)) |
 | Layanan AI | https://bananettes-ae-us.onrender.com/docs |
 | Panduan pemilik usaha | [Panduan Penggunaan (PDF)](docs/Panduan_Penggunaan_Bananettes.pdf) |
+
+### Akun untuk mencoba aplikasi
+
+Setiap akun memakai data terpisah, jadi mencoba fitur dengan satu akun tidak mengubah data akun lain.
+
+| Akun | Dipakai untuk | Data yang terlihat |
+|---|---|---|
+| Demo publik | Siapa saja yang ingin mencoba aplikasi | Data penjualan fiktif 60 hari, bukan data UMKM, di database tersendiri. Bebas dicoba; data bisa direset tim kapan saja |
+| Penguji asesor | Penilaian capstone | Salinan data penjualan asli UMKM Juni sampai Oktober 2026 (390 baris dari tim DS) di database tersendiri. Bebas mencatat, mengubah, menghapus, mengunggah, dan meminta prediksi |
+| Tim penguji | Uji coba dan demo tim | Salinan data yang sama di database tersendiri, terpisah dari akun asesor |
+| Pemilik | Pemakaian sehari-hari pemilik Bananettes | Data operasional asli; tidak dipakai untuk uji coba |
+
+Akun demo publik:
+
+| Email | Kata sandi |
+|---|---|
+| `demo@banasight.example` | `demo-banasight-2026` |
+
+Hanya akun demo publik yang dicantumkan di sini. Email dan kata sandi akun asesor diberikan langsung kepada asesor, dan akun lain dibagikan lewat kanal internal tim. Karena datanya terpisah, angka di dashboard dan riwayat prediksi akun asesor bisa berbeda dari tangkapan layar di [Panduan Penggunaan](docs/Panduan_Penggunaan_Bananettes.pdf).
 
 ## Daftar isi
 
@@ -176,7 +195,7 @@ npm run dev
 
 Buka `http://localhost:5173`, login dengan akun `SEED_OWNER_*`, lalu unggah `backend/data/contoh_penjualan_7_hari.csv` di halaman Data Penjualan untuk mencoba prediksi. Langkah dan penjelasan lengkap ada di [README backend](backend/README.md#mencoba-backend-di-laptop) dan [README frontend](frontend/README.md#menjalankan-frontend-lokal).
 
-Akun staging dibagikan lewat kanal internal tim; repository tidak menyimpan kredensial.
+Akun untuk mencoba aplikasi online dijelaskan di [Akun untuk mencoba aplikasi](#akun-untuk-mencoba-aplikasi); repository hanya mencantumkan kata sandi akun demo publik.
 
 ## Alur data dari input sampai rekomendasi
 

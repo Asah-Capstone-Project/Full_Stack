@@ -69,6 +69,7 @@ export default function createApplication({
   config,
   ai = new AiClient(config.ai),
   limits = true,
+  tenants = new Map(),
 }) {
   const app = express();
   app.set('trust proxy', config.trustProxy ?? 0);
@@ -124,13 +125,21 @@ export default function createApplication({
     });
   const api = express.Router();
   api.use(limiter(300));
-  const sales = new SalesService(db, config),
-    imports = new ImportsService(db, config),
-    predictions = new PredictionsService(db, config, ai),
-    dashboard = new DashboardService(db, config);
-  const getProducts = async (inactive = false) =>
+  const services = (database) => ({
+    db: database,
+    sales: new SalesService(database, config),
+    imports: new ImportsService(database, config),
+    predictions: new PredictionsService(database, config, ai),
+    dashboard: new DashboardService(database, config),
+  });
+  const main = services(db);
+  // Akun di tenants memakai database sendiri; akun lain (pemilik) tetap di database utama.
+  const separated = new Map(
+    [...tenants].map(([email, database]) => [email.trim().toLowerCase(), services(database)]),
+  );
+  const getProducts = async (database, inactive = false) =>
     (
-      await db.query(
+      await database.query(
         `SELECT id,name,unit_label,is_active FROM products ${inactive ? '' : 'WHERE is_active=true'} ORDER BY name`,
       )
     ).rows;
@@ -156,6 +165,7 @@ export default function createApplication({
       throw new ApiError('UNAUTHORIZED', 401);
     if (!user.is_active) throw new ApiError('ACCOUNT_INACTIVE', 403);
     req.user = user;
+    req.data = (user.email && separated.get(user.email.trim().toLowerCase())) || main;
     next();
   };
   const param = (req) => validate(idSchema, req.params).id;
@@ -220,11 +230,11 @@ export default function createApplication({
     ok(res, { id, full_name, email, is_active });
   });
   api.get('/products', async (req, res) =>
-    ok(res, await getProducts(validate(productsQuery, req.query).include_inactive)),
+    ok(res, await getProducts(req.data.db, validate(productsQuery, req.query).include_inactive)),
   );
   api.get('/products/:id', async (req, res) => {
     const row = (
-      await db.query('SELECT id,name,unit_label,is_active FROM products WHERE id=$1', [param(req)])
+      await req.data.db.query('SELECT id,name,unit_label,is_active FROM products WHERE id=$1', [param(req)])
     ).rows[0];
     if (!row) throw new ApiError('NOT_FOUND', 404);
     ok(res, row);
@@ -237,7 +247,7 @@ export default function createApplication({
         : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
     res.attachment(`template_penjualan_bananettes.${format}`);
-    res.send(await makeTemplate(format, await getProducts()));
+    res.send(await makeTemplate(format, await getProducts(req.data.db)));
   });
   const upload = multer({
     storage: multer.memoryStorage(),
@@ -265,43 +275,43 @@ export default function createApplication({
         next(e);
       });
     },
-    async (req, res) => ok(res, await imports.upload(req.file, req.user.id), {}, 201),
+    async (req, res) => ok(res, await req.data.imports.upload(req.file, req.user.id), {}, 201),
   );
   api.get('/sales', async (req, res) => {
-    const r = await sales.list(filters(salesQuery, req.query, config.timezone));
+    const r = await req.data.sales.list(filters(salesQuery, req.query, config.timezone));
     ok(res, r.data, r.meta);
   });
   api.post('/sales', async (req, res) =>
-    ok(res, await sales.add(validateSale(req.body, config.timezone), req.user.id), {}, 201),
+    ok(res, await req.data.sales.add(validateSale(req.body, config.timezone), req.user.id), {}, 201),
   );
-  api.get('/sales/:id', async (req, res) => ok(res, await sales.get(param(req))));
+  api.get('/sales/:id', async (req, res) => ok(res, await req.data.sales.get(param(req))));
   api.patch('/sales/:id', async (req, res) =>
-    ok(res, await sales.update(param(req), validate(patchSchema, req.body))),
+    ok(res, await req.data.sales.update(param(req), validate(patchSchema, req.body))),
   );
   api.delete('/sales/:id', async (req, res) => {
-    await sales.remove(param(req));
+    await req.data.sales.remove(param(req));
     res.status(204).end();
   });
   api.post('/predictions', async (req, res) => {
     validate(emptySchema, req.body);
     const key = req.get('Idempotency-Key');
     if (key) validate(idempotencySchema, key);
-    const r = await predictions.create(req.user.id, key, res.locals.requestId);
+    const r = await req.data.predictions.create(req.user.id, key, res.locals.requestId);
     ok(res, r.data, {}, r.status);
   });
   api.get('/predictions', async (req, res) => {
-    const r = await predictions.list(filters(predictionsQuery, req.query, config.timezone));
+    const r = await req.data.predictions.list(filters(predictionsQuery, req.query, config.timezone));
     ok(res, r.data, r.meta);
   });
   api.get('/predictions/readiness', async (req, res) => {
     validate(emptySchema, req.query);
     warmAi();
-    ok(res, await predictions.readiness());
+    ok(res, await req.data.predictions.readiness());
   });
   api.get('/predictions/:id', async (req, res) => {
     const id = param(req);
-    await predictions.recover();
-    ok(res, await predictions.get(id));
+    await req.data.predictions.recover();
+    ok(res, await req.data.predictions.get(id));
   });
   for (const [path, method] of [
     ['summary', 'summary'],
@@ -312,17 +322,17 @@ export default function createApplication({
     ['insights', 'insights'],
   ])
     api.get(`/dashboard/${path}`, async (req, res) =>
-      ok(res, await dashboard[method](dashboardFilter(req))),
+      ok(res, await req.data.dashboard[method](dashboardFilter(req))),
     );
-  api.get('/dashboard/last-update', async (_req, res) => {
+  api.get('/dashboard/last-update', async (req, res) => {
     warmAi();
-    await predictions.recover();
-    ok(res, await dashboard.lastUpdate());
+    await req.data.predictions.recover();
+    ok(res, await req.data.dashboard.lastUpdate());
   });
   api.post('/assistant/chat', async (req, res) => {
     const input = validate(chatSchema, req.body);
     const deadline = Date.now() + config.ai.totalTimeout;
-    const context = await loadAssistantContext(db, config, input.intent);
+    const context = await loadAssistantContext(req.data.db, config, input.intent);
     const answer = await ai.post(
       '/v1/assistant/chat',
       { contract_version: '1', ...input, context },
@@ -344,6 +354,7 @@ export default function createApplication({
     }
     sendError(res, e);
   });
-  app.locals.predictions = predictions;
+  app.locals.predictions = main.predictions;
+  app.locals.allPredictions = [main, ...separated.values()].map((s) => s.predictions);
   return app;
 }

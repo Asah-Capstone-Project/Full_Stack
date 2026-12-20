@@ -38,3 +38,33 @@ export async function upsertAccount(client, account, passwordHash) {
     )
   ).rows[0].id;
 }
+
+// Akun tambahan dibuat terpisah dari seed agar akun pemilik dan tim tidak tersentuh.
+export const EXTRA_ACCOUNTS = {
+  asesor: { prefix: 'SEED_ASSESSOR', label: 'akun penguji asesor' },
+  publik: { prefix: 'SEED_PUBLIC', label: 'akun demo publik' },
+};
+export function readExtraAccount(env, kind) {
+  const spec = EXTRA_ACCOUNTS[kind];
+  if (!spec) throw new Error(`Jenis akun hanya ${Object.keys(EXTRA_ACCOUNTS).join(' atau ')}.`);
+  const account = readAccount(env, spec.prefix, spec.label, true);
+  const others = ['SEED_OWNER', 'SEED_TEAM', ...Object.values(EXTRA_ACCOUNTS).map((x) => x.prefix)]
+    .filter((prefix) => prefix !== spec.prefix);
+  for (const prefix of others)
+    if (env[`${prefix}_EMAIL`]?.trim().toLowerCase() === account.email)
+      throw new Error(`Email ${spec.label} harus berbeda dari email akun lain.`);
+  return account;
+}
+
+// Hanya menambah baris baru; email yang sudah ada tidak pernah diubah.
+export async function insertNewAccount(client, account, passwordHash, active) {
+  const row = (
+    await client.query(
+      `INSERT INTO users(full_name,email,password_hash,is_active) VALUES($1,$2,$3,$4)
+       ON CONFLICT (lower(btrim(email))) DO NOTHING RETURNING id`,
+      [account.name, account.email, passwordHash, active],
+    )
+  ).rows[0];
+  if (!row) throw new Error('Email sudah terdaftar. Akun yang ada tidak diubah.');
+  return row.id;
+}

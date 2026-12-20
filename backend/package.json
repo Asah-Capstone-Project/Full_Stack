@@ -21,6 +21,8 @@
     "seed": "node scripts/seed.js",
     "seed:sample": "node scripts/seed-sample-sales.js",
     "data:uji": "node scripts/data-uji.js",
+    "akun:tambahan": "node scripts/akun-tambahan.js",
+    "siapkan:tenant": "node scripts/siapkan-tenant.js",
     "mock:ai": "node tools/mock-ai.js",
     "check:ds": "node scripts/check-ds-data.js"
   },
